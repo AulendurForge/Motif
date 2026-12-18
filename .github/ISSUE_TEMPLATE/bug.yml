@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a reproducible editing, import, or export problem.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Use built-in examples when possible. Please do not attach private projects, logs containing secrets, or unpublished research. For security issues, see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Motif version and browser
+      description: Select the Motif logo to find the version.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did this happen?
+      options:
+        - Standalone HTML
+        - Local workspace
+        - MCP client
+        - Static web copy
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      placeholder: Start with the MAPK example, then…
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true

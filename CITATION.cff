@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Motif in your research, an optional citation helps other researchers find the editor."
+type: software
+title: "Motif"
+abstract: "An open-source editor for drawing, revising, and exporting molecular mechanisms and biological pathways."
+authors:
+  - name: "Aulendur LLC"
+    website: "https://github.com/AulendurForge"
+version: "0.3.0"
+date-released: 2026-12-18
+license: MIT
+repository-code: "https://github.com/AulendurForge/Motif"
+url: "https://github.com/AulendurForge/Motif"
+keywords:
+  - scientific illustration
+  - molecular biology
+  - signaling pathways
+  - figure editor
+  - SVG

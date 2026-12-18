@@ -1,0 +1,21 @@
+# Dependencies and generated release files
+node_modules/
+Motif.html
+dist/
+artifacts/
+*.zip
+catalog-preview.png
+playwright-report/
+test-results/
+*.log
+
+# Personal workspaces and figures. Versioned examples are generated from source.
+*.sqlite*
+*.db
+*.db-*
+*.motif.json
+*.pathway.json
+!examples/*.motif.json
+.env
+.env.*
+.DS_Store

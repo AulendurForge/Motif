@@ -1,0 +1,13 @@
+# Security and research data
+
+## Report a security concern
+
+Use GitHub’s private **Report a vulnerability** control under the repository’s Security tab when available. If that control is unavailable, open a public issue asking the maintainers for a private contact method without sharing the vulnerability, code, files, or data. Include the affected version, platform, and a minimal synthetic example only in private correspondence.
+
+## Working with unpublished figures
+
+- Download Motif from [AulendurForge/Motif releases](https://github.com/AulendurForge/Motif/releases) or build from a reviewed source checkout. Treat a downloaded HTML file as executable software.
+- Keep project JSON files private when needed. They can contain notes, labels, freehand drawings, and complete imported image files, including metadata. An SVG export that contains an imported raster file also embeds the source image.
+- The local server listens on loopback. Keep it on a trusted computer. It has one active document, no account isolation and no database encryption. Local history and image data can outlive a deleted object. Protect backups and synchronized folders accordingly.
+- The included MCP tools omit imported raster pixels from their responses. A connected client can still receive labels, vector art, notes, and structure. It can commit edits and may have independent filesystem tools. Only connect clients appropriate for the data.
+- Use synthetic examples in bug reports. Do not post private research, patient data, personal details, or unpublished figures to public issues.

@@ -1,0 +1,108 @@
+# Motif user guide
+
+A local figure editor for molecular mechanisms and pathways. A researcher and a connected assistant can both edit the same objects, labels, and interactions.
+
+[Editor](media/editor.png) · [Sketch a pathway](media/sketch.png) · [Assets and layers](media/library.png) · [Assemblies](media/assemblies.png) · [AI review](media/review.png) · [Example PDF](../examples/mapk.pdf) · [Architecture](architecture.md)
+
+## Try the editor
+
+Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) in a desktop browser. The latest [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes editable examples. Extract it before opening the editor. The whole editor and its illustration library work offline. Use **Save copy** before closing the tab. The downloaded `.motif.json` project contains your editable figure. **File → Open project** brings it back. The standalone file keeps unsaved work in memory.
+
+1. Choose **Insert → Sketch a pathway**. Try the example below. Change the direction and watch the preview. Choose **New panel** to keep the original drawing.
+2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.
+3. Drag a blue dot from MEK into empty space. Choose an interaction and search for a molecule. The editor inserts both the object and its connector. Drag to an existing object to connect it directly.
+4. Select an arrow. Drag an endpoint to reconnect it or its middle handle to bend it. **Format** lets you change the relationship, route, label and attachment points, mark it as proposed or record an evidence note.
+5. Use **Save copy** to preserve the editable project. Use **Export** for SVG, PNG or the print dialog. Export one panel or the entire figure. Look over the result at its intended size.
+
+```text
+RAS -> RAF -> MEK -> ERK
+Inhibitor -| MEK
+```
+
+Exact names repeated within one sketch refer to the same object. A new sketch creates separate objects, even if their labels match an existing molecule. Sketches use generic protein symbols. Select **Replace** to swap the artwork and keep the attached arrows. The parser runs locally without a model.
+
+| Input | Meaning |
+| --- | --- |
+| `A -> B` or `A → B` | Activation |
+| `A -\| B` or `A ⊣ B` | Inhibition |
+| `A -- B` | Binding |
+| `A <-> B` or `A ↔ B` | Reversible transition |
+| `A ~> B` | Indirect effect |
+| `A [phosphorylates] B` | A named relationship from **More interactions** |
+
+## Build and reuse figures
+
+- **Assets** offers search, categories and favorites. Click to place an object in available space or drag to a precise location. **Shapes** contains geometry, text, lines, braces and callouts. Press **P** for a freehand path.
+- **Templates** offers eight small assemblies. Drag a receptor with ligand or a kinase cascade onto the canvas. Ungroup to select individual parts, or Option-click one member. The starting figures lower in the list open a new document after confirmation. **File → New figure** also offers a blank canvas.
+- **Membranes** accept the built-in receptor, ion channel, GPCR and transporter. Enable the magnet and drop one on a straight or curved bilayer. Moving, resizing or rotating the membrane carries the attachment along. Drag it off to detach. Locking an attached object's position prevents the membrane from moving it.
+- **Molecular states** stay with an individual copy. Drop a phosphate, Ub, Ac, Me, GTP or GDP on a protein to add a mark. Hold Option or Alt to place a separate mark. **Add state** creates a linked copy with a transition.
+- **Copies** made with Duplicate have independent names. **Insert → Linked copy** and duplicated panels reuse molecular identities. A shared rename or palette change can affect every copy. Double-click and choose **Only this copy** for a local label. Clear **This copy** in Format to return to the shared name.
+- **Save selection** in File creates a reusable project with only those objects and their internal interactions. Choose **Insert → Saved assembly** or drop the project file on a panel to insert an independent group. A multi-panel file lets you choose one source panel. Increase the destination page size if the group is too large.
+- **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
+- **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
+
+## Export for a paper
+
+Choose **Export → Publication export**. Enter the journal’s requested width in millimeters and choose SVG, PNG or Print / PDF. You can export the active panel or all panels. The [export dialog](media/publication.png) estimates the smallest object or arrow label size at the chosen width. Check legends and text inside imported artwork separately. SVG retains text and vector coordinates. PNG sets both the pixel count and print density at 150, 300, 600 or 1,200 dpi, subject to canvas size limits. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
+
+## Keyboard and mouse
+
+Use Control in place of Command on Windows and Linux.
+
+| Action | Shortcut |
+| --- | --- |
+| Search the library | / |
+| Select, pan, text, pen, connect | V, H, T, P, C |
+| Pan temporarily | Hold Space and drag |
+| Zoom or fit | Command + scroll, +, −, 0 |
+| Select several objects | Shift-click or drag across blank space |
+| Bypass snap or pick inside a group | Option or Alt |
+| Move one or ten units | Arrow key or Shift + arrow key |
+| Keep proportions or stretch | Drag a corner or Shift-drag a corner |
+| Rotate in 15° steps | Shift-drag the rotation handle |
+| Group or ungroup | ⌘G or ⇧⌘G |
+| Duplicate, copy, paste | ⌘D, ⌘C, ⌘V |
+| Undo or redo | ⌘Z or ⇧⌘Z |
+| Save or open a project | ⌘S or ⌘O |
+
+## Work with an assistant
+
+The **Assistant** tab has scripted demonstrations and an operations preview. For a real model, use the live workspace.
+
+With Node 24 or newer, follow the [source setup](../README.md#run-from-source) through `npm ci`. On macOS, if you have the Codex CLI installed and configured, run `npm run codex` or double-click **Motif with Codex.command** in the source folder. It opens a browser and starts your existing Codex CLI in Terminal with the `motif` MCP server enabled for this session. The launcher leaves global configuration alone. Exit Codex to stop the workspace. If you started with the standalone HTML, save a copy there and open that project in the live editor.
+
+Select a molecule in the browser. Try this in the new Codex session.
+
+> Use the Motif MCP tools. Call read_figure with nearby and compact set to true. Read my selection and suggest changing only this copy’s label to ERK1/2. Keep its position and interactions. Leave it for review in the editor.
+
+While the suggestion is pending, drag a molecule. Choose **Review** and **Show original** to compare. **Apply edits** commits the batch. A competing edit to the same field requires a fresh proposal. Try a larger change with the same controls.
+
+> Use Motif MCP to sketch a new panel with A → B → C and D ⊣ B. Show me a preview and leave the changes as a suggestion. Keep the original panel intact.
+
+> Use Motif MCP to search the local assets for mitochondria. Show me the available illustrations before making any changes.
+
+The connected client can also call `apply_edits` directly. Asking for suggestions is a workflow preference. It does not disable direct writes. Undo reverses a committed batch. A single pending suggestion can wait while you edit. Opening a project or using undo or redo clears pending review.
+
+### Other clients and machines
+
+**Start Motif.command** launches the live editor without Codex. Alternatively run `npm start` and open the loopback address it prints. Stop with Control-C. The browser and a local stdio MCP client share one active workspace. Point the client at your absolute Node executable, using the absolute path to `mcp.js` as its sole argument. By default both processes use `~/.motif/workspace.sqlite` under your home folder. To separate projects, set the same absolute `MOTIF_DB` for both processes.
+
+The HTML file runs on its own. To use the live workspace on another computer, extract the source package, install Node 24 or later and run `npm ci` there. Only the combined Mac launcher needs an existing Codex CLI setup.
+
+## Local data and artwork
+
+The editor uses 67 original symbols and shapes plus 293 illustrations listed as CC0 by [Bioicons](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0). **File → Artwork sources** lists creators and source links for used Bioicons illustrations. See [artwork terms](../artwork/README.md) and the [publication checklist](publication.md). Keep track of the sources and permissions for your own imports. The editor uses no BioRender artwork, account or upload service.
+
+Live mode saves the active project, recent undo history, last selection, pending proposal and imported files on disk. Old images may remain in the database after removal. Desktop sync or backups may copy these files. Use a trusted machine. There is no database encryption or per-user access control.
+
+A hosted assistant can receive figure contents, including labels, shapes and notes. The included MCP tools substitute placeholders for imported image pixels. An agent with separate file access could still read local files. For sensitive work, keep the editor offline or use a client and model that process data locally. Browser SVG exports omit evidence notes but include imported images. Project files include notes.
+
+The examples are schematic illustrations. The MAPK examples draw on Reactome’s [RAF/MAP kinase cascade](https://reactome.org/content/detail/R-HSA-5673001) and [nuclear events](https://reactome.org/content/detail/R-HSA-450282). A connection may summarize multiple steps. Review the biology, labeling, and layout before publication. Editing a relationship does not simulate downstream effects.
+
+## Earlier projects
+
+The editor accepts earlier version 1 project JSON files, including files saved with the `.pathway.json` extension. Open a saved copy with **File → Open project**. Recheck labels and export settings, then save a new `.motif.json` copy. Previously used local databases are not imported automatically.
+
+## Development
+
+See [Contributing](../CONTRIBUTING.md) for local setup, tests, artwork contributions, and release checks.

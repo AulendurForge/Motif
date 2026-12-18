@@ -1,0 +1,36 @@
+name: Artwork or template
+description: Request an illustration, propose an assembly, or flag a source or credit.
+title: "[Artwork] "
+body:
+  - type: markdown
+    attributes:
+      value: Please link to public sources. Do not upload restricted artwork or unpublished data.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would help?
+      options:
+        - A biological symbol
+        - An editable assembly or example
+        - A correction to the drawing or scientific label
+        - A source, license, or credit correction
+    validations:
+      required: true
+  - type: input
+    id: subject
+    attributes:
+      label: Name of the structure or existing asset
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What should the drawing show or do?
+      description: Include the feature you need to edit or any source issue you noticed.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Public reference or original artwork source
+      description: Include a creator and licensing details if proposing an asset for distribution.

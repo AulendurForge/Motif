@@ -1,0 +1,120 @@
+<p align="center">
+  <img src="docs/brand/banner.svg" alt="Motif by Aulendur — an open-source figure editor for biology" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html"><strong>Download Motif</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip">Offline kit with examples</a> &nbsp;·&nbsp;
+  <a href="docs/guide.md">User guide</a> &nbsp;·&nbsp;
+  <a href="examples/mapk.pdf">Sample PDF</a> &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/AulendurForge/Motif/releases"><img alt="Latest GitHub release" src="https://img.shields.io/github/v/release/AulendurForge/Motif?label=release&amp;color=425da3"></a>
+  <a href="LICENSE"><img alt="Code licensed under MIT" src="https://img.shields.io/badge/code-MIT-176659"></a>
+  <a href="artwork/README.md"><img alt="Original figure artwork dedicated under CC0 1.0" src="https://img.shields.io/badge/figure_art-CC0_1.0-6845a6"></a>
+  <a href="CITATION.cff"><img alt="Citation File Format" src="https://img.shields.io/badge/citation-CFF-425da3"></a>
+</p>
+
+**Motif helps biologists draw molecular mechanisms and pathways that stay editable through peer review.** Move a kinase and its arrows follow. Rename a protein across comparison panels, or change the label on just one copy. Export at the width your journal requests.
+
+The editor runs in a desktop browser from a single file. You can work offline, without an account, a subscription, or a figure upload. Aulendur built Motif so labs can share both the finished figure and the source a colleague needs to revise it.
+
+<a href="docs/media/editor.png">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/editor.png">
+    <img src="docs/media/demo.gif" alt="In Motif’s MAPK example, moving MEK reroutes both arrows. A reviewed edit renames ERK to ERK1/2 while preserving the new layout." width="100%">
+  </picture>
+</a>
+
+*The offline Assistant example uses a scripted rename. [Open the full-size screenshot](docs/media/editor.png) or [try the same figure](examples/mapk.motif.json).*
+
+## Make your first figure
+
+1. **[Download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html)** and open it in a desktop browser. The [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes the same editor, five editable examples, and a sample PDF.
+2. Choose **Insert → Sketch a pathway**. Paste the two lines below and select **Insert pathway**.
+3. Drag MEK, double-click a label, or pull a blue connection point into empty space to add another molecule.
+
+```text
+RAS -> RAF -> MEK -> ERK
+Inhibitor -| MEK
+```
+
+Both lines refer to the same MEK object. The second line adds an inhibitory connection. [See the sketch preview](docs/media/sketch.png).
+
+> [!IMPORTANT]
+> **Save copy** downloads the editable `.motif.json` project. Save before closing the standalone editor. To pick up where you left off, choose **File → Open project**. Share this file alongside the PDF or SVG when a collaborator will need to make changes.
+
+## What you can draw
+
+| In the lab | In Motif |
+| --- | --- |
+| A receptor in a membrane | Drop a receptor, GPCR, channel, or transporter onto a lipid bilayer. Move or resize the membrane and its attachments follow. |
+| A signaling cascade | Choose among 16 connection types, including activation, inhibition, binding, phosphorylation, and translocation. Drag endpoints, bend an arrow, or mark a proposed interaction. |
+| Two experimental conditions | Duplicate a panel, change one molecular state, and keep shared labels consistent across the figure. |
+| A recurring complex | Start with one of eight [editable assemblies](docs/media/assemblies.png) or save a selection and reuse it in another project. |
+| A composite figure | Combine diagrams with your own PNG or JPEG panels. Arrange layers, align objects, and adjust labels independently. |
+
+The [searchable library](docs/media/library.png) includes 67 native symbols and shapes plus 293 illustrations from [Bioicons](https://github.com/duerrsimon/bioicons). [Browse the examples](examples/README.md) for membrane proteins, gene expression, cell anatomy, and signaling.
+
+## Preparing a manuscript
+
+**Export → Publication export** accepts a width in millimeters. It previews the physical size, estimates the smallest editable object or arrow label, and shows pixel dimensions for PNG. Choose SVG for vector editing, PNG for a specified resolution, or Print / PDF for a PDF through your browser.
+
+[Inspect an example PDF at 180 mm](examples/mapk.pdf) · [See the export settings](docs/media/publication.png) · [Read the publication checklist](docs/publication.md)
+
+### Can I use the artwork in a paper?
+
+Yes. Aulendur dedicates Motif’s **original figure artwork and examples** under [CC0 1.0](LICENSES/CC0-1.0.txt). The included Bioicons illustrations are drawn from the upstream CC0 collection. Motif requires no publication fee or mandatory credit for these drawings. The editor’s **source code** is [MIT licensed](LICENSE).
+
+Use **File → Artwork sources → Save credits** for the creators and links behind the Bioicons illustrations in your project. Keep that record with your manuscript. Imported images, third-party content, and research data remain subject to their own permissions. Check your journal’s requirements, including any disclosure rules for AI use.
+
+[Artwork terms and provenance](artwork/README.md) · [Per-illustration source list](artwork/bioicons.csv) · [Software notices](THIRD_PARTY_NOTICES.md)
+
+## Optional AI collaboration
+
+The local workspace gives a connected AI assistant access to the same editable document through the Model Context Protocol (MCP). Select a molecule and try a request like this.
+
+> Use Motif to propose renaming just this copy to ERK1/2. Keep the position and connections. Leave the change for me to review.
+
+An assistant can search the library, lay out a pathway, preview a batch, and leave it in [AI edits](docs/media/review.png). Independent changes can merge. If both of you change the same field, Motif reports a conflict.
+
+**Privacy matters for unpublished work.** The standalone editor has no model connection. A hosted client may receive figure contents and notes. The MCP server also exposes a direct write tool. [Read about review, local data, and client setup](docs/guide.md#work-with-an-assistant) before connecting a model.
+
+## Run from source
+
+The download above needs no installation. For local autosave, MCP, or development, use Node.js 24 or newer and npm.
+
+```sh
+git clone https://github.com/AulendurForge/Motif.git
+cd Motif
+npm ci
+npm start
+```
+
+Open the loopback URL printed in the terminal. The workspace keeps one active document in `~/.motif/workspace.sqlite`. Save project copies for separate figures and backups. With a configured Codex CLI, `npm run codex` starts the editor and a client session together on macOS.
+
+| Command | Result |
+| --- | --- |
+| `npm run build` | Build the portable `Motif.html` and a static `dist/index.html` |
+| `npm test` | Rebuild and test the document engine, catalog, exports, storage, and MCP protocol |
+| `npm run smoke` | Exercise the editor in installed Chrome with a disposable database and an MCP client |
+
+[Architecture](docs/architecture.md) · [Static hosting](docs/hosting.md) · [Security](SECURITY.md) · [Release notes](CHANGELOG.md)
+
+## Help improve Motif
+
+Which molecule did you end up drawing by hand? Which revision took ten clicks? A short report from a real figure is useful even if you never write code.
+
+- [Request a symbol or template](https://github.com/AulendurForge/Motif/issues/new?template=artwork.yml) with a description and a public reference.
+- [Share feedback from a lab or classroom](https://github.com/AulendurForge/Motif/issues/new?template=feedback.yml) or [report a bug](https://github.com/AulendurForge/Motif/issues/new?template=bug.yml).
+- [Contribute an illustration, example, documentation fix, or code change](CONTRIBUTING.md).
+
+Please use public or synthetic examples. **Keep unpublished research, personal information, and restricted images out of public issues.** Motif is an early release. Its examples are simplified diagrams. Review the scientific claims and exported artwork before submission.
+
+## Acknowledgments and citation
+
+Motif is an open-source project by [Aulendur](https://github.com/AulendurForge). Thank you to [Bioicons](https://bioicons.com/) and the illustrators who shared their work, and to the researchers who help improve the editor.
+
+If Motif helped with a paper, a software citation helps other researchers find the tool. Use **Cite this repository** on GitHub or [CITATION.cff](CITATION.cff). Citation is appreciated and optional.

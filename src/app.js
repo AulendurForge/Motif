@@ -1,0 +1,2755 @@
+import { creditRecord } from './credits.js';
+import { publicationSize, pngDensity } from './publication.js';
+import { planSketch } from './sketch.js';
+import { selectionProject, placement } from './fragments.js';
+import { media, checkImage, verifyImages } from './media.js';
+import { motifs, expandMotif, motifFigure } from './motifs.js';
+import {
+  get,
+  validate,
+  apply,
+  displayed,
+  diff,
+  explain,
+  examples,
+  nextId,
+  colors,
+  relations,
+  ports,
+  syncDocks,
+} from './model.js';
+import {
+  render,
+  esc,
+  warnings,
+  selectionBox,
+  dimensions,
+  layout,
+  thumb,
+  edgeIcon,
+  glyphs,
+  typeNames,
+  sorted,
+  bounds,
+  geometry,
+  rotate,
+  portPoint,
+} from './render.js';
+import { initial, current, update } from './history.js';
+import { signaling, templates } from './templates.js';
+import {
+  byId,
+  assets,
+  categoriesList,
+  searchAssets,
+  backShape,
+  canDock,
+  isTrack,
+  dockPoint,
+  membraneY,
+} from './library.js';
+import { palette, theme, embeddedColors, colorMap } from './art.js';
+import { icon } from './icons.js';
+const main = document.querySelector('main'),
+  canvas = document.getElementById('canvas');
+let focus = null,
+  scale = 1,
+  tool = 'select',
+  snap = true,
+  grid = false,
+  relation = 'activates',
+  space = false,
+  clipboard = null,
+  lastClick,
+  tab = 'assets',
+  favorites = new Set();
+const narrow = () => innerWidth <= 980,
+  small = () => innerWidth <= 720;
+function collapsePanels() {
+  main.classList.toggle('noLib', small());
+  main.classList.toggle('noRight', narrow());
+}
+collapsePanels();
+for (const query of ['(max-width:980px)', '(max-width:720px)'])
+  matchMedia(query).addEventListener('change', collapsePanels);
+function showRight() {
+  main.classList.remove('noRight');
+  if (small()) main.classList.add('noLib');
+}
+function showLeft() {
+  main.classList.remove('noLib');
+  if (small()) main.classList.add('noRight');
+}
+const $ = (s) => document.querySelector(s),
+  el = (id) => document.getElementById(id);
+const live =
+  document.documentElement.dataset.mode === 'workspace' &&
+  location.protocol === 'http:' &&
+  location.hostname === '127.0.0.1';
+let local = initial(signaling()),
+  state = current(local),
+  selected = null,
+  preview = null,
+  mode = 'inspect',
+  drag = null,
+  connect = null,
+  zoom = 1;
+let focusQueue = Promise.resolve();
+let busy = false,
+  offline = false,
+  timer,
+  dirty = false,
+  saved = 1,
+  active = 'A';
+const sheet = el('sheet'),
+  side = el('sidebar'),
+  dialog = el('dialog');
+function toast(msg) {
+  el('toast').hidden = false;
+  el('toast').textContent = msg;
+  clearTimeout(timer);
+  timer = setTimeout(() => (el('toast').hidden = true), 4400);
+}
+function options(values, value) {
+  return values
+    .map((v) => {
+      const [id, label] = Array.isArray(v) ? v : [v, v];
+      return `<option value="${esc(id)}" ${id === value ? 'selected' : ''}>${esc(label)}</option>`;
+    })
+    .join('');
+}
+const fields = (name, title, value, max) =>
+  `<label>${title}<input name="${name}" required maxlength="${max}" value="${esc(value)}"></label>`;
+const select = (name, title, values, value) =>
+  `<label>${title}<select name="${name}">${options(values, value)}</select></label>`;
+const checkbox = (name, title, value) =>
+  `<label><input type="checkbox" name="${name}" ${value ? 'checked' : ''}>${title}</label>`;
+const number = (name, title, value, min, max) =>
+  `<label>${title}<input name="${name}" type="number" min="${min}" max="${max}" value="${value}" required></label>`;
+function modal(title, body, submit, fn) {
+  closeMenu();
+  el('modal').innerHTML =
+    `<h2>${esc(title)}</h2><form class="stack">${body}<div class="error" role="alert"></div><div class="row"><button type="button" id="cancel">${fn ? 'Cancel' : 'Close'}</button>${fn ? `<button class="primary">${esc(submit)}</button>` : ''}</div></form>`;
+  el('cancel').onclick = () => dialog.close();
+  $('#modal form').onsubmit = async (event) => {
+    event.preventDefault();
+    try {
+      if (fn) await fn(Object.fromEntries(new FormData(event.target)));
+      dialog.close();
+    } catch (e) {
+      $('#modal .error').textContent = explain(e);
+    }
+  };
+  dialog.showModal();
+  const input = $('#modal input');
+  if (input && input.type === 'text') {
+    input.focus();
+    input.select();
+  }
+}
+async function rpc(request, rev) {
+  const headers = { 'X-Motif': '1' };
+  if (media.size) headers['X-Local-Images'] = [...media.keys()].slice(-120).join(',');
+  if (rev) {
+    headers['X-Revision'] = String(rev);
+    headers['X-Suggestion'] = state.suggestion?.id ?? '-';
+  }
+  if (request) headers['Content-Type'] = 'application/json';
+  const response = await fetch('/state', {
+    headers,
+    method: request ? 'POST' : 'GET',
+    body: request ? JSON.stringify(request) : undefined,
+  });
+  if (response.status === 204) return;
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error);
+  return data;
+}
+const panel = () => state.figure.panels.find((p) => p.id === active) ?? state.figure.panels[0];
+function shareSelection() {
+  if (!live) return;
+  const request = { action: 'select', target: selected, baseRevision: state.revision };
+  focusQueue = focusQueue
+    .then(() => rpc(request))
+    .catch(() => toast('Could not share the selection with MCP.'));
+}
+async function poll(first = false) {
+  if (
+    busy ||
+    drag ||
+    dialog.open ||
+    preview ||
+    dirty ||
+    side.querySelector('input:focus,textarea:focus,select:focus')
+  )
+    return;
+  try {
+    const incoming = await rpc(null, first ? null : state.revision);
+    if (offline) {
+      offline = false;
+      status();
+    }
+    if (
+      !incoming ||
+      busy ||
+      drag ||
+      dialog.open ||
+      preview ||
+      dirty ||
+      side.querySelector('input:focus,textarea:focus,select:focus') ||
+      (!first && incoming.revision < state.revision)
+    )
+      return;
+    if (!first && incoming.revision !== state.revision)
+      toast(incoming.source + ' · ' + incoming.summary);
+    refresh(incoming);
+  } catch {
+    if (!offline) toast('Local workspace unavailable. Reconnect before editing.');
+    offline = true;
+    status();
+  }
+}
+async function commit(request) {
+  if (busy) throw Error('Another change is saving. Try again.');
+  busy = true;
+  try {
+    let next;
+    if (live) {
+      next = await rpc(request);
+      offline = false;
+    } else {
+      const candidate = update(local, request, 'Editor');
+      const results = verifyImages(candidate.figure, (key) => request.images?.[key] || media.get(key));
+      for (const [key, value] of Object.entries(results)) {
+        if (media.has(key) && media.get(key) !== value) throw Error('Image ID conflict');
+        media.set(key, value);
+      }
+      local = candidate;
+      next = current(local);
+    }
+    preview = null;
+    connect = null;
+    if (tool === 'connect') tool = 'select';
+    if (request.action === 'load') {
+      selected = null;
+      mode = 'inspect';
+      focus = null;
+      zoom = 1;
+      active = next.figure.panels[0].id;
+    }
+    if (request.action === 'load') clipboard = null;
+    refresh(next);
+    shareSelection();
+    if (next.summary.endsWith('merged')) toast('Merged with a newer edit.');
+  } finally {
+    busy = false;
+  }
+}
+const edit = (ops, baseRevision = state.revision) =>
+  commit({ action: 'apply', baseRevision, operations: ops });
+const run = (fn) => async (event) => {
+  try {
+    await fn(event);
+  } catch (e) {
+    toast(explain(e));
+    draw();
+  }
+};
+const click = (id, fn) => (el(id).onclick = run(fn));
+
+function download(suffix, type, content) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = state.figure.title.replace(/[^a-z0-9_-]+/gi, '-') + suffix;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+click('save', () => {
+  download('.motif.json', 'application/json', JSON.stringify(projectData(), null, 2));
+  saved = state.revision;
+  status();
+});
+
+async function readProject(file) {
+  if (file.size > 40000000) throw Error('Choose a project under 40 MB.');
+  const { images = {}, ...doc } = JSON.parse(await file.text());
+  const figure = validate(doc);
+  return { figure, images: verifyImages(figure, (key) => images[key]) };
+}
+el('file').onchange = run(async () => {
+  const file = el('file').files[0];
+  el('file').value = '';
+  if (!file) return;
+  const baseRevision = state.revision;
+  const { figure, images } = await readProject(file);
+  await commit({ action: 'load', baseRevision, figure, images });
+  saved = state.revision;
+  status();
+});
+click('title', () =>
+  modal(
+    'Rename figure',
+    fields('title', 'Figure title', state.figure.title, 64),
+    'Rename',
+    ({ title }) => edit([{ op: 'setTitle', title }]),
+  ),
+);
+function openPreview(ops, title, suggestionId) {
+  const figure = apply(state.figure, ops),
+    changes = diff(state.figure, figure);
+  if (!changes.length) throw Error('No changes to preview.');
+  preview = { figure, changes, ops, title, base: state.revision, suggestionId };
+  connect = null;
+  focus = null;
+  mode = 'assistant';
+  showRight();
+  draw();
+  sidebar();
+}
+function cancelPreview() {
+  preview = null;
+  draw();
+  sidebar();
+}
+function describeChange(row) {
+  const value = (x) =>
+    typeof x === 'object'
+      ? x.label || x.title || x.entity || [x.from, x.relation, x.to].join(' ')
+      : String(x);
+  const text =
+    row.before === undefined
+      ? '+ ' + value(row.after)
+      : row.after === undefined
+        ? '− ' + value(row.before)
+        : value(row.before) + ' → ' + value(row.after);
+  return '<div class="change"><small>' + esc(row.path) + '</small>' + esc(text) + '</div>';
+}
+function sidebar() {
+  el('pending').innerHTML = '';
+  const suggestion = state.suggestion;
+  el('pending').hidden = !suggestion || !!preview;
+  if (suggestion && !preview) {
+    el('pending').innerHTML =
+      `<div class="caption">From MCP</div><strong>${esc(suggestion.title)}</strong>
+      ${suggestion.error ? '<small>' + esc(suggestion.error) + '</small>' : ''}
+      <div class="row equal"><button id="dismiss">Dismiss</button><button class="primary" id="review" ${suggestion.error ? 'disabled' : ''}>Review</button></div>`;
+    click('review', () => openPreview(suggestion.operations, suggestion.title, suggestion.id));
+    click('dismiss', () => commit({ action: 'dismiss', id: suggestion.id }));
+  }
+  for (const key of ['aiTab', 'layers', 'inspect', 'assistant'])
+    el(key).classList.toggle('active', (key === 'aiTab' ? 'assistant' : key) === mode);
+  if (suggestion) showRight();
+  if (mode === 'layers' && !preview) return layers();
+  if (preview) {
+    const { title, changes, ops } = preview;
+    side.innerHTML = `<div class="caption">Preview · ${changes.length} change${changes.length === 1 ? '' : 's'}</div><h2>${esc(title)}</h2>
+    <div class="changes">${changes.map(describeChange).join('')}</div>
+    <p>Only the listed properties will change. Biological effects are never inferred.</p>
+    <div class="stack"><button class="full" id="compare">Show original</button>
+    <div class="row equal"><button id="discard">Cancel</button><button class="primary" id="apply">Apply edits</button></div></div>
+    <details><summary>View operations</summary><pre>${esc(JSON.stringify(ops, null, 2))}</pre></details>`;
+    click('compare', () => {
+      const orig = el('compare').textContent === 'Show original';
+      draw(orig ? state.figure : preview.figure);
+      el('compare').textContent = orig ? 'Show preview' : 'Show original';
+    });
+    click('discard', cancelPreview);
+    click('apply', () =>
+      preview.suggestionId
+        ? commit({ action: 'accept', id: preview.suggestionId })
+        : edit(ops, preview.base),
+    );
+    return;
+  }
+  if (mode === 'inspect') {
+    inspector();
+    return;
+  }
+  const presets = examples(state.figure);
+  if (!presets.length)
+    presets.push({
+      title: 'Show legend',
+      summary: 'Generate a legend from the current interactions.',
+      ops: [{ op: 'setLegend', visible: !state.figure.legend }],
+    });
+  side.innerHTML = `<div class="caption">MCP examples</div><h2>Try a targeted edit</h2>
+    <p>Preview a scripted request using the same commands an AI assistant can send.</p>
+    ${presets.map((p, i) => `<button class="card" data-preset="${i}"><span>${esc(p.title)}${icon('right')}</span><small>${esc(p.summary)}</small></button>`).join('')}
+    <button class="full" id="custom">Edit commands</button><hr>
+    <h3>${live ? 'Shared local document' : 'Offline mode'}</h3>
+    <p>${live ? 'Select a molecule or arrow, then ask your connected assistant to edit “this”. The client can read the figure and your last selection.' : 'No model is connected. Open the local workspace to collaborate with an MCP client.'}</p>
+    <button id="setup" class="quiet">How it works ${icon('right')}</button>`;
+  for (const btn of side.querySelectorAll('[data-preset]'))
+    btn.onclick = run(() => {
+      const p = presets[+btn.dataset.preset];
+      openPreview(p.ops, p.title);
+    });
+  click('setup', () => help());
+  click('custom', () =>
+    modal(
+      'Edit commands',
+      `<p>Preview a JSON array of operations against revision ${state.revision}.</p>
+    <textarea name="ops" class="mono" rows="12" spellcheck="false">${esc(JSON.stringify(presets[0]?.ops ?? [], null, 2))}</textarea>
+    <details><summary>Current document</summary><pre>${esc(JSON.stringify(state.figure, null, 2))}</pre></details>`,
+      'Preview',
+      ({ ops }) => openPreview(JSON.parse(ops), 'Custom edit'),
+    ),
+  );
+}
+for (const element of document.querySelectorAll('[data-icon]')) {
+  element.insertAdjacentHTML(
+    'afterbegin',
+    icon(element.dataset.icon, element.tagName === 'I' ? 15 : 18),
+  );
+  if (element.title) element.setAttribute('aria-label', element.title);
+}
+const pop = el('popover');
+function closeMenu() {
+  pop.hidden = true;
+  pop.innerHTML = '';
+}
+function menu(target, rows) {
+  const box = target.getBoundingClientRect?.() || target;
+  closeMenu();
+  for (const row of rows) {
+    if (!row) {
+      pop.append(document.createElement('hr'));
+      continue;
+    }
+    const [name, fn, key = '', disabled = false, art = ''] = row;
+    const b = document.createElement('button');
+    b.disabled = disabled;
+    b.innerHTML = art + esc(name) + '<small>' + esc(key) + '</small>';
+    b.onclick = run(async () => {
+      closeMenu();
+      await fn();
+    });
+    pop.append(b);
+  }
+  pop.hidden = false;
+  pop.style.left = Math.max(4, Math.min(box.left, innerWidth - pop.offsetWidth - 6)) + 'px';
+  pop.style.top = Math.max(4, Math.min(box.bottom + 4, innerHeight - pop.offsetHeight - 6)) + 'px';
+}
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!pop.contains(e.target)) closeMenu();
+    if (!canvas.contains(e.target)) lastClick = null;
+  },
+  true,
+);
+const ids = () => selected?.ids || [];
+const nodes = () => panel().nodes.filter((n) => ids().includes(n.id));
+const edgeSelected = () => panel().edges.find((e) => e.id === selected?.id);
+const allItems = (p) => [...p.nodes, ...p.edges];
+const selectedEntity = (n) => displayed(state.figure.entities, n);
+const changeNode = (n, changes, p = panel()) => ({ op: 'editNode', panel: p.id, id: n.id, changes });
+const changeEdge = (e, changes, p = panel()) => ({ op: 'editEdge', panel: p.id, id: e.id, changes });
+const changePanel = (changes) => ({ op: 'editPanel', panel: panel().id, changes });
+const setNodes = (changes) =>
+  edit(nodes().map((n) => changeNode(n, typeof changes === 'function' ? changes(n) : changes)));
+function choose(list = [], p = panel(), redraw = true) {
+  active = p.id;
+  const unique = [...new Set(list)].filter((id) => allItems(p).some((i) => i.id === id));
+  selected = unique.length ? { panel: active, id: unique[0], ids: unique } : null;
+  if (redraw) {
+    mode = 'inspect';
+    dirty = false;
+    shareSelection();
+    draw();
+    sidebar();
+    side.scrollTop = 0;
+  }
+}
+function refresh(next) {
+  lastClick = null;
+  for (const [k, value] of Object.entries(next.images || {})) {
+    checkImage(k, value);
+    media.set(k, value);
+  }
+  state = next;
+  active = panel().id;
+  if (!state.figure.panels.some((p) => p.id === focus)) focus = null;
+  choose(ids(), panel(), false);
+  dirty = false;
+  draw();
+  sidebar();
+}
+function status() {
+  el('sync').innerHTML =
+    icon(live && !offline ? 'check' : 'local', 15) +
+    (live
+      ? offline
+        ? 'Disconnected'
+        : 'Saved locally'
+      : state.revision === saved
+        ? 'Offline'
+        : 'Unsaved changes');
+  el('revision').textContent = 'Revision ' + state.revision;
+  el('revision').title = state.source + ' · ' + state.summary;
+}
+function setTool(name) {
+  tool = name;
+  connect = name === 'connect' ? {} : null;
+  updateTools();
+}
+function updateTools() {
+  const many = nodes(),
+    has = many.length > 0,
+    edge = edgeSelected();
+  for (const key of ['connect', 'pan', 'select', 'text', 'pen'])
+    el(key).classList.toggle('active', key === tool);
+  el('relation').innerHTML =
+    edgeIcon(edge?.relation || relation) + esc(typeNames[edge?.relation || relation]) + icon('down', 13);
+  el('snap').classList.toggle('active', snap);
+  el('grid').classList.toggle('active', grid);
+  el('group').disabled = many.length < 2;
+  el('delete').disabled = !has && !edge;
+  for (const id of ['duplicate', 'lock', 'align', 'front', 'back']) el(id).disabled = !has;
+  el('lock').innerHTML = icon(has && many.every((n) => n.locked) ? 'lock' : 'unlock');
+  el('undo').disabled = !!preview || !state.canUndo;
+  el('redo').disabled = !!preview || !state.canRedo;
+  el('hint').textContent = preview
+    ? 'Preview only · Apply or cancel in AI edits'
+    : connect
+      ? connect.from
+        ? 'Choose a target · Esc to cancel'
+        : 'Select a source, then a target · ' + typeNames[relation]
+      : tool === 'pen'
+        ? 'Drag on the page to draw · Esc to cancel'
+        : tool === 'text'
+          ? 'Click on the page to add text'
+          : tool === 'pan'
+            ? 'Drag to pan · V to select'
+            : '';
+  canvas.className =
+    space || tool === 'pan'
+      ? 'pan'
+      : connect
+        ? 'connect'
+        : ['text', 'pen'].includes(tool)
+          ? 'place'
+          : '';
+  for (const key of [
+    'ribbon',
+    'library',
+    'bottom',
+    'menus',
+    'title',
+    'save',
+    'export',
+    'inspect',
+    'layers',
+  ])
+    el(key).inert = !!preview;
+}
+function paint(f = preview?.figure ?? state.figure) {
+  sheet.innerHTML = render(f, preview ? null : selected, { focus, scale, interactive: true });
+}
+let shown = null;
+function fit() {
+  if (!shown || !canvas.clientWidth) return;
+  const { w, h } = layout(shown, focus),
+    pad = parseFloat(getComputedStyle(canvas).paddingLeft) * 2;
+  const H =
+    h +
+    (shown.legend && shown.panels.some((p) => p.edges.length || p.nodes.some((n) => n.phosphorylated))
+      ? 54
+      : 0);
+  scale = Math.min(1.8, (canvas.clientWidth - pad) / w, (canvas.clientHeight - pad) / H) * zoom;
+  scale = Math.max(0.03, scale);
+  sheet.style.width = w * scale + 'px';
+  sheet.style.height = H * scale + 'px';
+  sheet.style.setProperty('--step', 20 * scale + 'px');
+  el('fit').textContent = Math.round(scale * 100) + '%';
+  paint(shown);
+}
+new ResizeObserver(fit).observe(canvas);
+function draw(f = preview?.figure ?? state.figure) {
+  shown = f;
+  sheet.classList.toggle('preview', !!preview);
+  sheet.classList.toggle('grid', grid);
+  fit();
+  status();
+  updateTools();
+  el('title').textContent = f.title;
+  document.title = f.title + ' · Motif';
+  const issues = warnings(f);
+  el('check').classList.toggle('warn', !!issues.length);
+  el('check').innerHTML = issues.length
+    ? issues.length + ' warning' + (issues.length > 1 ? 's' : '')
+    : icon('check', 14) + ' Layout';
+  el('pages').innerHTML = f.panels
+    .map(
+      (p, i) =>
+        `<button class="${p.id === active ? 'active' : ''}" data-page="${p.id}" title="${esc(p.title)}">${String.fromCharCode(65 + i)} · ${esc(p.title)}</button>`,
+    )
+    .join('');
+  el('overview').classList.toggle('active', !focus && f.panels.length > 1);
+}
+el('pages').onclick = (e) => {
+  const id = e.target.dataset.page;
+  if (id) {
+    focus = id;
+    zoom = 1;
+    choose([], get(state.figure.panels, id));
+  }
+};
+click('overview', () => {
+  focus = null;
+  zoom = 1;
+  draw();
+});
+function zoomAt(factor, point) {
+  const box = sheet.getBoundingClientRect(),
+    cb = canvas.getBoundingClientRect();
+  const x = point?.clientX ?? cb.left + cb.width / 2,
+    y = point?.clientY ?? cb.top + cb.height / 2;
+  const px = (x - box.left) / scale,
+    py = (y - box.top) / scale;
+  zoom = Math.max(0.25, Math.min(12, zoom * factor));
+  fit();
+  const after = sheet.getBoundingClientRect();
+  canvas.scrollBy(after.left + px * scale - x, after.top + py * scale - y);
+}
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      zoomAt(Math.exp(-e.deltaY * 0.012), e);
+    }
+  },
+  { passive: false },
+);
+click('minus', () => zoomAt(1 / 1.2));
+click('plus', () => zoomAt(1.2));
+click('fit', () => {
+  zoom = 1;
+  fit();
+});
+click('libraryToggle', () =>
+  main.classList.contains('noLib') ? showLeft() : main.classList.add('noLib'),
+);
+click('rightToggle', () =>
+  main.classList.contains('noRight') ? showRight() : main.classList.add('noRight'),
+);
+click('grid', () => {
+  grid = !grid;
+  draw();
+});
+click('snap', () => {
+  snap = !snap;
+  updateTools();
+  toast(snap ? 'Snapping enabled · Hold Alt to bypass' : 'Snapping off');
+});
+click('check', () =>
+  modal(
+    'Layout check',
+    warnings(shown)
+      .map((x) => '<p>' + esc(x) + '</p>')
+      .join('') +
+      '<p>Checks approximate object overlaps and bounds. Review labels, connections, and scientific accuracy before exporting.</p>',
+  ),
+);
+for (const action of ['undo', 'redo'])
+  click(action, () => commit({ action, baseRevision: state.revision }));
+for (const name of ['select', 'pan', 'text', 'pen']) click(name, () => setTool(name));
+click('addImage', () => el('photo').click());
+click('connect', () => setTool(connect ? 'select' : 'connect'));
+click('relation', () =>
+  menu(
+    el('relation'),
+    relations.map((r) => [
+      typeNames[r],
+      async () => {
+        const edge = edgeSelected();
+        relation = r;
+        if (edge && edge.relation !== r) await edit([changeEdge(edge, { relation: r })]);
+        else if (!edge) setTool('connect');
+        updateTools();
+      },
+      '',
+      false,
+      edgeIcon(r),
+    ]),
+  ),
+);
+for (const key of ['assistant', 'aiTab', 'inspect', 'layers'])
+  click(key, () => {
+    if (preview) return;
+    mode = ['assistant', 'aiTab'].includes(key) ? 'assistant' : key;
+    showRight();
+    sidebar();
+    side.scrollTop = 0;
+  });
+function newFigure(key) {
+  const def = templates.find((t) => t[0] === key);
+  modal(
+    'New figure',
+    '<p>Start from a template or a blank canvas. You can undo this change.</p>' +
+      select(
+        'backdrop',
+        'Start with',
+        templates.map(([id, label]) => [id, label]),
+        def?.[0] || 'plain',
+      ),
+    'Create',
+    async ({ backdrop }) => {
+      setTool('select');
+      await commit({
+        action: 'load',
+        baseRevision: state.revision,
+        figure: templates.find((t) => t[0] === backdrop)[2](),
+      });
+      if (small()) main.classList.add('noLib');
+    },
+  );
+}
+function help() {
+  modal(
+    'Motif',
+    `<p>Search Assets with /. Drag an illustration onto the page. Under Templates, sketch a pathway with arrows, add an assembly or open a starting figure. Use Shift + ⌘G to ungroup a placed assembly.</p>
+ <p>Drag a blue dot onto another object to connect them or into empty space to add the next molecule. Drag the middle handle of an arrow to bend it. Double-click an object to edit its label. Option-drag its text to reposition just the label.</p>
+ <p>With snapping enabled, drop a receptor, channel or transporter on a bilayer. Move or resize the membrane and its attachments follow. Drag an attachment away to detach it. Drop a phosphate or other mark directly onto a protein. Select Add state to create a linked copy and a transition.</p>
+ <p>Shift-click to select several objects, or drag over an empty area. Use ⌘G to group, ⌘D to duplicate and arrow keys to nudge. Hold Space to pan, and use ⌘ + scroll to zoom.</p>
+ <p>Save copy keeps editable project JSON, including evidence notes and imported images. Save a selection from File, then insert it in another figure with Insert → Saved assembly. SVG and PNG export only the artwork. The assistant tab includes scripted examples. MCP lets a connected assistant see the figure and notes and propose or apply changes. Imported images appear as placeholders through MCP. A hosted model may receive your data.</p>
+ <p>Includes original symbols and local CC0 artwork from Bioicons. View asset details under File. Diagrams are schematic. Review the biology before use.</p>`,
+  );
+}
+click('panel', () => {
+  const f = state.figure,
+    p = panel();
+  if (f.panels.length >= 16) throw Error('This document already contains 16 panels.');
+  const id = nextId(
+    f.panels,
+    'ABCDEFGHIJKLMNOP'.split('').find((c) => !f.panels.some((q) => q.id === c)),
+  );
+  modal(
+    'Add panel',
+    fields('title', 'Name', 'Panel ' + (f.panels.length + 1), 32) +
+      select(
+        'base',
+        'Content',
+        [...f.panels.map((q) => [q.id, 'Copy ' + q.title]), [':blank', 'Blank panel']],
+        p.id,
+      ),
+    'Add panel',
+    async ({ title, base }) => {
+      await edit([
+        base === ':blank'
+          ? {
+              op: 'addPanel',
+              id,
+              title,
+              width: p.width,
+              height: p.height,
+              header: p.header,
+              backdrop: 'plain',
+            }
+          : { op: 'duplicatePanel', panel: base, id, title },
+      ]);
+      focus = id;
+      zoom = 1;
+      choose([], get(state.figure.panels, id));
+    },
+  );
+});
+function imageURL(svg) {
+  return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+}
+async function exportPNG(currentOnly = false, spec = null) {
+  const svg = render(state.figure, null, { focus: currentOnly ? active : null });
+  const img = new Image(),
+    url = imageURL(svg);
+  try {
+    img.src = url;
+    await img.decode();
+    const c = document.createElement('canvas'),
+      r = Math.min(
+        3,
+        8192 / Math.max(img.width, img.height),
+        Math.sqrt(24000000 / (img.width * img.height)),
+      );
+    c.width = spec?.px ?? Math.max(1, Math.round(img.width * r));
+    c.height = spec?.py ?? Math.max(1, Math.round(img.height * r));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const png = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+    if (!png) throw Error('Unable to render PNG.');
+    download(
+      spec ? '-' + spec.width + 'mm-' + spec.dpi + 'dpi.png' : '.png',
+      'image/png',
+      spec ? pngDensity(new Uint8Array(await png.arrayBuffer()), spec.dpi) : png,
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+const projectURL = 'https://github.com/AulendurForge/Motif';
+function aboutMotif() {
+  modal(
+    'About Motif',
+    `<div class="motifAbout">${el('about').querySelector('svg').outerHTML}<div>Motif ${__MOTIF_VERSION__}<br>Open-source software by Aulendur LLC</div></div>
+ <p>Draw, revise, and share editable biology figures. ${live ? 'This workspace saves to a local database.' : 'Save a copy before closing this tab to keep your edits.'}</p>
+ <p>Motif’s code is MIT licensed. The original figure artwork and examples are CC0. See File → Artwork sources for the credits for this figure.</p>
+ <p><a href="${projectURL}" target="_blank" rel="noreferrer">GitHub project</a> · <a href="${projectURL}/blob/main/docs/guide.md" target="_blank" rel="noreferrer">Guide</a> · <a href="${projectURL}/issues/new/choose" target="_blank" rel="noreferrer">Send feedback</a></p>
+ <small>Keep unpublished data out of public issues. Scientific accuracy and permissions for imported images need your review.</small>`,
+  );
+}
+click('about', aboutMotif);
+function credits() {
+  const record = creditRecord(state.figure, __MOTIF_VERSION__);
+  modal(
+    'Artwork sources',
+    `<p>Motif’s original artwork and examples are CC0. Bioicons sources and creators are listed for each illustration used in this figure.</p>
+   ${record.imported ? '<p class="error">Check permissions for ' + record.imported + ' imported image placement' + (record.imported === 1 ? '' : 's') + '.</p>' : ''}
+   <pre>${esc(record.text)}</pre>
+   <small>Optional credits cover the current project. They exclude evidence notes and image pixels.</small>`,
+    'Save credits',
+    () => download('-credits.txt', 'text/plain', record.text),
+  );
+}
+function exportMenu() {
+  return [
+    ['Editable SVG', () => download('.svg', 'image/svg+xml', render(state.figure)), 'All panels'],
+    ['PNG image', () => exportPNG(), 'Up to 3×'],
+    ...(state.figure.panels.length > 1
+      ? [
+          [
+            'Current panel SVG',
+            () => download('-panel.svg', 'image/svg+xml', render(state.figure, null, { focus: active })),
+          ],
+          ['Current panel PNG', () => exportPNG(true)],
+        ]
+      : []),
+    ['Publication export…', publicationDialog, 'mm / dpi'],
+    ['Print / PDF', () => window.print()],
+    null,
+    ['Project JSON', () => el('save').click(), '⌘S'],
+    ['Artwork sources', credits],
+  ];
+}
+click('export', () => menu(el('export'), exportMenu()));
+
+const cache = new Map();
+function thumbnail(a) {
+  if (!cache.has(a.id)) cache.set(a.id, thumb(a));
+  return cache.get(a.id);
+}
+try {
+  favorites = new Set(JSON.parse(localStorage.getItem('motif-stars') || '[]'));
+} catch {}
+const categories = categoriesList.filter((c) => c !== 'Shapes');
+el('category').innerHTML = options([['', 'All categories'], ...categories], '');
+let starred = false;
+const collapsed = new Set();
+function listLibrary() {
+  const root = el('assets');
+  el('searchBox').hidden = tab !== 'assets';
+  for (const btn of document.querySelectorAll('[data-tab]'))
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  el('starred').classList.toggle('active', starred);
+  el('libFoot').innerHTML =
+    `<span>${assets.length} local assets</span><button id="artInfo">Sources</button>`;
+  click('artInfo', credits);
+  root.innerHTML = '';
+  if (tab === 'templates') {
+    addAssemblyCards(root);
+    for (const [id, label, build] of templates) {
+      const b = document.createElement('button');
+      b.className = 'card';
+      b.innerHTML = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(render(build()))}" alt=""><span>${label}${icon('right', 15)}</span>`;
+      b.onclick = () => newFigure(id);
+      root.append(b);
+    }
+    root.style.paddingTop = '14px';
+    return;
+  }
+  root.style.paddingTop = '';
+  const q = tab === 'assets' ? el('search').value.trim() : '';
+  const results = searchAssets(q, tab === 'shapes' ? 'Shapes' : el('category').value).filter(
+    (a) => tab === 'shapes' || (a.category !== 'Shapes' && (!starred || favorites.has(a.id))),
+  );
+  if (!results.length)
+    root.innerHTML =
+      '<p style="margin-top:16px">' +
+      (starred
+        ? 'Click a star on an asset to save it here.'
+        : 'No assets match. Try another term or category.') +
+      '</p>';
+  const groups = q
+    ? [['Search results', results]]
+    : [...new Set(results.map((a) => a.category))].map((c) => [
+        c,
+        results.filter((a) => a.category === c),
+      ]);
+  for (const [category, items] of groups) {
+    const b = document.createElement('button');
+    b.className = 'sectionTitle';
+    b.innerHTML = esc(category) + ' <span>' + items.length + '</span>' + icon('down', 13);
+    root.append(b);
+    const container = document.createElement('div');
+    container.className = 'assetGrid';
+    root.append(container);
+    const populate = () => {
+      b.classList.toggle('collapsed', collapsed.has(category));
+      container.hidden = collapsed.has(category);
+      if (container.hidden || container.children.length) return;
+      container.innerHTML = items
+        .map(
+          (a) =>
+            `<div class="tile"><button draggable="true" class="asset" data-asset="${a.id}" title="${esc(a.name + (a.author ? ' · ' + a.author + ' · CC0' : ''))}"><img loading="lazy" draggable="false" alt=""><span>${esc(a.name)}</span></button><button class="favorite ${favorites.has(a.id) ? 'on' : ''}" data-fav="${a.id}" title="Toggle favorite">${icon('star', 13)}</button></div>`,
+        )
+        .join('');
+      for (const img of container.querySelectorAll('img')) lazy.observe(img);
+    };
+    b.onclick = () => {
+      if (collapsed.has(category)) collapsed.delete(category);
+      else collapsed.add(category);
+      populate();
+    };
+    populate();
+  }
+}
+const lazy = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries)
+      if (entry.isIntersecting) {
+        const img = entry.target;
+        img.src = thumbnail(byId.get(img.parentElement.dataset.asset));
+        lazy.unobserve(img);
+      }
+  },
+  { root: el('assets'), rootMargin: '250px' },
+);
+function reloadLibrary() {
+  lazy.disconnect();
+  listLibrary();
+  el('assets').scrollTop = 0;
+}
+function libraryTab(name) {
+  tab = name;
+  showLeft();
+  reloadLibrary();
+}
+for (const btn of document.querySelectorAll('[data-tab]'))
+  btn.onclick = () => libraryTab(btn.dataset.tab);
+el('search').oninput = reloadLibrary;
+el('category').onchange = reloadLibrary;
+click('starred', () => {
+  starred = !starred;
+  reloadLibrary();
+});
+click('shapes', () => libraryTab('shapes'));
+click('assets', async (event) => {
+  const b = event.target.closest('button');
+  if (b?.dataset.asset) await addAsset(b.dataset.asset);
+  if (b?.dataset.fav) {
+    const id = b.dataset.fav;
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    try {
+      localStorage.setItem('motif-stars', JSON.stringify([...favorites]));
+    } catch {}
+    b.classList.toggle('on', favorites.has(id));
+    if (starred) reloadLibrary();
+  }
+});
+el('assets').ondragstart = (event) => {
+  const b = event.target.closest('[data-asset],[data-assembly]');
+  if (!b) return;
+  if (b.dataset.assembly) {
+    event.dataTransfer.setData('application/x-assembly', b.dataset.assembly);
+    event.dataTransfer.effectAllowed = 'copy';
+    return;
+  }
+  event.dataTransfer.setData('application/x-motif', b.dataset.asset);
+  event.dataTransfer.effectAllowed = 'copy';
+};
+canvas.ondragover = (e) => {
+  if (
+    (e.dataTransfer.types.includes('application/x-motif') ||
+      e.dataTransfer.types.includes('Files') ||
+      e.dataTransfer.types.includes('application/x-assembly')) &&
+    !preview
+  ) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  }
+};
+canvas.ondrop = run(async (event) => {
+  event.preventDefault();
+  if (preview) return;
+  const assembly = event.dataTransfer.getData('application/x-assembly');
+  if (assembly) {
+    const g =
+      event.target.closest('[data-panel]') || sheet.querySelector('[data-panel="' + active + '"]');
+    const m = motifs.find((t) => t.id === assembly);
+    if (m) await insertAssembly(m, get(state.figure.panels, g.dataset.panel), localPoint(g, event));
+    return;
+  }
+  const id = event.dataTransfer.getData('application/x-motif');
+  if (!byId.has(id) && !event.dataTransfer.files.length) return;
+  const g = event.target.closest('[data-panel]') || sheet.querySelector('[data-panel="' + active + '"]');
+  const point = localPoint(g, event);
+  const target = event.target.closest('[data-node]');
+  const mark = {
+    phosphate: 'P',
+    methyl: 'Me',
+    acetyl: 'Ac',
+    ubiquitin: 'Ub',
+    gtp: 'GTP',
+    gdp: 'GDP',
+    positive: '+',
+    negative: '−',
+  }[id];
+  if (target && mark && !event.altKey) {
+    const p = get(state.figure.panels, g.dataset.panel),
+      n = get(p.nodes, target.dataset.node);
+    if (
+      ['Proteins & signaling', 'Membranes & transport'].includes(
+        byId.get(selectedEntity(n).shape).category,
+      ) &&
+      !isTrack(selectedEntity(n).shape)
+    ) {
+      await edit([changeNode(n, mark === 'P' ? { phosphorylated: true } : { mark }, p)]);
+      choose([n.id], get(state.figure.panels, p.id));
+      toast('Attached ' + mark + ' to ' + selectedEntity(n).label);
+      return;
+    }
+  }
+  if (event.dataTransfer.files.length) {
+    const file = event.dataTransfer.files[0];
+    return (/\.json$/i.test(file.name) ? insertProject : addImage)(
+      file,
+      get(state.figure.panels, g.dataset.panel),
+      point,
+    );
+  }
+  await addAsset(id, point, get(state.figure.panels, g.dataset.panel));
+});
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function docking(n, p = panel(), shape = selectedEntity(n).shape, enabled = snap) {
+  if (!canDock(shape)) return {};
+  if (enabled)
+    for (const track of p.nodes) {
+      const def = selectedEntity(track);
+      if (!isTrack(def.shape) || !track.w || !track.h) continue;
+      const pt = rotate(n.x - track.x, n.y - track.y, -track.rotation);
+      const anchor = pt.x / track.w + 0.5;
+      if (anchor < 0 || anchor > 1) continue;
+      if (
+        Math.abs(pt.y - membraneY(def.shape, anchor, track.h)) < Math.max(20 / scale, track.h * 0.66)
+      ) {
+        return { dock: track.id, anchor: Math.round(anchor * 10000) / 10000 };
+      }
+    }
+  return n.dock ? { dock: '' } : {};
+}
+async function addAsset(shape, point, p = panel(), label = '', reuse = null, link = null) {
+  const a = byId.get(shape);
+  const entity = reuse || nextId(state.figure.entities, shape),
+    id = nextId(allItems(p), entity);
+  const ratio = Math.min(1, (p.width * 0.78) / a.w, (p.height * 0.8) / a.h);
+  const w = Math.round(a.w * ratio),
+    h = Math.round(a.h * ratio);
+  if (!point) {
+    const x = p.width / 2,
+      y = p.height / 2;
+    let best = -Infinity;
+    for (let j = -4; j <= 4; j++)
+      for (let i = -4; i <= 4; i++) {
+        const cx = x + i * p.width * 0.1,
+          cy = y + j * p.height * 0.1;
+        const fits = p.nodes
+          .filter((o) => o.z >= 0)
+          .every((o) => {
+            const b = bounds(o, state.figure.entities);
+            return Math.abs(o.x - cx) > (w + b.w) / 2 + 14 || Math.abs(o.y - cy) > (h + b.h) / 2 + 14;
+          });
+        const cost = (fits ? 100 : 0) - Math.hypot(i, j);
+        if (cost > best) {
+          best = cost;
+          point = { x: cx, y: cy };
+        }
+      }
+  }
+  const n = {
+    id,
+    entity,
+    x: Math.round(clamp(point.x, w / 2, p.width - w / 2)),
+    y: Math.round(clamp(point.y, (p.header ? 46 : 0) + h / 2, p.height - h / 2)),
+    w,
+    h,
+    z: backShape(shape) ? -5 : Math.max(0, ...p.nodes.map((i) => i.z)) + 1,
+    placement: shape === 'receptor' ? 'right' : a.placement,
+    bold: shape !== 'text',
+    fontSize: shape === 'text' ? 24 : 17,
+  };
+  if (shape === 'text') {
+    n.textColor = '#23364d';
+    n.w = 180;
+    n.h = 36;
+  }
+  if (shape === 'compartment') {
+    n.fill = '#f3f1fc';
+    n.z = -30;
+  }
+  Object.assign(n, docking(n, p, shape));
+  const ops = reuse
+    ? []
+    : [{ op: 'addEntity', entity: { id: entity, shape, label: label || a.label, color: a.color } }];
+  ops.push({ op: 'addNode', panel: p.id, node: n });
+  if (link)
+    ops.push({
+      op: 'addEdge',
+      panel: p.id,
+      edge: { id: nextId([...allItems(p), n], 'link'), to: id, ...link },
+    });
+  await edit(ops);
+  choose([id], get(state.figure.panels, p.id));
+  setTool('select');
+  if (small()) main.classList.add('noLib');
+  if (shape === 'text' && !label) rename(nodes()[0]);
+  if (n.dock) toast('Docked to membrane');
+}
+function reuseMolecule() {
+  if (!state.figure.entities.length) return addAsset('protein');
+  modal(
+    'Place a linked copy',
+    select(
+      'entity',
+      'Existing molecule',
+      state.figure.entities.map((e) => [e.id, e.label + ' · ' + e.id]),
+      state.figure.entities[0].id,
+    ),
+    'Place copy',
+    ({ entity }) => addAsset(get(state.figure.entities, entity).shape, null, panel(), '', entity),
+  );
+}
+function rename(n) {
+  const e = selectedEntity(n);
+  modal(
+    'Edit label',
+    `<label>Text<textarea name="label" rows="3" maxlength="240" required>${esc(e.label)}</textarea></label>` +
+      select(
+        'scope',
+        'Apply to',
+        [
+          ['shared', 'All copies using this name'],
+          ['local', 'Only this copy'],
+        ],
+        n.labelOverride ? 'local' : 'shared',
+      ),
+    'Apply',
+    ({ label, scope }) => {
+      const reveal =
+        n.placement === 'hidden' || (n.placement === 'auto' && byId.get(e.shape).placement === 'hidden')
+          ? { placement: 'bottom' }
+          : {};
+      return edit(
+        scope === 'local'
+          ? [changeNode(n, { labelOverride: label, ...reveal })]
+          : [
+              { op: 'editEntity', id: e.id, changes: { label } },
+              ...(n.labelOverride || reveal.placement
+                ? [changeNode(n, { labelOverride: '', ...reveal })]
+                : []),
+            ],
+      );
+    },
+  );
+  $('#modal textarea').focus();
+  $('#modal textarea').select();
+}
+function layers() {
+  const p = panel();
+  side.innerHTML =
+    `<div class="row between"><h3>${esc(p.title)}</h3><small>${p.nodes.length} objects</small></div>` +
+    [...sorted(p).reverse(), ...p.edges]
+      .map(
+        (x) =>
+          `<button data-layer="${x.id}" class="layer ${ids().includes(x.id) ? 'active' : ''}" title="${esc(x.id)}">${x.entity ? `<img alt="" src="${thumbnail(byId.get(selectedEntity(x).shape))}">` : edgeIcon(x.relation)}<span>${esc(x.entity ? selectedEntity(x).label : typeNames[x.relation] + ' · ' + x.from + ' → ' + x.to)}</span>${x.locked ? icon('lock', 14) : x.group ? icon('group', 14) : ''}</button>`,
+      )
+      .join('') +
+    '<hr><small>Shift-click to select multiple objects. Use the toolbar to move a layer forward or back.</small>';
+  for (const b of side.querySelectorAll('[data-layer]'))
+    b.onclick = (event) => {
+      const id = b.dataset.layer;
+      choose(
+        event.shiftKey && p.nodes.some((n) => n.id === id) ? [...nodes().map((n) => n.id), id] : [id],
+      );
+      mode = 'layers';
+      sidebar();
+    };
+}
+function copySelection() {
+  if (!nodes().length) return;
+  clipboard = selectionProject(state.figure, panel(), ids());
+}
+async function paste() {
+  if (!clipboard) return;
+  const { operations, ids: newIds } = placement(state.figure, panel(), clipboard);
+  await edit(operations);
+  choose(newIds);
+  copySelection();
+}
+function saveSelection() {
+  const part = selectionProject(state.figure, panel(), ids());
+  const images = verifyImages(part, (key) => media.get(key));
+  download(
+    '-selection.motif.json',
+    'application/json',
+    JSON.stringify({ ...part, ...(Object.keys(images).length ? { images } : {}) }, null, 2),
+  );
+  toast('Selection saved · Insert it in another project with Insert → Saved assembly.');
+}
+async function insertProject(file, p = panel(), point = { x: p.width / 2, y: p.height / 2 }) {
+  const baseRevision = state.revision;
+  const { figure, images } = await readProject(file);
+  const insert = async (source) => {
+    const part = selectionProject(
+      figure,
+      source,
+      source.nodes.map((n) => n.id),
+    );
+    const { operations, ids: newIds } = placement(state.figure, p, part, point);
+    await commit({
+      action: 'apply',
+      baseRevision,
+      operations,
+      images: verifyImages(part, (key) => images[key]),
+    });
+    choose(newIds, get(state.figure.panels, p.id));
+    toast('Inserted ' + newIds.length + ' objects · Edit the parts with Ungroup');
+  };
+  if (figure.panels.length === 1) return insert(figure.panels[0]);
+  modal(
+    'Insert a panel',
+    select(
+      'panel',
+      'Source panel',
+      figure.panels.map((t) => [t.id, t.title]),
+      figure.panels[0].id,
+    ),
+    'Insert',
+    ({ panel }) => insert(get(figure.panels, panel)),
+  );
+}
+el('insertProject').onchange = run(() => {
+  const file = el('insertProject').files[0];
+  el('insertProject').value = '';
+  if (file) return insertProject(file);
+});
+async function removeSelection() {
+  const p = panel(),
+    ops = [];
+  for (const n of p.nodes)
+    if (!ids().includes(n.id) && ids().includes(n.dock)) ops.push(changeNode(n, { dock: '' }));
+  for (const e of p.edges)
+    if ([e.id, e.from, e.to].some((id) => ids().includes(id)))
+      ops.push({ op: 'removeEdge', panel: p.id, id: e.id });
+  for (const n of nodes()) ops.push({ op: 'removeNode', panel: p.id, id: n.id });
+  if (ops.length) {
+    await edit(ops);
+    choose();
+  }
+}
+function group(ungroup = false) {
+  const id = ungroup ? '' : 'g' + crypto.randomUUID().slice(0, 10);
+  if (!ungroup && nodes().length < 2) return;
+  return setNodes({ group: id });
+}
+function arrangeZ(front) {
+  const p = panel(),
+    ordered = sorted(p).filter((n) => ids().includes(n.id));
+  const base = front
+    ? Math.max(0, ...p.nodes.map((n) => n.z)) + 1
+    : Math.min(-1, ...p.nodes.map((n) => n.z)) - ordered.length;
+  return edit(ordered.map((n, i) => changeNode(n, { z: base + i })));
+}
+function alignSelected(key) {
+  const list = nodes(),
+    p = panel(),
+    horizontal = ['left', 'right', 'center', 'horizontal'].includes(key);
+  const axis = horizontal ? 'x' : 'y',
+    end = horizontal ? 'r' : 'b',
+    size = horizontal ? 'w' : 'h';
+  const entries = list
+    .map((n) => ({ n, b: bounds(n, state.figure.entities) }))
+    .sort((a, b) => a.b[axis] - b.b[axis]);
+  const lo = list.length > 1 ? Math.min(...entries.map((x) => x.b[axis])) : 0,
+    hi = list.length > 1 ? Math.max(...entries.map((x) => x.b[end])) : horizontal ? p.width : p.height;
+  const gap =
+    (hi - lo - entries.reduce((s, item) => s + item.b[size], 0)) / Math.max(1, list.length - 1);
+  let pos = lo;
+  const ops = [];
+  for (const { n, b } of entries) {
+    const half = b[size] / 2;
+    const value = Math.round(
+      ['left', 'top'].includes(key)
+        ? lo + half
+        : ['bottom', 'right'].includes(key)
+          ? hi - half
+          : ['center', 'middle'].includes(key)
+            ? (lo + hi) / 2
+            : pos + half,
+    );
+    if (value !== n[axis]) ops.push(changeNode(n, { [axis]: value }));
+    pos += gap + b[size];
+  }
+  if (ops.length) return edit(ops);
+}
+const alignment = () =>
+  ['left', 'center', 'right', 'top', 'middle', 'bottom', 'horizontal', 'vertical'].map((v, i) => [
+    (i < 6 ? 'Align ' : 'Distribute ') + v,
+    () => alignSelected(v),
+    '',
+    nodes().length < (i < 6 ? 1 : 3),
+  ]);
+click('duplicate', () => {
+  copySelection();
+  return paste();
+});
+click('delete', removeSelection);
+click('align', () => menu(el('align'), alignment()));
+click('group', () => group(nodes().every((n) => n.group && n.group === nodes()[0].group)));
+click('lock', () => setNodes({ locked: !nodes().every((n) => n.locked) }));
+click('front', () => arrangeZ(true));
+click('back', () => arrangeZ(false));
+function editing() {
+  const none = !nodes().length;
+  return [
+    ['Undo', () => el('undo').click(), '⌘Z', !state.canUndo],
+    ['Redo', () => el('redo').click(), '⇧⌘Z', !state.canRedo],
+    null,
+    [
+      'Cut',
+      () => {
+        copySelection();
+        return removeSelection();
+      },
+      '⌘X',
+      none,
+    ],
+    ['Copy', copySelection, '⌘C', none],
+    ['Paste', paste, '⌘V', !clipboard],
+    ['Duplicate', () => el('duplicate').click(), '⌘D', none],
+    ['Delete', removeSelection, '⌫', !ids().length],
+    null,
+    ['Select all', () => choose(panel().nodes.map((n) => n.id)), '⌘A'],
+  ];
+}
+function arranging() {
+  const none = nodes().length === 0;
+  return [
+    ['Group', () => group(), '⌘G', nodes().length < 2],
+    ['Ungroup', () => group(true), '⇧⌘G', !nodes().some((n) => n.group)],
+    ['Bring to front', () => arrangeZ(true), '', none],
+    ['Send to back', () => arrangeZ(false), '', none],
+    ['Flip horizontally', () => setNodes((n) => ({ flip: !n.flip })), '', none],
+    null,
+    ...alignment(),
+  ];
+}
+const menus = {
+  file: () => [
+    ['New figure', () => newFigure(), ''],
+    ['Open project…', () => el('file').click(), '⌘O'],
+    ['Save copy', () => el('save').click(), '⌘S'],
+    ['Save selection', saveSelection, '', !nodes().length],
+    ['Rename', () => el('title').click()],
+    null,
+    ...exportMenu().filter((row) => row?.[0] !== 'Project JSON'),
+  ],
+  edit: editing,
+  arrange: arranging,
+  insert: () => [
+    ['Sketch a pathway…', sketchDialog],
+    ['Biological asset', () => libraryTab('assets')],
+    ['Linked copy', reuseMolecule],
+    ['Saved assembly…', () => el('insertProject').click()],
+    ['Local image…', () => el('photo').click()],
+    ['Freehand drawing', () => setTool('pen'), 'P'],
+    ['Text box', () => setTool('text'), 'T'],
+    ['Basic shape', () => libraryTab('shapes')],
+    ['Connection', () => setTool('connect'), 'C'],
+    ['Panel', () => el('panel').click()],
+    ['Template', () => libraryTab('templates')],
+  ],
+  view: () => [
+    ['Fit to window', () => el('fit').click(), '0'],
+    ['Zoom in', () => zoomAt(1.2), '+'],
+    ['Zoom out', () => zoomAt(1 / 1.2), '−'],
+    ['All panels', () => el('overview').click()],
+    null,
+    ['Grid', () => el('grid').click(), grid ? '✓' : ''],
+    ['Snapping', () => el('snap').click(), snap ? '✓' : ''],
+    ['Assets', () => el('libraryToggle').click()],
+    ['Properties', () => el('rightToggle').click()],
+    ['Layers', () => el('layers').click()],
+  ],
+  help: () => [
+    ['About Motif', aboutMotif],
+    ['Editing guide', help],
+    ['Artwork sources', credits],
+    ['Assistant', () => el('assistant').click()],
+  ],
+};
+for (const btn of document.querySelectorAll('[data-menu]'))
+  btn.onclick = () => menu(btn, menus[btn.dataset.menu]());
+
+function inspector() {
+  const p = panel(),
+    list = nodes(),
+    n = list[0],
+    edge = edgeSelected(),
+    f = state.figure;
+  const title = (name, extra = '') => `<div class="row between"><h3>${esc(name)}</h3>${extra}</div>`;
+  const button = (id, name, symbol = '') =>
+    `<button id="${id}" type="button" class="outline" title="${esc(name)}">${symbol ? icon(symbol, 15) : esc(name)}</button>`;
+  const check = (key, label, v) => checkbox(key, label, v);
+  const colorInput = (name, label, c) =>
+    `<label>${label}<input type="color" name="${name}" value="${c && c !== 'none' ? c : '#ffffff'}"></label>`;
+  const controls = (s) => `<form id="properties" class="stack">${s}</form>`;
+  const numeric = [
+    'x',
+    'y',
+    'w',
+    'h',
+    'width',
+    'height',
+    'rotation',
+    'opacity',
+    'lineWidth',
+    'fontSize',
+    'bend',
+    'labelX',
+    'labelY',
+  ];
+  const labelControls = (
+    item,
+  ) => `<details ${item.labelX || item.labelY ? 'open' : ''}><summary>Label position</summary>
+  <div class="stack"><small>Option / Alt-drag the text on the page to move the label.</small>
+  <div class="pair">${number('labelX', 'Offset X', item.labelX, -5000, 5000)}${number('labelY', 'Offset Y', item.labelY, -5000, 5000)}</div>
+  ${item.labelX || item.labelY ? button('resetOffset', 'Reset label position') : ''}</div></details>`;
+  let handle;
+  if (edge) {
+    const targets = p.nodes.map((o) => [o.id, selectedEntity(o).label + ' · ' + o.id]);
+    side.innerHTML =
+      `<div class="row">${edgeIcon(edge.relation)}<div class="previewName"><strong>Interaction</strong><small>${esc(edge.id)}</small></div></div><hr>` +
+      controls(
+        select(
+          'relation',
+          'Relationship',
+          relations.map((r) => [r, typeNames[r]]),
+          edge.relation,
+        ) +
+          select('from', 'Source', targets, edge.from) +
+          select('to', 'Target', targets, edge.to) +
+          `<div class="pair">${select('start', 'From port', ports, edge.start)}${select('end', 'To port', ports, edge.end)}</div>
+    <label>Arrow label<input name="label" maxlength="240" value="${esc(edge.label)}" placeholder="Automatic"></label>
+    <div class="pair">${number('fontSize', 'Label size', edge.fontSize, 5, 200)}${check('hideLabel', 'Hide label', edge.hideLabel)}</div>
+    ${labelControls(edge)}${check('proposed', 'Proposed interaction', edge.proposed)}
+    <div class="pair">${select('route', 'Route', ['curve', 'elbow', 'straight'], edge.route)}${number('bend', 'Bend', edge.bend, -4000, 4000)}</div>
+    <div class="pair">${colorInput('stroke', 'Line color', edge.stroke || glyphs(edge.relation)[2] || '#385167')}${number('lineWidth', 'Weight', edge.lineWidth, 0.5, 20)}</div>
+    <label>Evidence or note<textarea name="note" rows="3" maxlength="240">${esc(edge.note)}</textarea></label>
+    <small>Notes stay in project JSON and can be read via MCP.</small>
+    <div class="pair">${button('reverse', 'Reverse')}${button('remove', 'Delete')}</div>`,
+      );
+    click('reverse', () =>
+      edit([
+        changeEdge(edge, {
+          from: edge.to,
+          to: edge.from,
+          start: edge.end,
+          end: edge.start,
+          bend: edge.route === 'curve' ? -edge.bend : edge.bend,
+        }),
+      ]),
+    );
+    click('remove', removeSelection);
+    handle = (k, v) =>
+      edit([
+        changeEdge(edge, {
+          [k]: v,
+          ...(k === 'bend' && edge.route === 'straight' ? { route: 'curve' } : {}),
+        }),
+      ]);
+  } else if (n) {
+    const multi = list.length > 1,
+      e = selectedEntity(n),
+      shared = get(f.entities, n.entity);
+    const a = byId.get(e.shape),
+      [w, h] = dimensions(e, n),
+      [fill, line, txt] = theme(e, n);
+    const pos = `<div class="pair">${number('x', 'X', n.x, 0, 10000)}${number('y', 'Y', n.y, 0, 10000)}${number('w', 'Width', w, 8, 5000)}${number('h', 'Height', h, 8, 5000)}</div>
+  <div class="pair">${number('rotation', 'Rotation °', n.rotation, -360, 360)}${number('opacity', 'Opacity %', n.opacity, 0, 100)}</div>`;
+    const linked = f.panels.flatMap((q) => q.nodes).filter((o) => o.entity === e.id).length;
+    const colorsUI = `<div class="swatches">${colors.map((c) => `<button type="button" data-color="${c}" title="${c}" class="${!multi && !n.fill && e.color === c ? 'chosen' : ''}" style="background:${palette[c][0]}"></button>`).join('')}</div>
+    <div class="triple">${colorInput('fill', 'Fill', fill)}${colorInput('stroke', 'Outline', line)}${number('lineWidth', 'Width', n.lineWidth, 0, 20)}</div>
+    <div class="pair">${check('noFill', 'No fill', n.fill === 'none')}${check('noLine', 'No outline', n.stroke === 'none')}</div>`;
+    const style = `<div class="pair">${select('font', 'Font', ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Helvetica', 'Times New Roman'], n.font)}${number('fontSize', 'Size', n.fontSize, 5, 200)}</div>
+    <div class="row between">${check('bold', 'Bold', n.bold)}${check('italic', 'Italic', n.italic)}${colorInput('textColor', '', txt)}</div>
+    <div class="pair">${select('placement', 'Placement', ['auto', 'center', 'top', 'bottom', 'left', 'right', 'hidden'], n.placement)}${select('align', 'Alignment', ['left', 'center', 'right'], n.align)}</div>`;
+    side.innerHTML =
+      `<div class="row"><img class="previewNode" src="${thumbnail(a)}" alt=""><div class="previewName"><strong>${multi ? list.length + ' objects' : esc(e.label)}</strong><small>${multi ? 'Multiple selection' : esc(a.name)}</small></div>${button('flip', 'Flip horizontally', 'flip')}</div><hr>` +
+      controls(
+        (multi
+          ? `<div class="pair">${button('groupMany', 'Group')}${button('alignMany', 'Align')}</div>`
+          : `<label>${linked > 1 ? 'Shared label · ' + linked + ' copies' : 'Label'}<textarea rows="${shared.label.includes('\n') ? 3 : 1}" name="label" maxlength="240">${esc(shared.label)}</textarea></label>
+    ${linked > 1 || n.labelOverride ? `<label>This copy<textarea rows="${n.labelOverride.includes('\n') ? 3 : 1}" name="labelOverride" maxlength="240" placeholder="Use shared label">${esc(n.labelOverride)}</textarea></label>` : ''}`) +
+          (e.shape === 'image' && !multi
+            ? '<small>Local image · Only the browser renders image pixels. The project and SVG include the source file.</small>'
+            : a.body && !multi
+              ? `<small>Bioicons · CC0 · ${esc(a.author)}</small>${vectorColors(a, n)}`
+              : e.shape === 'text' && !multi
+                ? ''
+                : colorsUI) +
+          (!multi
+            ? `<div class="row between">${check('locked', 'Lock position', n.locked)}${n.dock ? button('detach', 'Detach') : ''}</div>`
+            : '') +
+          (!['Shapes', 'Images'].includes(a.category) || multi
+            ? `<div class="section">${title('Molecular state')}<div class="stack">${check('phosphorylated', 'Phosphorylated (P)', n.phosphorylated)}${select('mark', 'Additional mark', [['', 'None'], 'Ub', 'Ac', 'Me', 'GTP', 'GDP', '+', '−'], n.mark)}</div></div>`
+            : '') +
+          `<div class="section">${title('Text')}<div class="stack">${style}${multi ? '' : labelControls(n)}</div></div>` +
+          (!multi
+            ? `<div class="section">${title('Size & position')}<div class="stack">${pos}</div></div>`
+            : '') +
+          `<div class="row equal">${button('copyObj', 'Duplicate')}${button('remove', 'Delete')}</div>`,
+      );
+    for (const b of side.querySelectorAll('[data-color]'))
+      b.onclick = run(async () => {
+        const ops = [...new Set(list.map((o) => o.entity))].map((id) => ({
+          op: 'editEntity',
+          id,
+          changes: { color: b.dataset.color },
+        }));
+        for (const o of list) if (o.fill || o.stroke) ops.push(changeNode(o, { fill: '', stroke: '' }));
+        await edit(ops);
+      });
+    if (el('revertColors')) click('revertColors', () => setNodes({ recolor: '' }));
+    if (!multi) {
+      const toolbar = document.createElement('div');
+      toolbar.className = 'row equal';
+      toolbar.innerHTML =
+        button('replaceArt', 'Replace') +
+        (!['Shapes', 'Images'].includes(a.category) ? button('chainState', 'Add state') : '');
+      el('properties').insertBefore(toolbar, el('properties').children[1] || null);
+      click('replaceArt', () => replaceArt(n));
+      if (el('chainState')) click('chainState', () => chainCopy(n));
+    }
+    if (multi) {
+      el('groupMany').textContent =
+        list[0].group && list.every((o) => o.group === list[0].group) ? 'Ungroup' : 'Group';
+      click('groupMany', () => el('group').click());
+      click('alignMany', () => menu(el('alignMany'), alignment()));
+    }
+    click('flip', () => setNodes((o) => ({ flip: !o.flip })));
+    if (el('detach')) click('detach', () => setNodes({ dock: '' }));
+    click('remove', removeSelection);
+    click('copyObj', () => el('duplicate').click());
+    handle = (k, v) => {
+      if (k === 'label') {
+        const ops = [{ op: 'editEntity', id: e.id, changes: { label: v } }];
+        if (
+          n.placement === 'hidden' ||
+          (n.placement === 'auto' && byId.get(e.shape).placement === 'hidden')
+        )
+          ops.push(changeNode(n, { placement: 'bottom' }));
+        return edit(ops);
+      }
+      if (k === 'noFill') return setNodes({ fill: v ? 'none' : '' });
+      if (k === 'noLine') return setNodes({ stroke: v ? 'none' : '' });
+      return setNodes({ [k]: v });
+    };
+  } else {
+    side.innerHTML =
+      title('Canvas', button('copyPanel', 'Duplicate panel', 'copy')) +
+      controls(
+        fields('title', 'Panel name', p.title, 32) +
+          select(
+            'preset',
+            'Page size',
+            [
+              ['', 'Custom'],
+              ['1080x720', 'Landscape · 3:2'],
+              ['1280x720', 'Slides · 16:9'],
+              ['900x900', 'Square · 1:1'],
+              ['760x1080', 'Portrait'],
+              ['1200x900', 'Standard · 4:3'],
+            ],
+            p.width + 'x' + p.height,
+          ) +
+          `<div class="pair">${number('width', 'Width', p.width, 180, 5000)}${number('height', 'Height', p.height, 180, 5000)}</div>
+    <div class="pair">${colorInput('background', 'Page color', p.background)}${select('backdrop', 'Backdrop', ['plain', 'cell'], p.backdrop)}</div>
+    ${check('header', 'Show panel heading', p.header)}${check('legend', 'Automatic figure legend', f.legend)}
+    <div class="section">${title('Panel contents')}<div class="row between"><small>${p.nodes.length} objects</small><small>${p.edges.length} connections</small></div></div>
+    ${button('layersBtn', 'Show layers')}
+    ${f.panels.length > 1 ? button('removePage', 'Delete panel') : ''}
+    <div class="section">${title('Quick tips')}<small>Drag an asset to place it. Drag a blue dot on the selection to another object or into empty space. Double-click to edit a label.</small></div>${button('sketchNow', 'Sketch a pathway…')}`,
+      );
+    click('sketchNow', sketchDialog);
+    click('copyPanel', () => el('panel').click());
+    click('layersBtn', () => el('layers').click());
+    if (el('removePage'))
+      click('removePage', () =>
+        modal('Delete panel?', `<p>Remove ${esc(p.title)} and all its objects.</p>`, 'Delete', () =>
+          edit([{ op: 'removePanel', panel: p.id }]),
+        ),
+      );
+    handle = (k, v) => {
+      if (k === 'legend') return edit([{ op: 'setLegend', visible: v }]);
+      if (k === 'preset') {
+        if (!v) return;
+        const [width, height] = v.split('x').map(Number);
+        return edit([changePanel({ width, height })]);
+      }
+      return edit([changePanel({ [k]: v })]);
+    };
+  }
+  if (el('resetOffset'))
+    click('resetOffset', () =>
+      edit([(edge ? changeEdge : changeNode)(edge || n, { labelX: 0, labelY: 0 })]),
+    );
+  const form = el('properties');
+  for (const i of form.querySelectorAll('[name=lineWidth]')) i.step = '.1';
+  form.oninput = () => (dirty = true);
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    document.activeElement.blur();
+  };
+  form.onchange = run(async (event) => {
+    const field = event.target,
+      k = field.name;
+    if (!field.reportValidity()) {
+      dirty = false;
+      return;
+    }
+    const value =
+      field.type === 'checkbox'
+        ? field.checked
+        : numeric.includes(k)
+          ? Number(field.value)
+          : field.value;
+    const scroll = side.scrollTop;
+    try {
+      if (k === 'tint') {
+        const map = colorMap(n.recolor),
+          key = field.dataset.key;
+        if (value === key) map.delete(key);
+        else map.set(key, value);
+        await setNodes({ recolor: [...map].map((row) => row.join(':')).join(',') });
+      } else await handle(k, value);
+    } catch (e) {
+      sidebar();
+      throw e;
+    } finally {
+      dirty = false;
+      side.scrollTop = scroll;
+    }
+  });
+}
+
+function localPoint(g, event) {
+  const q = new DOMPoint(event.clientX, event.clientY).matrixTransform(g.getScreenCTM().inverse());
+  return { x: Math.round(q.x), y: Math.round(q.y) };
+}
+function groupIds(n, p, individual = false) {
+  return n.group && !individual ? p.nodes.filter((o) => o.group === n.group).map((o) => o.id) : [n.id];
+}
+async function wire(p, from, to, start = 'auto', end = 'auto') {
+  if (!from || !to || from === to) throw Error('Choose two different objects.');
+  const id = nextId(allItems(p), 'link');
+  await edit([{ op: 'addEdge', panel: p.id, edge: { id, from, to, relation, start, end } }]);
+  setTool('select');
+  choose([id], get(state.figure.panels, p.id));
+}
+function shiftOps(p, items, dx, dy, enabled = false) {
+  const moved = new Set(items.map((n) => n.id));
+  if (items.some((n) => n.locked)) throw Error('Unlock the selected objects to move them.');
+  const ops = [];
+  for (const n of items) {
+    if (n.dock && moved.has(n.dock)) continue;
+    const x = clamp(n.x + dx, 0, p.width),
+      y = clamp(n.y + dy, 0, p.height);
+    if (x === n.x && y === n.y) continue;
+    const dock = docking({ ...n, x, y }, p, selectedEntity(n).shape, enabled);
+    const change = dock.dock ? dock : { x, y, ...dock };
+    if (Object.entries(change).some(([k, v]) => n[k] !== v)) ops.push(changeNode(n, change, p));
+  }
+  return ops;
+}
+function moving(d, point, event) {
+  const { n, p, kind, basePt } = d,
+    dx = point.x - basePt.x,
+    dy = point.y - basePt.y;
+  const assist = snap && !event.altKey;
+  d.lines = [];
+  if (kind === 'caption') {
+    const item = n || d.edge,
+      delta = rotate(dx, dy, -(item.rotation || 0));
+    const labelX = clamp(Math.round(item.labelX + delta.x), -5000, 5000),
+      labelY = clamp(Math.round(item.labelY + delta.y), -5000, 5000);
+    return [(n ? changeNode : changeEdge)(item, { labelX, labelY }, p)];
+  }
+  if (d.box && d.items) return transformSelection(d, point, event);
+  if (kind === 'move') {
+    if (n.locked) return [];
+    let x = dx,
+      y = dy;
+    if (assist) {
+      const a = bounds(n, state.figure.entities);
+      for (const key of ['x', 'y']) {
+        const dif = key === 'x' ? dx : dy,
+          half = a[key === 'x' ? 'w' : 'h'] / 2;
+        let best = 6 / scale,
+          correction = 0,
+          hit;
+        const test = (value, target) => {
+          const c = target - value;
+          if (Math.abs(c) < best) {
+            best = Math.abs(c);
+            correction = c;
+            hit = target;
+          }
+        };
+        const v = n[key] + dif;
+        if (grid) test(v, Math.round(v / 20) * 20);
+        test(v, (key === 'x' ? p.width : p.height) / 2);
+        for (const o of p.nodes) {
+          if (ids().includes(o.id) || o.dock === n.id) continue;
+          const other = bounds(o, state.figure.entities),
+            b = other[key === 'x' ? 'w' : 'h'] / 2;
+          test(v, o[key]);
+          test(v - half, o[key] - b);
+          test(v + half, o[key] + b);
+        }
+        if (hit !== undefined) {
+          if (key === 'x') x += Math.round(correction);
+          else y += Math.round(correction);
+          d.lines.push(key === 'x' ? `M${hit} 0V${p.height}` : `M0 ${hit}H${p.width}`);
+        }
+      }
+    }
+    if (event.shiftKey) {
+      if (Math.abs(x) > Math.abs(y)) y = 0;
+      else x = 0;
+    }
+    return shiftOps(p, nodes(), x, y, assist);
+  }
+  if (kind === 'rotate') {
+    const a = Math.round((Math.atan2(point.x - n.x, n.y - point.y) * 180) / Math.PI);
+    return [
+      changeNode(n, {
+        rotation: event.shiftKey ? Math.round(a / 15) * 15 : a,
+        ...(n.dock ? { dock: '' } : {}),
+      }),
+    ];
+  }
+  if (kind === 'resize') {
+    const [w, h] = dimensions(selectedEntity(n), n);
+    const sx = d.handle.includes('w') ? -1 : d.handle.includes('e') ? 1 : 0,
+      sy = d.handle.includes('n') ? -1 : d.handle.includes('s') ? 1 : 0;
+    const delta = rotate(dx, dy, -n.rotation);
+    let W = w + delta.x * sx,
+      H = h + delta.y * sy;
+    if (sx && sy && !event.shiftKey) {
+      const ratio = Math.max(0.05, Math.abs(W / w - 1) > Math.abs(H / h - 1) ? W / w : H / h);
+      W = w * ratio;
+      H = h * ratio;
+    }
+    W = clamp(Math.round(W), 8, 5000);
+    H = clamp(Math.round(H), 8, 5000);
+    const offset = rotate((sx * (W - w)) / 2, (sy * (H - h)) / 2, n.rotation);
+    const pos = n.dock
+      ? {}
+      : {
+          x: clamp(n.x + Math.round(offset.x), 0, p.width),
+          y: clamp(n.y + Math.round(offset.y), 0, p.height),
+        };
+    return [changeNode(n, { w: W, h: H, ...pos })];
+  }
+  if (kind === 'bend') {
+    const e = d.edge,
+      a = get(p.nodes, e.from),
+      b = get(p.nodes, e.to);
+    const vx = b.x - a.x,
+      vy = b.y - a.y;
+    const bend =
+      e.bend +
+      (e.route === 'elbow'
+        ? geometry(p, e, state.figure.entities).horiz
+          ? dx
+          : dy
+        : (2 * (dy * vx - dx * vy)) / (Math.hypot(vx, vy) || 1));
+    return [
+      changeEdge(e, {
+        bend: clamp(Math.round(bend), -4000, 4000),
+        route: e.route === 'elbow' ? 'elbow' : 'curve',
+      }),
+    ];
+  }
+  return [];
+}
+function findDrop(p, pt, except) {
+  return sorted(p)
+    .reverse()
+    .find((n) => {
+      if (n.id === except || n.z < 0) return false;
+      const [w, h] = dimensions(selectedEntity(n), n),
+        v = rotate(pt.x - n.x, pt.y - n.y, -n.rotation);
+      return Math.abs(v.x) < w / 2 + 5 / scale && Math.abs(v.y) < h / 2 + 5 / scale;
+    });
+}
+function overlay(html, p) {
+  sheet
+    .querySelector('[data-panel="' + p.id + '"]')
+    .insertAdjacentHTML('beforeend', '<g pointer-events="none" data-overlay="">' + html + '</g>');
+}
+function wirePreview(d, pt) {
+  const { p, kind, n, edge } = d;
+  const source = kind === 'wire' ? n : get(p.nodes, kind === 'from' ? edge.to : edge.from);
+  const start = portPoint(source, state.figure.entities, d.port || 'auto', pt, 0);
+  const end = findDrop(p, pt, source.id);
+  d.target = end;
+  let highlight = '';
+  if (end) {
+    const b = bounds(end, state.figure.entities);
+    highlight = `<rect x="${b.x - 4}" y="${b.y - 4}" width="${b.w + 8}" height="${b.h + 8}" rx="8" stroke="#2162db" fill="#5489ff22" stroke-width="${2 / scale}"/>`;
+  }
+  overlay(
+    `<path d="M${start.x} ${start.y}L${pt.x} ${pt.y}" stroke="#2865e3" stroke-width="${2.5 / scale}" stroke-dasharray="7 4"/>${highlight}<circle cx="${pt.x}" cy="${pt.y}" r="${4 / scale}" fill="#2865e3"/>`,
+    p,
+  );
+}
+canvas.addEventListener(
+  'pointerdown',
+  run(async (event) => {
+    if (preview || busy || drag || event.button === 2) return;
+    const target = event.target,
+      group = target.closest('[data-panel]');
+    const base = {
+      pointer: event.pointerId,
+      sx: event.clientX,
+      sy: event.clientY,
+      base: state.revision,
+    };
+    if (tool === 'pan' || event.button === 1 || space) {
+      drag = { ...base, kind: 'pan', left: canvas.scrollLeft, top: canvas.scrollTop };
+      canvas.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
+    if (!group) {
+      choose();
+      setTool('select');
+      return;
+    }
+    const p = get(state.figure.panels, group.dataset.panel),
+      pt = localPoint(group, event);
+    const handle = target.dataset.handle,
+      knob = target.dataset.editEdge,
+      port = target.dataset.port,
+      id =
+        target.closest('[data-node]')?.dataset.node ||
+        target.closest('[data-controls]')?.dataset.controls,
+      n = p.nodes.find((n) => n.id === id),
+      edgeId = target.closest('[data-edge]')?.dataset.edge;
+    if (tool === 'pen') {
+      choose([], p);
+      drag = { ...base, p, kind: 'ink', points: [pt] };
+      canvas.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
+    if (tool === 'text') {
+      await addAsset('text', pt, p);
+      return;
+    }
+    if (connect && n) {
+      if (connect.from) {
+        if (connect.panel !== p.id) throw Error('Choose another object in the same panel.');
+        await wire(p, connect.from, n.id);
+        return;
+      }
+      choose([id], p);
+      connect = { from: id, panel: p.id };
+      updateTools();
+      return;
+    }
+    if (event.altKey && target.closest('[data-caption]') && (edgeId || n)) {
+      choose([edgeId || id], p);
+      drag = { ...base, p, kind: 'caption', basePt: pt, n, edge: edgeSelected(), ops: [] };
+      canvas.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
+    if (edgeId) {
+      choose([edgeId], p);
+      if (lastClick?.id === edgeId && lastClick.panel === p.id && Date.now() - lastClick.time < 380) {
+        lastClick = null;
+        const e = edgeSelected();
+        modal(
+          'Edit connection label',
+          '<label>Label<input name="label" maxlength="240" placeholder="Automatic" value="' +
+            esc(e.label) +
+            '"></label>',
+          'Apply',
+          ({ label }) => edit([changeEdge(e, { label, hideLabel: false })]),
+        );
+      } else lastClick = { id: edgeId, panel: p.id, time: Date.now() };
+      return;
+    }
+    if (
+      n?.z < 0 &&
+      !handle &&
+      !port &&
+      !event.altKey &&
+      !ids().includes(n.id) &&
+      !isTrack(selectedEntity(n).shape) &&
+      ['rect', 'compartment', 'ellipse', 'nucleus'].includes(selectedEntity(n).shape)
+    ) {
+      const b = bounds(n, state.figure.entities);
+      if (
+        pt.x > b.x + 12 / scale &&
+        pt.x < b.r - 12 / scale &&
+        pt.y > b.y + 12 / scale &&
+        pt.y < b.b - 12 / scale
+      ) {
+        if (!event.shiftKey) choose([], p);
+        drag = { ...base, p, basePt: pt, kind: 'marquee', ops: [] };
+        canvas.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        return;
+      }
+    }
+    if (target.closest('[data-title]')) {
+      choose([], p);
+      showRight();
+      return;
+    }
+    if (n && !handle && !port && !knob) {
+      if (
+        lastClick?.id === id &&
+        lastClick.panel === p.id &&
+        Date.now() - lastClick.time < 380 &&
+        !event.shiftKey
+      ) {
+        lastClick = null;
+        choose([id], p);
+        rename(n);
+        return;
+      }
+      const items = groupIds(n, p, event.altKey);
+      if (event.shiftKey || event.metaKey || event.ctrlKey) {
+        const current = active === p.id ? nodes().map((o) => o.id) : [];
+        choose(
+          current.includes(id) ? current.filter((x) => !items.includes(x)) : [...current, ...items],
+          p,
+        );
+        return;
+      }
+      if (active !== p.id || !ids().includes(id)) choose(items, p);
+    }
+    const kind =
+      knob ||
+      (port ? 'wire' : handle === 'rotate' ? 'rotate' : handle ? 'resize' : n ? 'move' : 'marquee');
+    if (kind === 'marquee' && !event.shiftKey) choose([], p);
+    drag = { ...base, p, basePt: pt, kind, n, handle, port, edge: edgeSelected(), ops: [] };
+    if (id === '$group' && handle) {
+      drag.items = nodes();
+      drag.box = selectionBox(state.figure, drag.items);
+    }
+    canvas.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }),
+);
+canvas.addEventListener('pointermove', (event) => {
+  if (!drag || drag.pointer !== event.pointerId) return;
+  const d = drag,
+    { p, kind } = drag;
+  if (kind === 'pan') {
+    canvas.scrollTo(d.left + d.sx - event.clientX, d.top + d.sy - event.clientY);
+    return;
+  }
+  if (!d.moved && Math.hypot(event.clientX - d.sx, event.clientY - d.sy) < 3) return;
+  d.moved = true;
+  const pt = localPoint(sheet.querySelector('[data-panel="' + p.id + '"]'), event);
+  sheet.querySelector('[data-overlay]')?.remove();
+  if (kind === 'ink') {
+    inkMove(d, pt);
+    return;
+  }
+  if (['wire', 'from', 'to'].includes(kind)) {
+    wirePreview(d, pt);
+    return;
+  }
+  if (kind === 'marquee') {
+    const x = Math.min(pt.x, d.basePt.x),
+      y = Math.min(pt.y, d.basePt.y),
+      w = Math.abs(pt.x - d.basePt.x),
+      h = Math.abs(pt.y - d.basePt.y);
+    overlay(
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#246dea18" stroke="#2865e3" stroke-width="${1 / scale}"/>`,
+      p,
+    );
+    d.box = p.nodes
+      .filter((n) => {
+        const b = bounds(n, state.figure.entities);
+        return b.x >= x && b.y >= y && b.r <= x + w && b.b <= y + h;
+      })
+      .flatMap((n) => groupIds(n, p));
+    return;
+  }
+  try {
+    d.ops = moving(d, pt, event);
+    d.error = null;
+    const temp = structuredClone(state.figure),
+      tp = get(temp.panels, p.id);
+    for (const op of d.ops)
+      Object.assign(get(op.op === 'editEdge' ? tp.edges : tp.nodes, op.id), op.changes);
+    syncDocks(temp, tp);
+    paint(temp);
+    if (d.lines?.length)
+      overlay(
+        d.lines
+          .map(
+            (path) =>
+              `<path d="${path}" stroke="#dc5497" stroke-width="${1 / scale}" stroke-dasharray="5 4"/>`,
+          )
+          .join(''),
+        p,
+      );
+  } catch (e) {
+    d.error = e;
+    d.ops = [];
+  }
+});
+canvas.addEventListener(
+  'pointerup',
+  run(async (event) => {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    const d = drag;
+    drag = null;
+    sheet.querySelector('[data-overlay]')?.remove();
+    if (d.error) throw d.error;
+    if (d.kind === 'pan') return;
+    if (d.kind === 'ink') return finishInk(d);
+    if (d.kind === 'marquee') {
+      choose([...(event.shiftKey ? ids() : []), ...(d.box || [])], d.p);
+      return;
+    }
+    if (d.kind === 'wire') {
+      if (d.target) await wire(d.p, d.n.id, d.target.id, d.port);
+      else if (d.moved)
+        addConnection(
+          d.p,
+          d.n,
+          d.port,
+          localPoint(sheet.querySelector('[data-panel="' + d.p.id + '"]'), event),
+          event,
+        );
+      else {
+        setTool('connect');
+        connect = { from: d.n.id, panel: d.p.id };
+        updateTools();
+      }
+      return;
+    }
+    if (d.kind === 'from' || d.kind === 'to') {
+      if (d.target && d.target.id !== d.edge[d.kind])
+        await edit(
+          [changeEdge(d.edge, { [d.kind]: d.target.id, [d.kind === 'from' ? 'start' : 'end']: 'auto' })],
+          d.base,
+        );
+      return;
+    }
+    if (d.ops.length) {
+      lastClick = null;
+      await edit(d.ops, d.base);
+      return;
+    }
+    if (d.kind === 'move' && !d.moved) {
+      if (ids().length > 1 || mode !== 'inspect') choose(groupIds(d.n, d.p, event.altKey), d.p);
+      lastClick = { id: d.n.id, panel: d.p.id, time: Date.now() };
+    }
+    if (d.kind === 'move' && d.n.locked && d.moved)
+      toast('Position locked. Use the lock button to unlock.');
+    draw();
+  }),
+);
+canvas.addEventListener('pointercancel', () => {
+  drag = null;
+  draw();
+});
+canvas.addEventListener('contextmenu', (event) => {
+  event.preventDefault();
+  if (preview) return;
+  const group = event.target.closest('[data-panel]'),
+    id =
+      event.target.closest('[data-node]')?.dataset.node ||
+      event.target.closest('[data-edge]')?.dataset.edge;
+  if (group && id && (!ids().includes(id) || active !== group.dataset.panel))
+    choose([id], get(state.figure.panels, group.dataset.panel));
+  menu({ left: event.clientX, bottom: event.clientY }, [
+    ...(nodes().length === 1
+      ? [
+          ['Edit label', () => rename(nodes()[0])],
+          [
+            'Connect from here',
+            () => {
+              setTool('connect');
+              connect = { from: selected.id, panel: active };
+              updateTools();
+            },
+          ],
+          null,
+        ]
+      : []),
+    ...editing().slice(3),
+    null,
+    ...arranging().slice(0, 5),
+  ]);
+});
+document.addEventListener(
+  'keydown',
+  run(async (event) => {
+    if (dialog.open || (event.target.matches('input,select,textarea') && event.key !== 'Escape')) return;
+    const key = event.key.toLowerCase(),
+      command = event.metaKey || event.ctrlKey;
+    if (key === 'escape') {
+      if (!pop.hidden) {
+        closeMenu();
+        return;
+      }
+      drag = null;
+      closeMenu();
+      setTool('select');
+      if (preview) cancelPreview();
+      else choose();
+      return;
+    }
+    if (preview || busy || drag) return;
+    const m = {
+      z: () => el(event.shiftKey ? 'redo' : 'undo').click(),
+      y: () => el('redo').click(),
+      s: () => el('save').click(),
+      o: () => el('file').click(),
+      a: () => choose(panel().nodes.map((n) => n.id)),
+      c: copySelection,
+      v: paste,
+      d: () => el('duplicate').click(),
+      g: () => group(event.shiftKey),
+      x: () => {
+        if (nodes().length) {
+          copySelection();
+          return removeSelection();
+        }
+      },
+    };
+    if (command && key === 'v' && !clipboard) return;
+    if (command && Object.hasOwn(m, key)) {
+      event.preventDefault();
+      return m[key]();
+    }
+    if (command) return;
+    if (key === ' ') {
+      event.preventDefault();
+      space = true;
+      updateTools();
+      return;
+    }
+    const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
+    if (Object.hasOwn(arrows, key) && nodes().length) {
+      event.preventDefault();
+      const [dx, dy] = arrows[key].map((x) => x * (event.shiftKey ? 10 : 1));
+      const ops = shiftOps(panel(), nodes(), dx, dy);
+      if (ops.length) await edit(ops);
+      return;
+    }
+    const shortcuts = {
+      backspace: removeSelection,
+      delete: removeSelection,
+      v: () => setTool('select'),
+      p: () => setTool('pen'),
+      c: () => setTool('connect'),
+      t: () => setTool('text'),
+      h: () => setTool('pan'),
+      0: () => el('fit').click(),
+      '+': () => zoomAt(1.2),
+      '=': () => zoomAt(1.2),
+      '-': () => zoomAt(1 / 1.2),
+      '/': () => {
+        libraryTab('assets');
+        el('search').focus();
+      },
+    };
+    if (Object.hasOwn(shortcuts, key)) {
+      event.preventDefault();
+      await shortcuts[key]();
+    }
+  }),
+);
+document.addEventListener('keyup', (e) => {
+  if (e.key === ' ') {
+    space = false;
+    updateTools();
+  }
+});
+window.addEventListener('blur', () => {
+  space = false;
+  updateTools();
+});
+window.addEventListener('beforeunload', (e) => {
+  if (dirty || (!live && state.revision !== saved)) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+reloadLibrary();
+if (live) {
+  main.inert = true;
+  poll(true).finally(() => {
+    main.inert = false;
+    setInterval(() => poll(), 700);
+  });
+} else refresh(state);
+
+function insertAssembly(m, p = panel(), point) {
+  if (m.w > p.width || m.h > p.height) throw Error('Increase the panel size to fit this assembly.');
+  const x = point ? Math.round(clamp(point.x, m.w / 2, p.width - m.w / 2)) : undefined;
+  const y = point ? Math.round(clamp(point.y, m.h / 2, p.height - m.h / 2)) : undefined;
+  const { ops, ids } = expandMotif(state.figure, p, m.id, x, y);
+  return edit(ops).then(() => {
+    choose(ids, get(state.figure.panels, p.id));
+    if (small()) main.classList.add('noLib');
+    toast('Assembly placed · Use Ungroup to edit individual parts');
+  });
+}
+function addAssemblyCards(root) {
+  const heading = document.createElement('h3');
+  heading.textContent = 'Add to current panel';
+  root.append(heading);
+  const quick = document.createElement('button');
+  quick.id = 'quickSketch';
+  quick.innerHTML = icon('connect', 17) + ' Sketch a pathway…';
+  quick.className = 'outline full sketchButton';
+  quick.onclick = sketchDialog;
+  root.append(quick);
+  const reuse = document.createElement('button');
+  reuse.className = 'outline full sketchButton';
+  reuse.title = 'Insert an editable .motif.json file';
+  reuse.innerHTML = icon('plus', 16) + ' Saved assembly…';
+  reuse.onclick = () => el('insertProject').click();
+  root.append(reuse);
+  for (const m of motifs) {
+    const b = document.createElement('button');
+    b.className = 'card motif';
+    b.dataset.assembly = m.id;
+    b.draggable = true;
+    b.title = 'Drag to canvas or click to insert';
+    b.innerHTML = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(render(motifFigure(m)))}" draggable="false" alt=""><span>${esc(m.name)}${icon('plus', 15)}</span>`;
+    b.onclick = run(() => insertAssembly(m));
+    root.append(b);
+  }
+  const divider = document.createElement('h3');
+  divider.textContent = 'Start a new figure';
+  root.append(divider);
+}
+function addConnection(p, n, port, position, drop) {
+  const pt = {
+    x: Math.round(clamp(position.x, 12, p.width - 12)),
+    y: Math.round(clamp(position.y, 12, p.height - 12)),
+  };
+  closeMenu();
+  pop.innerHTML = `<div class="extend"><h3>Connect from ${esc(selectedEntity(n).label)}</h3>
+ ${select(
+   'connectType',
+   'Interaction',
+   relations.map((k) => [k, typeNames[k]]),
+   relation,
+ )}
+ <input type="search" placeholder="Find the next object" id="extendSearch"><div id="extendList"></div></div>`;
+  const search = el('extendSearch'),
+    list = el('extendList');
+  const populate = () => {
+    list.innerHTML = '';
+    const matches = searchAssets(search.value).slice(0, 12);
+    if (!matches.length) list.innerHTML = '<small>No matching asset</small>';
+    for (const a of matches) {
+      const b = document.createElement('button');
+      b.dataset.extend = a.id;
+      b.innerHTML = `<img src="${thumbnail(a)}" alt="">${esc(a.name)}`;
+      b.onclick = run(async () => {
+        const rel = $('[name=connectType]').value;
+        closeMenu();
+        relation = rel;
+        await addAsset(a.id, pt, p, '', null, { from: n.id, start: port, relation: rel });
+      });
+      list.append(b);
+    }
+  };
+  search.oninput = populate;
+  populate();
+  pop.hidden = false;
+  pop.style.left = clamp(drop.clientX + 7, 4, innerWidth - pop.offsetWidth - 5) + 'px';
+  pop.style.top = clamp(drop.clientY - 60, 5, innerHeight - pop.offsetHeight - 5) + 'px';
+  search.focus();
+}
+function chainCopy(n) {
+  const p = panel(),
+    w = dimensions(selectedEntity(n), n)[0];
+  const x = n.x + w + 122 < p.width - w / 2 ? n.x + w + 122 : n.x - w - 122;
+  const y = x < 0 ? n.y + 125 : n.y;
+  const id = nextId(allItems(p), n.id),
+    edgeId = nextId([...allItems(p), { id }], 'stateLink');
+  modal(
+    'Add a linked state',
+    select(
+      'kind',
+      'Transition',
+      [
+        ['phosphorylates', 'Phosphorylation · add P'],
+        ['dephosphorylates', 'Dephosphorylation · remove P'],
+        ['translocates', 'Translocation'],
+        ['reversible', 'Reversible transition'],
+      ],
+      n.phosphorylated ? 'dephosphorylates' : 'phosphorylates',
+    ) +
+      fields('label', 'Label on the new copy', selectedEntity(n).label, 240) +
+      '<small>Creates a linked copy and a connector. Move the copy to your preferred location.</small>',
+    'Add state',
+    async ({ kind, label }) => {
+      const node = {
+        ...n,
+        id,
+        x: clamp(x < 0 ? n.x : x, 10, p.width - 10),
+        y: clamp(y, 10, p.height - 10),
+        locked: false,
+        dock: '',
+        group: '',
+        labelOverride: label === selectedEntity(n).label ? n.labelOverride : label,
+        phosphorylated:
+          kind === 'phosphorylates' ? true : kind === 'dephosphorylates' ? false : n.phosphorylated,
+      };
+      await edit([
+        { op: 'addNode', panel: p.id, node },
+        { op: 'addEdge', panel: p.id, edge: { id: edgeId, from: n.id, to: id, relation: kind } },
+      ]);
+      choose([id]);
+    },
+  );
+}
+function replaceArt(n) {
+  const orig = selectedEntity(n),
+    a = byId.get(orig.shape);
+  modal(
+    'Replace artwork',
+    `<p>Keep the object’s ID, position, size and attached arrows. Update only this copy.</p>
+ <input id="findNew" type="search" placeholder="Search assets">
+ ${select(
+   'asset',
+   'Replacement',
+   assets.map((b) => [b.id, b.name]),
+   a.id,
+ )}
+ <img alt="" id="replaceThumb" class="replaceThumb">
+ ${checkReplacement()}`,
+    'Replace',
+    async ({ asset, resetSize }) => {
+      const def = byId.get(asset);
+      if (!def) throw Error('Select a replacement.');
+      const id = nextId(state.figure.entities, asset);
+      const ops = [
+        { op: 'addEntity', entity: { id, shape: asset, color: def.color, label: orig.label } },
+      ];
+      if (!isTrack(asset))
+        for (const other of panel().nodes.filter((o) => o.dock === n.id))
+          ops.push(changeNode(other, { dock: '' }));
+      const changes = {
+        entity: id,
+        labelOverride: '',
+        placement: def.placement,
+        fill: '',
+        stroke: '',
+        recolor: '',
+        ...(n.dock && !canDock(asset) ? { dock: '' } : {}),
+        ...(resetSize ? { w: def.w, h: def.h } : {}),
+      };
+      ops.push(changeNode(n, changes));
+      await edit(ops);
+    },
+  );
+  function checkReplacement() {
+    return checkbox('resetSize', 'Use the replacement’s original proportions', false);
+  }
+  const selectAsset = $('#modal [name=asset]');
+  selectAsset.onchange = () => {
+    const b = byId.get(selectAsset.value);
+    el('replaceThumb').hidden = !b;
+    if (b) el('replaceThumb').src = thumbnail(b);
+  };
+  selectAsset.onchange();
+  el('findNew').oninput = () => {
+    selectAsset.innerHTML = options(searchAssets(el('findNew').value).map((b) => [b.id, b.name]));
+    selectAsset.onchange();
+  };
+}
+
+function projectData() {
+  const images = verifyImages(state.figure, (key) => media.get(key));
+  return { ...state.figure, ...(Object.keys(images).length ? { images } : {}) };
+}
+async function addImage(file, p = panel(), point) {
+  if (!file || !['image/png', 'image/jpeg'].includes(file.type))
+    throw Error('Choose a PNG or JPEG file.');
+  if (file.size > 18 * 1024 * 1024) throw Error('Choose an image under 18 MB.');
+  const baseRevision = state.revision;
+  const src = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(Error('Cannot read the file.'));
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(file);
+  });
+  const key = crypto.randomUUID().replaceAll('-', '');
+  checkImage(key, src);
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const s = Math.min(1, (p.width * 0.55) / img.naturalWidth, (p.height * 0.62) / img.naturalHeight);
+  const id = nextId([...state.figure.entities, ...allItems(p)], 'image');
+  const node = {
+    id,
+    entity: id,
+    x: Math.round(point?.x ?? p.width / 2),
+    y: Math.round(point?.y ?? p.height / 2),
+    w: Math.max(1, Math.round(s * img.naturalWidth)),
+    h: Math.max(1, Math.round(s * img.naturalHeight)),
+    z: Math.max(0, ...p.nodes.map((o) => o.z)) + 1,
+    placement: 'hidden',
+  };
+  const operations = [
+    { op: 'addEntity', entity: { id, label: 'Image', shape: 'image', color: 'slate', media: key } },
+    { op: 'addNode', panel: p.id, node },
+  ];
+  await commit({ action: 'apply', operations, baseRevision, images: { [key]: src } });
+  choose([id], get(state.figure.panels, p.id));
+  setTool('select');
+  toast('Image added locally. Exported SVG includes the original image.');
+}
+el('photo').onchange = run(async () => {
+  const file = el('photo').files[0];
+  el('photo').value = '';
+  if (file) await addImage(file);
+});
+document.addEventListener(
+  'paste',
+  run(async (e) => {
+    if (preview || dialog.open || e.target.matches('input,textarea')) return;
+    const file = e.clipboardData.files[0];
+    if (file) {
+      e.preventDefault();
+      await addImage(file);
+    }
+  }),
+);
+function inkMove(d, pt) {
+  const last = d.points.at(-1);
+  if (Math.hypot(last.x - pt.x, last.y - pt.y) * scale < 1.5 || d.points.length >= 2200) return;
+  d.points.push(pt);
+  overlay(
+    `<polyline points="${d.points.map((o) => o.x + ',' + o.y).join(' ')}" fill="none" stroke="#374a68" stroke-width="3"/>`,
+    d.p,
+  );
+}
+async function finishInk(d) {
+  if (d.points.length < 2) return;
+  const points = d.points,
+    xs = points.map((v) => v.x),
+    ys = points.map((v) => v.y),
+    minX = Math.min(...xs),
+    minY = Math.min(...ys);
+  const w = Math.max(8, Math.max(...xs) - minX),
+    h = Math.max(8, Math.max(...ys) - minY);
+  const x = Math.round(minX + w / 2),
+    y = Math.round(minY + h / 2);
+  const trace = points
+    .map(
+      (pt, i) =>
+        (i ? 'L' : 'M') +
+        (((pt.x - x) * 100) / w).toFixed(2) +
+        ' ' +
+        (((pt.y - y) * 100) / h).toFixed(2),
+    )
+    .join('');
+  const id = nextId([...state.figure.entities, ...allItems(d.p)], 'ink');
+  await edit(
+    [
+      { op: 'addEntity', entity: { id, shape: 'ink', color: 'slate', label: 'Drawing', trace } },
+      {
+        op: 'addNode',
+        panel: d.p.id,
+        node: { id, entity: id, x, y, w, h, lineWidth: 3, stroke: '#374a68' },
+      },
+    ],
+    d.base,
+  );
+  choose([id], panel());
+  setTool('select');
+}
+
+function vectorColors(a, n) {
+  const keys = embeddedColors(a),
+    map = colorMap(n.recolor);
+  if (!keys.length) return '';
+  return `<div class="section"><div class="row between"><strong>Artwork colors</strong><button id="revertColors" type="button" ${n.recolor ? '' : 'disabled'}>Reset</button></div>
+ <div class="embedded">${keys.map((key) => `<label title="Replace ${key}"><input type="color" name="tint" data-key="${key}" aria-label="Replace ${key}" value="${map.get(key) || key}"></label>`).join('')}</div></div>`;
+}
+function transformSelection(d, pt, event) {
+  const { box, items } = d;
+  if (items.some((n) => n.locked)) throw Error('Unlock the selected objects before transforming them.');
+  if (items.some((n) => n.dock && !items.some((t) => t.id === n.dock)))
+    throw Error('Select the membrane too, or detach its receptors first.');
+  const turn = d.kind === 'rotate';
+  let a = 0,
+    cx = box.x,
+    cy = box.y,
+    sx = 1,
+    sy = 1;
+  if (turn) {
+    a = Math.round((Math.atan2(pt.x - box.x, box.y - pt.y) * 180) / Math.PI);
+    if (event.shiftKey) a = Math.round(a / 15) * 15;
+  } else {
+    const dirX = d.handle.includes('e') ? 1 : d.handle.includes('w') ? -1 : 0;
+    const dirY = d.handle.includes('s') ? 1 : d.handle.includes('n') ? -1 : 0;
+    sx = Math.max(0.05, 1 + ((pt.x - d.basePt.x) * dirX) / box.w);
+    sy = Math.max(0.05, 1 + ((pt.y - d.basePt.y) * dirY) / box.h);
+    if (dirX && dirY && !event.shiftKey) sx = sy = Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy;
+    cx += (box.w * (sx - 1) * dirX) / 2;
+    cy += (box.h * (sy - 1) * dirY) / 2;
+  }
+  const ops = [];
+  for (const n of items) {
+    const delta = rotate((n.x - box.x) * sx, (n.y - box.y) * sy, a);
+    const [w, h] = dimensions(selectedEntity(n), n);
+    const changes = n.dock
+      ? {}
+      : { x: Math.max(0, Math.round(cx + delta.x)), y: Math.max(0, Math.round(cy + delta.y)) };
+    if (turn && !n.dock) changes.rotation = (n.rotation + a) % 360;
+    if (!turn) {
+      changes.w = clamp(Math.round(w * sx), 8, 5000);
+      changes.h = clamp(Math.round(h * sy), 8, 5000);
+      changes.fontSize = clamp(Math.round(n.fontSize * Math.min(sx, sy)), 5, 200);
+    }
+    if (Object.keys(changes).length) ops.push(changeNode(n, changes));
+  }
+  return ops;
+}
+
+function sketchDialog() {
+  const dest = panel(),
+    baseRevision = state.revision,
+    figure = state.figure;
+  const settings = ({ source, where, direction }) => ({
+    source,
+    panel: where === 'here' ? dest.id : undefined,
+    vertical: direction === 'vertical',
+  });
+  modal(
+    'Sketch a pathway',
+    `
+ <label>One path per line<textarea name="source" maxlength="5000" rows="4" id="sketchLines" spellcheck="false">RAS → RAF → MEK → ERK
+Inhibitor ⊣ MEK</textarea></label>
+ <div class="sketchTools">
+  <button type="button" data-token="→" title="Activation">→</button>
+  <button type="button" data-token="⊣" title="Inhibition">⊣</button>
+  <button type="button" data-token="↔" title="Reversible">↔</button>
+  <button type="button" data-token="--" title="Binding">--</button>
+  <select id="linkToken" aria-label="Insert a relationship">${options([['', 'More interactions…'], ...relations.map((r) => [r, typeNames[r]])], '')}</select>
+ </div>
+ <small>Use → or -&gt; for activation, ⊣ or -| for inhibition. Repeated names share one object within this sketch. Every part stays editable.</small>
+ <div class="pair">${select(
+   'where',
+   'Add to',
+   [
+     ['new', 'New panel'],
+     ['here', 'Current panel'],
+   ],
+   dest.nodes.length && figure.panels.length < 16 ? 'new' : 'here',
+ )}${select(
+   'direction',
+   'Direction',
+   [
+     ['horizontal', 'Left to right'],
+     ['vertical', 'Top to bottom'],
+   ],
+   'horizontal',
+ )}</div>
+ <div id="sketchPreview"></div>`,
+    'Insert pathway',
+    async (data) => {
+      const plan = planSketch(figure, settings(data));
+      await edit(plan.operations, baseRevision);
+      focus = plan.panel;
+      zoom = 1;
+      choose(data.where === 'here' ? plan.ids : [], get(state.figure.panels, plan.panel));
+      if (small()) main.classList.add('noLib');
+    },
+  );
+  const form = $('#modal form'),
+    lines = el('sketchLines'),
+    area = el('sketchPreview'),
+    error = $('#modal .error');
+  const preview = () => {
+    area.innerHTML = '';
+    error.textContent = '';
+    try {
+      const args = settings(Object.fromEntries(new FormData(form)));
+      const plan = planSketch(figure, args),
+        next = apply(figure, plan.operations);
+      const img = document.createElement('img');
+      img.src =
+        'data:image/svg+xml;charset=utf-8,' +
+        encodeURIComponent(render(next, null, { focus: plan.panel }));
+      img.alt = 'Preview of editable pathway';
+      area.append(img);
+      $('#modal .primary').disabled = false;
+    } catch (e) {
+      error.textContent = explain(e);
+      $('#modal .primary').disabled = true;
+    }
+  };
+  const insert = (token) => {
+    lines.setRangeText(' ' + token + ' ', lines.selectionStart, lines.selectionEnd, 'end');
+    lines.focus();
+    preview();
+  };
+  for (const btn of form.querySelectorAll('[data-token]')) btn.onclick = () => insert(btn.dataset.token);
+  el('linkToken').onchange = (event) => {
+    const sel = event.target;
+    if (sel.value) insert('[' + sel.value + ']');
+    sel.value = '';
+  };
+  form.oninput = preview;
+  preview();
+  lines.focus();
+  lines.setSelectionRange(lines.value.length, lines.value.length);
+}
+
+function clearPrint() {
+  el('printPage')?.remove();
+  el('printStyle')?.remove();
+}
+function preparePrint(spec) {
+  clearPrint();
+  const page = document.createElement('div');
+  page.id = 'printPage';
+  page.innerHTML = spec?.svg || render(state.figure);
+  document.body.append(page);
+  if (spec) {
+    const style = document.createElement('style');
+    style.id = 'printStyle';
+    style.textContent = '@page {size:' + spec.width + 'mm ' + spec.height + 'mm; margin:0}';
+    document.head.append(style);
+  }
+}
+window.addEventListener('beforeprint', () => {
+  if (!el('printPage')) preparePrint();
+});
+window.addEventListener('afterprint', clearPrint);
+
+function publicationDialog() {
+  const svgs = new Map();
+  const measure = ({ scope, format, mm, dpi = '300' }) => {
+    if (!svgs.has(scope))
+      svgs.set(scope, render(state.figure, null, { focus: scope === 'panel' ? active : null }));
+    const spec = publicationSize(svgs.get(scope), Number(mm), Number(dpi));
+    if (format === 'png' && !spec.rasterOK)
+      throw Error('The PNG exceeds the canvas limit. Reduce its width or resolution, or choose SVG.');
+    if (format === 'pdf' && (spec.height > 1200 || spec.height < 10))
+      throw Error('The print page is outside the supported size. Choose one panel or adjust the width.');
+    return spec;
+  };
+  modal(
+    'Publication export',
+    `
+  <div class="pair">${select(
+    'scope',
+    'Content',
+    state.figure.panels.length > 1
+      ? [
+          ['all', 'All panels'],
+          ['panel', 'Current panel'],
+        ]
+      : [['all', 'Figure']],
+    'all',
+  )}
+  ${select(
+    'format',
+    'File type',
+    [
+      ['svg', 'Editable SVG'],
+      ['png', 'PNG image'],
+      ['pdf', 'Print / PDF'],
+    ],
+    'svg',
+  )}</div>
+  <div class="pair">${number('mm', 'Width (mm)', 180, 10, 600)}${select('dpi', 'Resolution (dpi)', ['150', '300', '600', '1200'], '300')}</div>
+  <div class="row"><button type="button" class="outline" data-mm="85">85 mm</button><button type="button" class="outline" data-mm="120">120 mm</button><button type="button" class="outline" data-mm="180">180 mm</button></div>
+  <div id="paperSize" role="status"></div>
+  <small>Check the journal’s required width and minimum label size. Enlarging a raster image won’t add detail.</small>`,
+    'Export',
+    async (data) => {
+      const spec = measure(data);
+      if (data.format === 'png') await exportPNG(data.scope === 'panel', spec);
+      else if (data.format === 'svg') download('-' + spec.width + 'mm.svg', 'image/svg+xml', spec.svg);
+      else {
+        dialog.close();
+        preparePrint(spec);
+        window.print();
+      }
+    },
+  );
+  const form = $('#modal form'),
+    summary = el('paperSize'),
+    action = $('#modal .primary');
+  form.elements.mm.step = '0.1';
+  const updateSize = () => {
+    const data = Object.fromEntries(new FormData(form));
+    form.elements.dpi.disabled = data.format !== 'png';
+    data.dpi = form.elements.dpi.value;
+    action.textContent = data.format === 'pdf' ? 'Print / PDF' : 'Export';
+    summary.innerHTML = '';
+    $('#modal .error').textContent = '';
+    try {
+      const spec = measure(data);
+      summary.innerHTML =
+        '<strong>' +
+        spec.width +
+        ' × ' +
+        spec.height.toFixed(1) +
+        ' mm</strong>' +
+        (data.format === 'png'
+          ? '<p>' + spec.px + ' × ' + spec.py + ' pixels at ' + spec.dpi + ' dpi</p>'
+          : '') +
+        (spec.points
+          ? '<p>Smallest object or arrow label ≈ ' + spec.points.toFixed(1) + ' pt</p>'
+          : '') +
+        (data.format === 'pdf'
+          ? '<p>Choose Save as PDF. Browser paper size and scaling settings can override the requested dimensions.</p>'
+          : '');
+      action.disabled = false;
+    } catch (e) {
+      $('#modal .error').textContent = explain(e);
+      action.disabled = true;
+    }
+  };
+  form.oninput = updateSize;
+  for (const b of form.querySelectorAll('[data-mm]'))
+    b.onclick = () => {
+      form.elements.mm.value = b.dataset.mm;
+      updateSize();
+    };
+  updateSize();
+}

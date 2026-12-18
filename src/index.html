@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-mode="standalone">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Draw editable biology figures with Motif, an open-source editor by Aulendur.">
+<title>Motif · Biology figure editor</title><link rel="icon" type="image/svg+xml" href="/*FAVICON*/">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+ <button class="logo" id="about" title="About Motif" aria-label="About Motif">/*LOGO*/<strong>Motif</strong></button>
+ <div id="doc"><div class="row"><button id="title" title="Rename document"></button><span id="sync"></span></div>
+ <div id="menus"><button data-menu="file">File</button><button data-menu="edit">Edit</button><button data-menu="view">View</button><button data-menu="insert">Insert</button><button data-menu="arrange">Arrange</button><button data-menu="help">Help</button></div></div>
+ <div class="row actions"><button id="save" title="Save editable project (⌘S)" data-icon="save">Save copy</button><button id="assistant" data-icon="stars">Assistant</button><button id="export" class="primary" data-icon="export">Export <i data-icon="down"></i></button></div>
+ <input type="file" id="photo" accept="image/png,image/jpeg" hidden><input type="file" id="insertProject" accept=".json" hidden><input type="file" id="file" accept=".json" hidden>
+</header>
+<nav id="ribbon" aria-label="Editing tools">
+ <button id="libraryToggle" data-icon="library" title="Toggle asset library"></button>
+ <b></b><button id="undo" title="Undo (⌘Z)" data-icon="undo"></button><button id="redo" title="Redo (⇧⌘Z)" data-icon="redo"></button><b></b>
+ <button id="select" data-icon="pointer" title="Select (V)"></button><button id="pan" data-icon="hand" title="Pan (H or hold Space)"></button>
+ <button id="text" title="Insert text (T)" data-icon="text">Text</button>
+ <button id="pen" data-icon="pen" title="Freehand drawing (P)"></button><button id="addImage" data-icon="image" title="Insert PNG or JPEG"></button>
+ <button id="shapes" data-icon="shape" title="Shapes">Shape</button><b></b>
+ <button id="connect" data-icon="connect" title="Connect two objects (C)">Connect</button>
+ <button id="relation" title="Choose interaction"></button><b></b>
+ <button id="duplicate" data-icon="copy" title="Duplicate (⌘D)"></button><button id="group" data-icon="group" title="Group (⌘G)"></button><button id="align" data-icon="align" title="Align and distribute"></button>
+ <button id="front" data-icon="front" title="Bring to front"></button><button id="back" data-icon="back" title="Send to back"></button>
+ <button id="lock" data-icon="unlock" title="Lock or unlock"></button><button id="delete" data-icon="trash" title="Delete (Backspace)"></button>
+ <span class="grow"></span>
+ <button id="snap" data-icon="magnet" title="Snap to nearby objects and membranes"></button><button id="grid" data-icon="grid" title="Show grid"></button>
+ <button id="rightToggle" data-icon="controls" title="Toggle format sidebar"></button>
+</nav>
+<main>
+<section id="library">
+ <div class="tabs"><button data-tab="assets" class="active">Assets</button><button data-tab="shapes">Shapes</button><button data-tab="templates">Templates</button></div>
+ <div id="searchBox"><div class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Search biological assets" aria-label="Search assets"></div><div class="row"><select id="category" aria-label="Asset category"></select><button id="starred" data-icon="star" title="Show favorites"></button></div></div>
+ <div id="assets"></div>
+ <div id="libFoot"></div>
+</section>
+<section id="desk">
+ <div id="canvas"><div id="sheet"></div></div>
+ <div id="hint"></div>
+ <div id="bottom"><button id="panel" data-icon="plus" title="Add panel"></button><div id="pages"></div><button id="overview" data-icon="tiles" title="All panels"></button><b></b>
+ <div class="row zoom"><button id="minus" data-icon="minus" title="Zoom out"></button><button id="fit" title="Fit to window">Fit</button><button id="plus" data-icon="plus" title="Zoom in"></button></div>
+ </div>
+</section>
+<aside id="right">
+ <div class="tabs"><button id="inspect">Format</button><button id="layers">Layers</button><button id="aiTab">AI edits</button></div>
+ <div id="pending" hidden></div>
+ <div id="sidebar"></div>
+ <div id="status"><span id="revision"></span><button id="check"></button></div>
+</aside>
+</main>
+<dialog id="dialog"><div id="modal"></div></dialog>
+<div id="popover" hidden></div><div id="toast" role="status" hidden></div>
+<script>/*APP*/</script>
+</body></html>

@@ -1,0 +1,46 @@
+# Contributing to Motif
+
+Students, researchers, illustrators, teachers, and developers are welcome. A clear example of a difficult revision helps the project even if you never write code.
+
+## Try a lab exercise
+
+1. Download the [kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip), open `Motif.html`, and pick an [example](examples/README.md).
+2. Duplicate a panel and change one protein’s label in only the new panel. Add a branch. Move the branch, then export at a width you use in a paper.
+3. [Tell us about the first step that was unclear](https://github.com/AulendurForge/Motif/issues/new?template=feedback.yml). Mention the browser, the action you expected, and what you tried instead.
+
+**Everything in public issues and pull requests is public.** Use synthetic diagrams or published material you can share. Avoid unpublished research, private correspondence, identifiers, credentials, and restricted images. See [Security](SECURITY.md) for private concerns.
+
+## Request or contribute artwork
+
+Start with an [artwork request](https://github.com/AulendurForge/Motif/issues/new?template=artwork.yml). A name, an explanation of how the symbol is used, and a link to an appropriate public reference are helpful. Describe any behavior it needs, such as docking to a bilayer or keeping a state mark attached.
+
+For artwork contributions, include creator, source, terms, and a summary of changes. Supply original work you can dedicate under CC0 or identify an upstream CC0 source. Do not trace commercial artwork or copy an illustration from a paper based only on its public availability. For the catalog pipeline, see [artwork provenance](artwork/README.md).
+
+## Code and documentation
+
+Fork the repository, clone your fork, and create a short-lived branch. Node.js 24 or newer and npm are required for the source checkout.
+
+```sh
+npm ci
+npm start
+```
+
+Open the local URL printed in the terminal. Stop the service with Control-C. To use a separate workspace for development, set `MOTIF_DB` to a new absolute file path for both the browser service and MCP server.
+
+| Command | What it checks or creates |
+| --- | --- |
+| `npm test` | Rebuild, model, graph layout, SVG catalog, publication exports, storage, MCP, and distribution checks |
+| `npm run smoke` | Real Chrome interactions and MCP requests using a temporary workspace. Requires installed Google Chrome. |
+| `npm run examples` | Regenerate the five reviewed project examples from source |
+| `npm run screenshots` | Regenerate screenshots and the sample PDF in offline Chrome |
+| `npm run release` | Assemble the offline download kit and checksums locally. Requires Python 3. |
+
+For changes to the walkthrough, run `node test/look.js --record` after building the editor. Use `npm run encode-demo` with FFmpeg installed. The generated capture frames live in the ignored `artifacts/` directory. Use `node scripts/brand.js` to regenerate the header illustration.
+
+Before opening a pull request, check that the affected feature also works in the standalone HTML. Include a regression test for fixes to editing, import, or export. Use the same document operations for UI and MCP edits so previews, conflicts, and undo keep working. [Read about the document model](docs/architecture.md).
+
+## Contribution terms
+
+Software and documentation contributions are made under the project’s [MIT license](LICENSE). Original scientific artwork and examples are contributed under [CC0 1.0](LICENSES/CC0-1.0.txt). Keep third-party notices and provenance intact. Please contribute only work you have permission to offer on these terms.
+
+Be kind, critique the work, and make room for people new to GitHub. We aim to make a lab mate’s first contribution as welcome as a maintainer’s.

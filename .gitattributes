@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.pdf binary
+src/bioicons.json -diff linguist-vendored
+artwork/bioicons.csv linguist-generated
+examples/*.motif.json linguist-generated
+docs/media/* linguist-generated
+*.command text eol=lf

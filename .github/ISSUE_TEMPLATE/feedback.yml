@@ -1,0 +1,30 @@
+name: Lab or classroom feedback
+description: Tell us about a figure, a revision, or a confusing part of the editor.
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Use a teaching example or a synthetic figure. Leave out private research and identifying information.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do?
+      placeholder: I wanted a second panel with a different molecular state.
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What worked well or got in the way?
+      description: A short description of the first awkward step is useful.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What would have made that easier?
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and Motif version
+      description: Select the Motif logo to find the version.
