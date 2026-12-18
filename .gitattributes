@@ -5,5 +5,6 @@
 src/bioicons.json -diff linguist-vendored
 artwork/bioicons.csv linguist-generated
 examples/*.motif.json linguist-generated
+examples/cell-biology.svg linguist-generated
 docs/media/* linguist-generated
 *.command text eol=lf

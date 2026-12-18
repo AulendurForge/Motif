@@ -1,4 +1,5 @@
 import pack from './bioicons.json' with { type: 'json' };
+import { cellBiology, collection } from './illustrations/catalog.js';
 export const sourceRoot = 'https://github.com/duerrsimon/bioicons/blob/' + pack.version + '/';
 export const assets = [];
 function group(category, rows) {
@@ -55,6 +56,7 @@ group('Cells & organelles', [
   ['cellwall', 'Plant cell', 182, 131, 'green', 'chloroplast plant vacuole'],
   ['bacterium', 'Bacterium', 155, 90, 'teal', 'bacteria prokaryote'],
 ]);
+assets.push(...cellBiology);
 group('Marks & labels', [
   ['phosphate', 'Phosphate', 34, 34, 'gold', 'phosphorylation P', 'center', 'P'],
   ['ubiquitin', 'Ubiquitin', 45, 38, 'coral', 'ubiquitination degradation', 'center', 'Ub'],
@@ -131,25 +133,94 @@ byId.set('ink', {
   placement: 'hidden',
   category: 'Shapes',
 });
-export const categoriesList = [...new Set(assets.map((a) => a.category))];
-export function searchAssets(query = '', category = '') {
-  const words = query
+// A collection spans several categories without duplicating any catalog records.
+export const categoriesList = [collection, ...new Set(assets.map((a) => a.category))];
+const normalize = (v) =>
+  v
     .toLowerCase()
-    .trim()
-    .split(/[\s_-]+/)
-    .filter(Boolean);
-  const subset = assets.filter((a) => !category || a.category === category);
-  if (!words.length) return subset;
-  const str = (a) => [a.name, a.id, a.keywords, a.category].join(' ').toLowerCase();
-  return subset
-    .filter((a) => words.every((q) => str(a).includes(q)))
-    .sort(
-      (a, b) =>
-        Number(b.name.toLowerCase().includes(words[0])) -
-        Number(a.name.toLowerCase().includes(words[0])),
-    );
+    .replace(/[\s_\u2010-\u2015\u2212-]+/g, ' ')
+    .trim();
+// Sketches require exact names. Search keywords such as "actin" describe
+// several states and would be unsafe to use as automatic substitutions.
+const sketchNames = new Map();
+for (const a of [
+  ...cellBiology,
+  ...assets.filter((a) => !a.body && (a.category === 'Cells & organelles' || a.id === 'vesicle')),
+]) {
+  for (const key of [a.name, a.label, a.id]) sketchNames.set(normalize(key), a);
 }
-export const canDock = (shape) => ['gpcr', 'channel', 'receptor', 'pump'].includes(shape);
+for (const [name, id] of Object.entries({
+  micall1: 'mical-l1',
+  'mical like protein 1': 'mical-l1',
+  syndapin2: 'syndapin2',
+  pacsin2: 'syndapin2',
+  sqstm1: 'p62',
+  'lc3 pe': 'lc3-ii',
+  factin: 'f-actin',
+  gactin: 'g-actin',
+}))
+  sketchNames.set(name, byId.get(id));
+export const sketchIllustration = (name) => sketchNames.get(normalize(name));
+const index = new Map(
+  assets.map((a) => [
+    a.id,
+    {
+      name: normalize(a.name),
+      text: normalize([a.name, a.id, a.keywords, a.category, a.collection].join(' ')),
+    },
+  ]),
+);
+export function searchAssets(query = '', category = '') {
+  const term = normalize(query);
+  const subset = assets.filter((a) => !category || a.category === category || a.collection === category);
+  if (!term) return subset;
+  const words = term.split(' ');
+  // A single-letter qualifier changes the molecule (F-actin vs G-actin).
+  // Match short pairs together, including aliases such as "Rab8".
+  const qualified = words.length === 2 && words.some((word) => word.length === 1);
+  const rank = (a) => {
+    const { name } = index.get(a.id);
+    if (name === term || normalize(a.id) === term) return 4;
+    if (name.includes(term)) return 2;
+    return Number(name.includes(words[0]));
+  };
+  return subset
+    .filter((a) => {
+      const { text } = index.get(a.id);
+      if (qualified)
+        return (' ' + text).includes(' ' + term) || (' ' + text).includes(' ' + words.join(''));
+      return words.every((q) => text.includes(q));
+    })
+    .sort((a, b) => rank(b) - rank(a));
+}
+export const canDock = (shape) =>
+  ['gpcr', 'channel', 'receptor', 'pump', 'transferrin-receptor', 'lamp1'].includes(shape);
+const markedShapes = new Set([
+  'f-actin',
+  'g-actin',
+  'arp2-3',
+  'myosin-v',
+  'kinesin',
+  'dynein',
+  'tubulin',
+  'cofilin',
+  'lc3-ii',
+  'p62',
+  'lamp1',
+  'protease',
+  'phosphatase',
+  'gfp',
+  'e3-ligase',
+]);
+export function acceptsMark(shape) {
+  return (
+    markedShapes.has(shape) ||
+    (['Proteins & signaling', 'Membranes & transport', 'Trafficking proteins'].includes(
+      byId.get(shape).category,
+    ) &&
+      !isTrack(shape))
+  );
+}
 export const isTrack = (shape) => ['membrane', 'wavy'].includes(shape);
 export const backShape = (shape) =>
   ['compartment', 'nucleus', 'cell', 'cellwall', 'membrane', 'wavy'].includes(shape);

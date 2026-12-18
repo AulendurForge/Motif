@@ -16,6 +16,10 @@ To the extent it holds the rights, Aulendur LLC dedicates the original figure ar
 
 This covers Motif’s authored scientific drawings and example compositions, including the visual output of the built-in drawing functions. The JavaScript implementations remain MIT licensed. The dedication excludes third-party rights, fonts, project branding, and material supplied by users. Adding content to a project does not grant Motif ownership of that content or put your work under CC0. The dedication grants no trademark rights and implies no endorsement.
 
+## Cell biology drawings
+
+The [numbered key, identifiers and scientific references](cell-biology.md) cover 50 original drawings in [src/illustrations](../src/illustrations). These are part of the dedication above. The [artwork download](https://github.com/AulendurForge/Motif/releases/latest/download/Motif-Cell-Biology.zip) includes each drawing as a transparent SVG, a printable PDF, an editable Motif project, and the CC0 text.
+
 ## Where the imported vectors came from
 
 The catalog includes 293 files from the [Bioicons source checkout](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee) at revision `30f1dd71314bf99d22668318769e5f91834660ee`. The generator requires both a `cc-0` entry in the upstream metadata and the corresponding file in the `static/icons/cc-0` directory. Other Bioicons files have different terms.

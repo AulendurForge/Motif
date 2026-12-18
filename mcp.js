@@ -44,7 +44,7 @@ function tool(name, description, inputSchema, fn, readOnlyHint = true) {
 }
 tool(
   'search_assets',
-  'Search the offline illustration library. Optionally return a visual catalog. Use placeAsset with asset equal to the result ID, a fresh document-wide id, a panel ID, and center x and y. To connect it, use addEdge referencing that new id. Linked copies use addNode with the original entity ID.',
+  'Search the offline illustration library. Category "Cell biology" spans autophagy, endosomal traffic, the cytoskeleton and mechanism symbols. Use image for a visual catalog. Use placeAsset with asset equal to the result ID, a fresh document-wide id, a panel ID, and center x and y. To connect it, use addEdge referencing that new id. Linked copies use addNode with the original entity ID.',
   {
     query: z.string().max(120).optional(),
     category: z.string().optional(),
@@ -62,7 +62,9 @@ tool(
         total: found.length,
         assets: items.map(({ body, box, keywords, source, ...data }) => ({
           ...data,
-          ...(source ? { source: sourceRoot + source, license: 'CC0' } : {}),
+          ...(source
+            ? { source: sourceRoot + source, license: 'CC0' }
+            : { author: 'Aulendur LLC', license: 'CC0-1.0' }),
         })),
       }),
     ];
@@ -77,7 +79,7 @@ tool(
         .join('');
       response.push(
         png(
-          `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="${height}" font-family="Arial"><rect width="100%" height="100%" fill="white"/>${grid}</svg>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="${height}" font-family="Arial" stroke-linecap="round" stroke-linejoin="round"><rect width="100%" height="100%" fill="white"/>${grid}</svg>`,
         ),
       );
     }
@@ -86,8 +88,13 @@ tool(
 );
 tool(
   'sketch_pathway',
-  'Plan connected editable proteins using one author-supplied path per line. Omit panel for a new panel. Example A -> B -> C followed by D -| B. Use -> for activation, -| inhibition, -- binding, <-> reversible, ~> indirect, or A [phosphorylates] B with another supported relationship. Exact name matches in the sketch share a node. Returns operations plus PNG, without writing. Check image, then optionally send the batch to suggest_edits or apply_edits.',
-  { source: z.string().max(5000), panel: z.string().optional(), vertical: z.boolean().optional() },
+  'Plan editable paths, one per line. Omit panel for a new panel. Use -> for activation, -| inhibition, -- binding, <-> reversible, ~> indirect, or A [phosphorylates] B with another supported relationship. Exact repeated names share a node. Set illustrations to true for matching cell biology drawings such as MICAL-L1 -- EHD1. Other names use generic proteins. Returns operations plus PNG, without writing. Check image, then optionally send the batch to suggest_edits or apply_edits.',
+  {
+    source: z.string().max(5000),
+    panel: z.string().optional(),
+    vertical: z.boolean().optional(),
+    illustrations: z.boolean().optional(),
+  },
   (args) => {
     const { figure, revision } = store.current();
     const plan = planSketch(figure, args),

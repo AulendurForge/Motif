@@ -13,6 +13,7 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/model.js` | Project and operation schemas, stable IDs, relationship validation, attachment constraints and field differences |
 | `src/history.js` | Undo and redo, guarded replay of edits based on an earlier revision |
 | `src/library.js`, `src/art.js`, `src/bioicons.json` | Search, asset metadata, procedural symbols, editable colors and locally bundled vector art |
+| `src/illustrations/` | The cell biology index, native drawing functions, repeat geometry, and detail colors |
 | `src/render.js` | Panel layout, geometry, shape and text rendering, arrowheads, SVG, approximate bounds and collision checks |
 | `src/publication.js` | Millimeter dimensions, label-size estimates and PNG print density |
 | `src/sketch.js`, `src/motifs.js` | Author-supplied paths and reusable assemblies expanded to ordinary operations |
@@ -20,6 +21,14 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/app.js` | Browser gestures, inspector, menus, review, files and export |
 | `src/media.js`, `store.js` | Local image validation, workspace transactions, up to 30 undo steps, one pending proposal and the last selection |
 | `web.js`, `mcp.js` | Loopback browser service and stdio protocol adapter |
+
+## Cell biology drawings
+
+The [collection](../artwork/cell-biology.md) is a filter across existing catalog entries. Each ID resolves to the same drawing in the Assets panel, saved projects, SVG export, and MCP previews. Palettes drive the main fill and outline. Detail colors use each node’s existing hex replacement map. The SVG renderer rebuilds repeat patterns from the placement’s aspect ratio, including after a save and reopen. Drawing counts are bounded for extreme aspect ratios.
+
+The editor and MCP share the sketch planner. `sketch_pathway` accepts `{"source":"EHD1 -- MICAL-L1 -- Syndapin 2","illustrations":true}`. The planner matches normalized names, asset IDs and explicit aliases. General search keywords never pick a drawing automatically. The operations retain the supplied labels. Without the option, the existing layout and protein symbols are unchanged.
+
+For an existing panel, `compose_assembly` accepts `autophagy`, `recycling`, `severing` and `motor` alongside the original assemblies. Read `search_assets` for their sizes and current IDs. Use the result of a preview to check label placement and avoid overlaps before submitting changes.
 
 ## Object identity
 

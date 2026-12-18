@@ -314,7 +314,7 @@ try {
   await waitRevision(15);
   await click('[data-tab=templates]');
   await screenshot('templates');
-  assert.equal(await page.locator('[data-assembly]').count(), 8);
+  assert.equal(await page.locator('[data-assembly]').count(), 12);
   await click('[data-assembly=cascade]');
   await waitRevision(16);
   assert.equal(await page.locator('[data-node]').count(), 3);

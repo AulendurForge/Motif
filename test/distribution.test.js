@@ -1,3 +1,4 @@
+import { cellBiologyFigure } from '../scripts/cell-biology.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -57,6 +58,9 @@ test('Published projects contain only reproducible example material', () => {
   const expected = Object.fromEntries(
     [...files].map(([n, id]) => [n, templates.find((t) => t[0] === id)[2]()]),
   );
+  expected['cell-biology'] = cellBiologyFigure();
+  assert.ok(read('examples/cell-biology.svg').trim() === render(expected['cell-biology']));
+  assert.equal(readFileSync('examples/cell-biology.pdf').subarray(0, 5).toString(), '%PDF-');
   expected.sketch = apply(
     start,
     planSketch(start, { source: 'RAS -> RAF -> MEK -> ERK\nInhibitor -| MEK', panel: 'A' }).operations,

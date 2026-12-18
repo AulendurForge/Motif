@@ -31,9 +31,9 @@ Open the local URL printed in the terminal. Stop the service with Control-C. To 
 | --- | --- |
 | `npm test` | Rebuild, model, graph layout, SVG catalog, publication exports, storage, MCP, and distribution checks |
 | `npm run smoke` | Real Chrome interactions and MCP requests using a temporary workspace. Requires installed Google Chrome. |
-| `npm run examples` | Regenerate the five reviewed project examples from source |
-| `npm run screenshots` | Regenerate screenshots and the sample PDF in offline Chrome |
-| `npm run release` | Assemble the offline download kit and checksums locally. Requires Python 3. |
+| `npm run examples` | Regenerate the six project examples and the SVG index from source |
+| `npm run screenshots` | Regenerate screenshots and the two example PDFs in offline Chrome |
+| `npm run release` | Assemble the offline kit, individual SVG pack, and checksums locally. Requires Python 3. |
 
 For changes to the walkthrough, run `node test/look.js --record` after building the editor. Use `npm run encode-demo` with FFmpeg installed. The generated capture frames live in the ignored `artifacts/` directory. Use `node scripts/brand.js` to regenerate the header illustration.
 

@@ -12,7 +12,7 @@ import { checkImage, verifyImages } from '../src/media.js';
 import { initial, update, propose } from '../src/history.js';
 
 test('Catalog IDs and sanitized offline artwork are valid for browser and native renderers', () => {
-  assert.equal(assets.length, 360);
+  assert.equal(assets.length, 410);
   assert.equal(assets.filter((a) => a.body).length, 293);
   assert.equal(new Set(assets.map((a) => a.id)).size, assets.length);
   assert.ok(searchAssets('mitochond').length > 1);

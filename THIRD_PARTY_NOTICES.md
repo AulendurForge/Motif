@@ -19,3 +19,5 @@ The source checkout uses npm to install packages under their own licenses. These
 ## Scientific context
 
 The MAPK examples use simplified, original drawings informed by Reactome’s [RAF/MAP kinase cascade](https://reactome.org/content/detail/R-HSA-5673001) and [nuclear events](https://reactome.org/content/detail/R-HSA-450282). Motif contains no Reactome diagram exports. Review each interaction and use the appropriate scientific citations for the claim in your work.
+
+The [cell biology drawing notes](artwork/cell-biology.md#reading-the-symbols) link to the literature behind the symbols and example assemblies. The collection contains original Motif drawings. Research references and their figures retain their own terms.

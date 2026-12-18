@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sample, validate } from '../src/model.js';
+import { cellBiology, collection } from '../src/illustrations/catalog.js';
 import { openStore } from '../store.js';
 
 test('Real stdio client shares database, previews a PNG, merges and refuses conflicting writes', async (t) => {
@@ -30,6 +31,17 @@ test('Real stdio client shares database, previews a PNG, merges and refuses conf
   assert.equal(sketch.ids.length, 4);
   assert.equal(sketch.panel, 'C');
   assert.equal(draft.content[1].type, 'image');
+  const biology = await call('sketch_pathway', {
+    source: 'EHD1 -- MICAL-L1 -- Syndapin 2',
+    illustrations: true,
+  });
+  assert.deepEqual(
+    JSON.parse(biology.content[0].text)
+      .operations.filter((o) => o.op === 'placeAsset')
+      .map((o) => o.asset),
+    ['ehd1', 'mical-l1', 'syndapin2'],
+  );
+  assert.equal(biology.content[1].mimeType, 'image/png');
   assert.equal((await read()).revision, 1);
   const catalog = await call('search_assets', { query: 'mitochond', image: true });
   const found = JSON.parse(catalog.content[0].text);
@@ -37,6 +49,38 @@ test('Real stdio client shares database, previews a PNG, merges and refuses conf
   assert.equal(catalog.content[1].mimeType, 'image/png');
   const asset = found.assets.find((a) => a.license === 'CC0');
   assert.ok(asset?.source.includes('/cc-0/'));
+  const ids = [];
+  for (const offset of [0, 24, 48]) {
+    const reply = await call('search_assets', {
+      category: collection,
+      limit: 24,
+      offset,
+      image: offset === 0,
+    });
+    const result = JSON.parse(reply.content[0].text);
+    assert.ok(result.categories.includes(collection));
+    assert.equal(result.total, 50);
+    for (const item of result.assets) {
+      assert.equal(item.license, 'CC0-1.0');
+      assert.ok(item.description && !item.body);
+      ids.push(item.id);
+    }
+    if (!offset) assert.equal(reply.content[1].mimeType, 'image/png');
+  }
+  assert.deepEqual(
+    ids,
+    cellBiology.map((a) => a.id),
+  );
+  const match = await call('search_assets', { query: 'MICALL1' });
+  assert.equal(JSON.parse(match.content[0].text).assets[0].id, 'mical-l1');
+  const assembly = await call('compose_assembly', { panel: 'A', assembly: 'recycling', x: 220, y: 260 });
+  const recycling = JSON.parse(assembly.content[0].text);
+  assert.deepEqual(
+    recycling.operations.filter((op) => op.op === 'placeAsset').map((op) => op.asset),
+    ['tubular-endosome', 'mical-l1', 'ehd1', 'syndapin2'],
+  );
+  assert.equal(assembly.content[1].mimeType, 'image/png');
+  assert.equal((await read()).revision, 1);
   const placed = await call('preview_edits', {
     baseRevision: 1,
     operations: [{ op: 'placeAsset', asset: asset.id, id: 'placed', x: 230, y: 200, panel: 'A' }],

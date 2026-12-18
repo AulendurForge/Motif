@@ -3,6 +3,8 @@ import { templates } from '../src/templates.js';
 import { planSketch } from '../src/sketch.js';
 import { apply } from '../src/model.js';
 import { blank } from '../src/templates.js';
+import { render } from '../src/render.js';
+import { cellBiologyFigure } from './cell-biology.js';
 
 mkdirSync('examples', { recursive: true });
 function save(name, figure) {
@@ -22,3 +24,6 @@ const { operations } = planSketch(start, {
   panel: 'A',
 });
 save('sketch', apply(start, operations));
+const collection = cellBiologyFigure();
+save('cell-biology', collection);
+writeFileSync('examples/cell-biology.svg', render(collection) + '\n');

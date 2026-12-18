@@ -19,7 +19,9 @@ RAS -> RAF -> MEK -> ERK
 Inhibitor -| MEK
 ```
 
-Exact names repeated within one sketch refer to the same object. A new sketch creates separate objects, even if their labels match an existing molecule. Sketches use generic protein symbols. Select **Replace** to swap the artwork and keep the attached arrows. The parser runs locally without a model.
+Exact names repeated within one sketch refer to the same object. A new sketch creates separate objects, even if their labels match an existing molecule. Sketches default to generic protein symbols. Select **Replace** to swap the artwork and keep the attached arrows. The parser runs locally without a model.
+
+Check **Use matching cell biology drawings** to insert named illustrations. Try [this example](media/illustrated-sketch.png) with `EHD1 -- MICAL-L1 -- Syndapin 2`. The option recognizes the [50 cell biology drawings](../artwork/cell-biology.md), selected aliases, and built-in cells, organelles and vesicles. Unmatched names keep a generic symbol. Use `F-actin` or `G-actin` to specify the state. You supply the relationships.
 
 | Input | Meaning |
 | --- | --- |
@@ -30,11 +32,20 @@ Exact names repeated within one sketch refer to the same object. A new sketch cr
 | `A ~> B` | Indirect effect |
 | `A [phosphorylates] B` | A named relationship from **More interactions** |
 
+## Find the cell biology collection
+
+Choose **50 new** at the bottom of the library. **Show all** clears the collection and search. You can also filter by category and press **/** to type a name. Try `autophagosomes`, `MICALL1`, `SQSTM1`, `PACSIN2`, or `cleavage`.
+
+- Choose **Templates** to insert [an autophagy sequence](media/cell-biology.png), a MICAL-L1 recycling tubule, an actin severing site, or a kinesin with cargo.
+- In **Format**, change the primary fill and outline, then use **Detail colors** for individual accent colors. **Reset** restores the original accents. A drawing is one selectable object. An assembly contains several such objects.
+- Drag a side handle on F-actin, an actin bundle, a microtubule, or an intermediate filament to add or remove repeating subunits.
+- Print the [visual key](../examples/cell-biology.pdf) or open [the editable sheet](../examples/cell-biology.motif.json) with **File → Open project**. The [separate SVG pack](https://github.com/AulendurForge/Motif/releases/latest/download/Motif-Cell-Biology.zip) works in other editors.
+
 ## Build and reuse figures
 
 - **Assets** offers search, categories and favorites. Click to place an object in available space or drag to a precise location. **Shapes** contains geometry, text, lines, braces and callouts. Press **P** for a freehand path.
-- **Templates** offers eight small assemblies. Drag a receptor with ligand or a kinase cascade onto the canvas. Ungroup to select individual parts, or Option-click one member. The starting figures lower in the list open a new document after confirmation. **File → New figure** also offers a blank canvas.
-- **Membranes** accept the built-in receptor, ion channel, GPCR and transporter. Enable the magnet and drop one on a straight or curved bilayer. Moving, resizing or rotating the membrane carries the attachment along. Drag it off to detach. Locking an attached object's position prevents the membrane from moving it.
+- **Templates** offers 12 editable assemblies. Drag a receptor with ligand or a kinase cascade onto the canvas. Ungroup to select individual parts, or Option-click one member. The starting figures lower in the list open a new document after confirmation. **File → New figure** also offers a blank canvas.
+- **Membranes** accept the built-in receptor, ion channel, GPCR, transporter, transferrin receptor and LAMP1. Enable the magnet and drop one on a straight or curved bilayer. Moving, resizing or rotating the membrane carries the attachment along. Drag it off to detach. Locking an attached object's position prevents the membrane from moving it.
 - **Molecular states** stay with an individual copy. Drop a phosphate, Ub, Ac, Me, GTP or GDP on a protein to add a mark. Hold Option or Alt to place a separate mark. **Add state** creates a linked copy with a transition.
 - **Copies** made with Duplicate have independent names. **Insert → Linked copy** and duplicated panels reuse molecular identities. A shared rename or palette change can affect every copy. Double-click and choose **Only this copy** for a local label. Clear **This copy** in Format to return to the shared name.
 - **Save selection** in File creates a reusable project with only those objects and their internal interactions. Choose **Insert → Saved assembly** or drop the project file on a panel to insert an independent group. A multi-panel file lets you choose one source panel. Increase the destination page size if the group is too large.
@@ -91,7 +102,7 @@ The HTML file runs on its own. To use the live workspace on another computer, ex
 
 ## Local data and artwork
 
-The editor uses 67 original symbols and shapes plus 293 illustrations listed as CC0 by [Bioicons](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0). **File → Artwork sources** lists creators and source links for used Bioicons illustrations. See [artwork terms](../artwork/README.md) and the [publication checklist](publication.md). Keep track of the sources and permissions for your own imports. The editor uses no BioRender artwork, account or upload service.
+The editor uses 117 original symbols and shapes plus 293 illustrations listed as CC0 by [Bioicons](https://github.com/duerrsimon/bioicons/tree/30f1dd71314bf99d22668318769e5f91834660ee/static/icons/cc-0). **File → Artwork sources** lists creators and source links for used Bioicons illustrations. See [artwork terms](../artwork/README.md) and the [publication checklist](publication.md). Keep track of the sources and permissions for your own imports. The editor uses no BioRender artwork, account or upload service.
 
 Live mode saves the active project, recent undo history, last selection, pending proposal and imported files on disk. Old images may remain in the database after removal. Desktop sync or backups may copy these files. Use a trusted machine. There is no database encryption or per-user access control.
 

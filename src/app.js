@@ -4,6 +4,7 @@ import { planSketch } from './sketch.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
 import { motifs, expandMotif, motifFigure } from './motifs.js';
+import { cellBiology, collection } from './illustrations/catalog.js';
 import {
   get,
   validate,
@@ -44,11 +45,12 @@ import {
   searchAssets,
   backShape,
   canDock,
+  acceptsMark,
   isTrack,
   dockPoint,
   membraneY,
 } from './library.js';
-import { palette, theme, embeddedColors, colorMap } from './art.js';
+import { palette, theme, embeddedColors, detailColors, colorMap } from './art.js';
 import { icon } from './icons.js';
 const main = document.querySelector('main'),
   canvas = document.getElementById('canvas');
@@ -840,7 +842,13 @@ try {
   favorites = new Set(JSON.parse(localStorage.getItem('motif-stars') || '[]'));
 } catch {}
 const categories = categoriesList.filter((c) => c !== 'Shapes');
-el('category').innerHTML = options([['', 'All categories'], ...categories], '');
+el('category').innerHTML = options(
+  [
+    ['', 'All categories'],
+    ...categories.map((c) => (c === collection ? [c, c + ' · ' + cellBiology.length] : c)),
+  ],
+  '',
+);
 let starred = false;
 const collapsed = new Set();
 function listLibrary() {
@@ -849,8 +857,16 @@ function listLibrary() {
   for (const btn of document.querySelectorAll('[data-tab]'))
     btn.classList.toggle('active', btn.dataset.tab === tab);
   el('starred').classList.toggle('active', starred);
+  const featured = tab === 'assets' && el('category').value === collection;
   el('libFoot').innerHTML =
-    `<span>${assets.length} local assets</span><button id="artInfo">Sources</button>`;
+    `<span>${assets.length} local assets</span><button id="showCollection" title="Browse the cell biology collection" aria-pressed="${featured}">${featured ? 'Show all' : cellBiology.length + ' new'}</button><button id="artInfo">Sources</button>`;
+  click('showCollection', () => {
+    starred = false;
+    el('search').value = '';
+    el('category').value = featured ? '' : collection;
+    collapsed.delete(collection);
+    libraryTab('assets');
+  });
   click('artInfo', credits);
   root.innerHTML = '';
   if (tab === 'templates') {
@@ -877,19 +893,20 @@ function listLibrary() {
         ? 'Click a star on an asset to save it here.'
         : 'No assets match. Try another term or category.') +
       '</p>';
-  const groups = q
-    ? [['Search results', results]]
-    : [...new Set(results.map((a) => a.category))].map((c) => [
-        c,
-        results.filter((a) => a.category === c),
-      ]);
+  const groups =
+    q || featured
+      ? [[q ? 'Search results' : collection, results]]
+      : [...new Set(results.map((a) => a.category))].map((c) => [
+          c,
+          results.filter((a) => a.category === c),
+        ]);
   for (const [category, items] of groups) {
     const b = document.createElement('button');
     b.className = 'sectionTitle';
     b.innerHTML = esc(category) + ' <span>' + items.length + '</span>' + icon('down', 13);
     root.append(b);
     const container = document.createElement('div');
-    container.className = 'assetGrid';
+    container.className = 'assetGrid' + (items.some((a) => a.collection) ? ' drawingGrid' : '');
     root.append(container);
     const populate = () => {
       b.classList.toggle('collapsed', collapsed.has(category));
@@ -898,7 +915,7 @@ function listLibrary() {
       container.innerHTML = items
         .map(
           (a) =>
-            `<div class="tile"><button draggable="true" class="asset" data-asset="${a.id}" title="${esc(a.name + (a.author ? ' · ' + a.author + ' · CC0' : ''))}"><img loading="lazy" draggable="false" alt=""><span>${esc(a.name)}</span></button><button class="favorite ${favorites.has(a.id) ? 'on' : ''}" data-fav="${a.id}" title="Toggle favorite">${icon('star', 13)}</button></div>`,
+            `<div class="tile"><button draggable="true" class="asset${a.collection ? ' illustrated' : ''}" data-asset="${a.id}" title="${esc(a.name + (a.author ? ' · ' + a.author + ' · CC0' : a.description ? ' · ' + a.description : ''))}"><img loading="lazy" draggable="false" alt=""><span>${esc(a.name)}</span></button><button class="favorite ${favorites.has(a.id) ? 'on' : ''}" data-fav="${a.id}" title="Toggle favorite">${icon('star', 13)}</button></div>`,
         )
         .join('');
       for (const img of container.querySelectorAll('img')) lazy.observe(img);
@@ -1006,12 +1023,7 @@ canvas.ondrop = run(async (event) => {
   if (target && mark && !event.altKey) {
     const p = get(state.figure.panels, g.dataset.panel),
       n = get(p.nodes, target.dataset.node);
-    if (
-      ['Proteins & signaling', 'Membranes & transport'].includes(
-        byId.get(selectedEntity(n).shape).category,
-      ) &&
-      !isTrack(selectedEntity(n).shape)
-    ) {
+    if (acceptsMark(selectedEntity(n).shape)) {
       await edit([changeNode(n, mark === 'P' ? { phosphorylated: true } : { mark }, p)]);
       choose([n.id], get(state.figure.panels, p.id));
       toast('Attached ' + mark + ' to ' + selectedEntity(n).label);
@@ -1506,6 +1518,9 @@ function inspector() {
               : e.shape === 'text' && !multi
                 ? ''
                 : colorsUI) +
+          (a.collection && !multi
+            ? `<small>${esc(a.description)}</small>` + vectorColors(a, n, detailColors(e, n))
+            : '') +
           (!multi
             ? `<div class="row between">${check('locked', 'Lock position', n.locked)}${n.dock ? button('detach', 'Detach') : ''}</div>`
             : '') +
@@ -2499,11 +2514,10 @@ async function finishInk(d) {
   setTool('select');
 }
 
-function vectorColors(a, n) {
-  const keys = embeddedColors(a),
-    map = colorMap(n.recolor);
+function vectorColors(a, n, keys = embeddedColors(a)) {
+  const map = colorMap(n.recolor);
   if (!keys.length) return '';
-  return `<div class="section"><div class="row between"><strong>Artwork colors</strong><button id="revertColors" type="button" ${n.recolor ? '' : 'disabled'}>Reset</button></div>
+  return `<div class="section"><div class="row between"><strong>${a.collection ? 'Detail colors' : 'Artwork colors'}</strong><button id="revertColors" type="button" ${n.recolor ? '' : 'disabled'}>Reset</button></div>
  <div class="embedded">${keys.map((key) => `<label title="Replace ${key}"><input type="color" name="tint" data-key="${key}" aria-label="Replace ${key}" value="${map.get(key) || key}"></label>`).join('')}</div></div>`;
 }
 function transformSelection(d, pt, event) {
@@ -2551,10 +2565,11 @@ function sketchDialog() {
   const dest = panel(),
     baseRevision = state.revision,
     figure = state.figure;
-  const settings = ({ source, where, direction }) => ({
+  const settings = ({ source, where, direction, illustrations }) => ({
     source,
     panel: where === 'here' ? dest.id : undefined,
     vertical: direction === 'vertical',
+    illustrations: Boolean(illustrations),
   });
   modal(
     'Sketch a pathway',
@@ -2586,6 +2601,7 @@ Inhibitor ⊣ MEK</textarea></label>
    ],
    'horizontal',
  )}</div>
+ ${checkbox('illustrations', 'Use matching cell biology drawings', false)}
  <div id="sketchPreview"></div>`,
     'Insert pathway',
     async (data) => {

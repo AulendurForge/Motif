@@ -1,4 +1,5 @@
 import { media } from './media.js';
+import { illustrate } from './illustrations/index.js';
 import { byId, membraneY } from './library.js';
 export const palette = {
   teal: ['#a2e4db', '#217c78', '#144f4d'],
@@ -138,6 +139,26 @@ export function artwork(e, n, uid) {
     rect(x, y, width, height, r, f, s, l);
   const shine = (d) => path(d, 'white', 3.3, 'none', 'opacity=".72"');
   const tile = (W, H, body) => transform(`scale(${w / W} ${h / H})`, body);
+  if (a.collection) {
+    const body = illustrate(a, {
+      w,
+      h,
+      fill,
+      line,
+      sw,
+      P,
+      S,
+      C,
+      E,
+      R,
+      at,
+      turn,
+      repeat,
+      transform,
+      mirror,
+    });
+    return tile(a.w, a.h, tint(body, n.recolor, [fill, line]));
+  }
   const chain = (count, x, y, dx, dy, r) =>
     repeat(count, (i) => C(x + i * dx, y + Math.sin(i * 0.84) * dy, r, colors[i % 5], '#62718b', 1.2));
   const star = repeat(10, (i) => {
@@ -508,6 +529,13 @@ export function artwork(e, n, uid) {
       throw Error('Missing artwork ' + shape);
   }
 }
+export function detailColors(e, n) {
+  const base = theme(e, n)
+    .slice(0, 2)
+    .map((s) => s.toLowerCase());
+  const body = artwork(e, { ...n, recolor: '' }, 'details');
+  return embeddedColors({ body }).filter((c) => !base.includes(c));
+}
 export function embeddedColors(a) {
   const counts = new Map();
   for (const match of a.body.matchAll(/(?:fill|stroke|stop-color)="(#[0-9a-f]{3}(?:[0-9a-f]{3})?)"/gi)) {
@@ -536,9 +564,10 @@ export function colorMap(value = '') {
       .map((pair) => pair.split(':')),
   );
 }
-function tint(body, value) {
+function tint(body, value, reserved = []) {
   if (!value) return body;
   const map = colorMap(value);
+  for (const color of reserved) map.delete(color.toLowerCase());
   return body.replace(
     /(fill|stroke|stop-color)="(#[0-9a-f]{3}(?:[0-9a-f]{3})?)"/gi,
     (_, key, c) => key + '="' + (map.get(fullHex(c)) || c) + '"',

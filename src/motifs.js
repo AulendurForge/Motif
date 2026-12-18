@@ -3,6 +3,56 @@ import { apply, nextId } from './model.js';
 import { blank } from './templates.js';
 export const motifs = [
   {
+    id: 'autophagy',
+    name: 'Autophagosome formation and fusion',
+    w: 432,
+    h: 296,
+    parts: [
+      ['phagophore', -149, -54, null, { w: 96, h: 76, placement: 'top', labelY: -19, fontSize: 15 }],
+      ['autophagosome', -6, -54, null, { w: 88, h: 88, placement: 'top', labelY: -13, fontSize: 15 }],
+      ['lysosome', -6, 62, null, { w: 74, h: 74, placement: 'bottom', fontSize: 15 }],
+      ['autolysosome', 147, 0, null, { w: 96, h: 96, placement: 'bottom', fontSize: 15 }],
+    ],
+    links: [
+      [0, 1, 'arrow'],
+      [1, 3, 'arrow'],
+      [2, 3, 'arrow'],
+    ],
+  },
+  {
+    id: 'recycling',
+    name: 'MICAL-L1 on a recycling tubule',
+    w: 428,
+    h: 246,
+    parts: [
+      ['tubular-endosome', 0, 52, null, { w: 354, h: 124 }],
+      ['mical-l1', -50, -8, null, { w: 144, h: 38, placement: 'left', fontSize: 15 }],
+      ['ehd1', -48, -50, null, { w: 88, h: 53, placement: 'top', fontSize: 15 }],
+      ['syndapin2', 94, -9, null, { w: 116, h: 52, placement: 'top', fontSize: 15 }],
+    ],
+  },
+  {
+    id: 'severing',
+    name: 'Actin filament severing',
+    w: 338,
+    h: 187,
+    parts: [
+      ['f-actin', 0, 30, null, { w: 310, h: 38, placement: 'bottom', fontSize: 15 }],
+      ['cut-site', 0, -10, null, { w: 78, h: 128, color: 'teal' }],
+    ],
+  },
+  {
+    id: 'motor',
+    name: 'Kinesin cargo transport',
+    w: 352,
+    h: 314,
+    parts: [
+      ['microtubule', 0, 87, null, { w: 330, h: 54, placement: 'bottom', fontSize: 15 }],
+      ['kinesin', 0, -2, null, { w: 98, h: 136, placement: 'right', fontSize: 15 }],
+      ['vesicle', 0, -102, 'Cargo', { w: 88, h: 88, placement: 'right', fontSize: 15 }],
+    ],
+  },
+  {
     id: 'surface',
     name: 'Receptor and ligand',
     w: 310,

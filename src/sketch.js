@@ -1,6 +1,7 @@
 // Deterministic graph layout shared by the editor and the MCP planner.
 // Only author-specified relationships are drawn. Repeated names within a sketch are one node.
 import { relations, nextId, get } from './model.js';
+import { sketchIllustration } from './library.js';
 const arrows = new Map([
   ['->', 'activates'],
   ['→', 'activates'],
@@ -72,8 +73,15 @@ export function parseSketch(source) {
   return { nodes, edges };
 }
 
-export function planSketch(figure, { source, panel, vertical = false }) {
+export function planSketch(figure, { source, panel, vertical = false, illustrations = false }) {
   const { nodes, edges } = parseSketch(source);
+  if (illustrations)
+    for (const n of nodes) {
+      const a = sketchIllustration(n.name);
+      if (!a) continue;
+      const s = Math.min(1, 180 / a.w, 108 / a.h);
+      n.drawing = { asset: a.id, w: Math.round(a.w * s), h: Math.round(a.h * s), color: a.color };
+    }
   const columns = Array.from({ length: 1 + Math.max(...nodes.map((n) => n.rank)) }, () => []);
   for (const node of nodes) columns[node.rank].push(node);
   for (const column of columns) {
@@ -85,20 +93,24 @@ export function planSketch(figure, { source, panel, vertical = false }) {
     });
   }
   const withLabels = edges.some((e) => ['transcribes', 'translates', 'translocates'].includes(e.type));
-  const wide = Math.min(
-    475,
-    Math.max(104, Math.round(Math.max(...nodes.map((n) => [...n.name].length)) * 11.8 + 34)),
-  );
-  const along = vertical ? 163 : wide + (withLabels ? 170 : 105),
-    across = vertical ? wide + 60 : 118;
+  const pictured = nodes.some((n) => n.drawing);
+  const labelWidth = (n) => Math.round([...n.name].length * 11.8) + 34;
+  const wide = Math.max(104, ...nodes.map((n) => n.drawing?.w ?? labelWidth(n)));
+  const tall = Math.max(...nodes.map((n) => n.drawing?.h ?? 62));
+  // Place captions perpendicular to the main route. Reserve the space only
+  // when the sketch actually contains illustrations.
+  const caption = vertical ? Math.max(0, ...nodes.filter((n) => n.drawing).map(labelWidth)) : 0;
+  const column = vertical ? wide + caption : Math.max(wide, ...nodes.map(labelWidth));
+  const along = vertical ? (pictured ? 212 : 163) : column + (withLabels ? 170 : 105),
+    across = vertical ? column + 60 : pictured ? 185 : 118;
   const cols = columns.length,
     lanes = Math.max(...columns.map((c) => c.length));
   const backwards = edges.some((e) => e.feedback || e.parallel || e.to.rank - e.from.rank > 1);
   const pad = backwards ? 102 : 0;
   const span = (cols - 1) * along,
     other = (lanes - 1) * across;
-  const requiredWidth = (vertical ? other + 2 * pad : span) + wide + 68;
-  const requiredHeight = (vertical ? span : other + 2 * pad) + 144;
+  const requiredWidth = (vertical ? other + 2 * pad : span) + column + 68;
+  const requiredHeight = (vertical ? span : other + 2 * pad) + (pictured ? 198 : 144);
   const width = Math.max(400, requiredWidth),
     height = Math.max(260, requiredHeight);
   if (width > 5000 || height > 5000)
@@ -113,8 +125,8 @@ export function planSketch(figure, { source, panel, vertical = false }) {
   const operations = dest
     ? []
     : [{ op: 'addPanel', id, title: 'Pathway', width, height, header: false, backdrop: 'plain' }];
-  const cx = (dest?.width ?? width) / 2,
-    cy = ((dest?.height ?? height) + (dest?.header ? 46 : 0)) / 2;
+  const cx = (dest?.width ?? width) / 2 - caption / 2,
+    cy = ((dest?.height ?? height) + (dest?.header ? 46 : 0)) / 2 - (pictured && !vertical ? 14 : 0);
   const pool = [...figure.entities, ...(dest?.nodes || []), ...(dest?.edges || [])];
   const allocate = (base) => {
     const id = nextId(pool, base);
@@ -136,14 +148,20 @@ export function planSketch(figure, { source, panel, vertical = false }) {
       op: 'placeAsset',
       panel: id,
       id: n.id,
-      asset: 'protein',
       label: n.name,
       x,
       y,
-      w: wide,
-      h: 62,
-      color: colors[n.rank % colors.length],
+      ...(n.drawing || { asset: 'protein', w: wide, h: 62, color: colors[n.rank % colors.length] }),
     });
+    if (n.drawing)
+      operations.push({
+        op: 'editNode',
+        panel: id,
+        id: n.id,
+        changes: vertical
+          ? { placement: 'right', labelX: Math.round((wide - n.drawing.w) / 2) }
+          : { placement: 'bottom', labelY: Math.round((tall - n.drawing.h) / 2) },
+      });
   }
   for (const { from, to, type, feedback, parallel } of edges) {
     const curved = feedback || to.rank - from.rank > 1;

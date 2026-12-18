@@ -32,7 +32,7 @@ The editor runs in a desktop browser from a single file. You can work offline, w
 
 ## Make your first figure
 
-1. **[Download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html)** and open it in a desktop browser. The [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes the same editor, five editable examples, and a sample PDF.
+1. **[Download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html)** and open it in a desktop browser. The [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes the same editor, six editable examples, and two PDFs.
 2. Choose **Insert → Sketch a pathway**. Paste the two lines below and select **Insert pathway**.
 3. Drag MEK, double-click a label, or pull a blue connection point into empty space to add another molecule.
 
@@ -53,10 +53,20 @@ Both lines refer to the same MEK object. The second line adds an inhibitory conn
 | A receptor in a membrane | Drop a receptor, GPCR, channel, or transporter onto a lipid bilayer. Move or resize the membrane and its attachments follow. |
 | A signaling cascade | Choose among 16 connection types, including activation, inhibition, binding, phosphorylation, and translocation. Drag endpoints, bend an arrow, or mark a proposed interaction. |
 | Two experimental conditions | Duplicate a panel, change one molecular state, and keep shared labels consistent across the figure. |
-| A recurring complex | Start with one of eight [editable assemblies](docs/media/assemblies.png) or save a selection and reuse it in another project. |
+| A recurring complex | Start with one of 12 [editable assemblies](docs/media/assemblies.png) or save a selection and reuse it in another project. |
 | A composite figure | Combine diagrams with your own PNG or JPEG panels. Arrange layers, align objects, and adjust labels independently. |
 
-The [searchable library](docs/media/library.png) includes 67 native symbols and shapes plus 293 illustrations from [Bioicons](https://github.com/duerrsimon/bioicons). [Browse the examples](examples/README.md) for membrane proteins, gene expression, cell anatomy, and signaling.
+The [searchable library](docs/media/library.png) has **410 local assets**. It includes 117 Motif symbols and shapes plus 293 illustrations from [Bioicons](https://github.com/duerrsimon/bioicons). [Browse the examples](examples/README.md) for membrane proteins, gene expression, cell anatomy, and signaling.
+
+### Explore 50 new cell biology drawings
+
+Choose **50 new** in the library. Search for `MICAL-L1`, `F-actin`, or `scissors`. Try **Templates → Autophagosome formation and fusion**, then Option-click or Alt-click the autophagosome and use **Detail colors** to change its cargo.
+
+[![Autophagosome formation and fusion in the offline editor, with the new cell biology library and detail colors open](docs/media/cell-biology.png)](artwork/cell-biology.md)
+
+**[See all 50 drawings](artwork/cell-biology.md)** · [Print the one-page key](examples/cell-biology.pdf) · [Download individual SVGs](https://github.com/AulendurForge/Motif/releases/latest/download/Motif-Cell-Biology.zip)
+
+For a [sketch with named proteins](docs/media/illustrated-sketch.png), paste `EHD1 -- MICAL-L1 -- Syndapin 2` into **Insert → Sketch a pathway** and check **Use matching cell biology drawings**. Each protein, caption, and binding line stays editable.
 
 ## Preparing a manuscript
 

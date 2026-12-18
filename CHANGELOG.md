@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
+
+### Cell biology collection
+
+- [50 original CC0 drawings](artwork/cell-biology.md) bring the offline catalog to 410. Browse them together with **50 new** or search for names and aliases.
+- Four new assemblies cover autophagy, endosomal recycling, actin severing, and kinesin transport. All 12 assemblies can be edited in the browser or composed through MCP.
+- **Detail colors** adjusts the new drawings’ accents. Four filament drawings adapt their repeats as they resize. LAMP1 and the transferrin receptor dock to bilayers.
+- **Use matching cell biology drawings** is optional in the pathway sketcher. The same option is available as `illustrations: true` in MCP `sketch_pathway`.
+- A [printable key](examples/cell-biology.pdf), [editable project](examples/cell-biology.motif.json), and [individual SVG pack](https://github.com/AulendurForge/Motif/releases/download/v0.4.0/Motif-Cell-Biology.zip) accompany this release.
+
+Earlier projects open as before. Use 0.4.0 or newer to open projects that reference these new drawing IDs.
+
 ## [0.3.0](https://github.com/AulendurForge/Motif/releases/tag/v0.3.0) · 2026-12-18
 
 First public release of Motif by Aulendur.
