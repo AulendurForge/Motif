@@ -833,6 +833,50 @@ dialog {
 dialog::backdrop {
   background: #18284155;
 }
+.sharePreview {
+  background: var(--muted);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 10px;
+}
+.sharePreview img {
+  display: block;
+  width: 100%;
+  height: clamp(90px, 20vh, 165px);
+  object-fit: contain;
+}
+.shareContents {
+  display: grid;
+  gap: 8px;
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+}
+.shareContents label {
+  color: var(--ink, #253147);
+}
+.downloadName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #446083;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#shareImages {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+}
+#shareImages img {
+  width: 55px;
+  height: 40px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.caution {
+  color: #99421b;
+}
 dialog .row {
   justify-content: flex-end;
   margin-top: 5px;

@@ -97,11 +97,11 @@ test('The source record includes placed creators and imported image reminders wi
         color: 'slate',
       },
     },
-    { op: 'addNode', panel: 'A', node: { entity: 'photo', id: 'image', x: 420, y: 220 } },
+    { op: 'addNode', panel: 'A', node: { entity: 'photo', id: 'SensitiveID', x: 420, y: 220 } },
     {
       op: 'addEdge',
       panel: 'A',
-      edge: { id: 'link', from: 'one', to: 'image', relation: 'arrow', note: 'Sensitive note' },
+      edge: { id: 'link', from: 'one', to: 'SensitiveID', relation: 'arrow', note: 'Sensitive note' },
     },
   ]);
   const report = creditRecord(f, pkg.version);
@@ -109,6 +109,7 @@ test('The source record includes placed creators and imported image reminders wi
   assert.equal(report.external, 1);
   assert.ok(report.text.includes(a.author) && report.text.includes(sourceRoot + a.source));
   assert.match(report.text, /confirm the source/);
+  assert.match(report.text, /Panel A · object 2/);
   assert.doesNotMatch(report.text, /Sensitive|aaaaaaa/);
 });
 

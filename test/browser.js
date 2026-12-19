@@ -26,6 +26,7 @@ try {
   const before = await read();
   browser = await chromium.launch({ channel: 'chrome', headless: true });
   await (await import('./portable.js')).checkPortable(browser);
+  await (await import('./workflows.js')).checkWorkflows(browser);
   const page = await browser.newPage({ viewport: { width: 1360, height: 850 } });
   page.setDefaultTimeout(4500);
   const failures = [];
@@ -202,6 +203,7 @@ try {
   await waitRevision(17);
   await screenshot('imported');
   const imported = (await read()).figure.panels[0].nodes.at(-1);
+  const illustration = await node('A', imported.id).locator('path[d]').first().getAttribute('d');
   await page.fill('#search', '');
   await click('[data-asset="antibody"]');
   await waitRevision(18);
@@ -235,7 +237,8 @@ try {
   );
   assert.ok(svg.includes('ERK family'));
   assert.ok(!svg.includes('Reactome'));
-  assert.ok(svg.includes(imported.id));
+  assert.ok(!svg.includes('data-node=') && !svg.includes('data-edge='));
+  assert.ok(illustration && svg.includes(illustration));
   assert.deepEqual(JSON.parse(readFileSync(json, 'utf8')), (await read()).figure);
   const png = readFileSync(
     await fileDownload(async () => {
@@ -255,7 +258,8 @@ try {
   assert.ok(!JSON.stringify(ai).includes('base64'));
   const exported = await call('export_figure', { format: 'svg' });
   assert.ok(!exported.content[0].text.includes('data:image'));
-  assert.match(exported.content[0].text, /data-node="image"/);
+  assert.doesNotMatch(exported.content[0].text, /data-node=/);
+  assert.match(exported.content[0].text, /#8ca1b7/);
   await page.reload();
   await waitRevision(24);
   assert.equal(await page.locator('[data-node=image] image').count(), 1);

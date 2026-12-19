@@ -44,7 +44,7 @@ Inhibitor -| MEK
 Both lines refer to the same MEK object. The second line adds an inhibitory connection. [See the sketch preview](docs/media/sketch.png).
 
 > [!IMPORTANT]
-> **Save copy** downloads the editable `.motif.json` project. Save before closing the standalone editor. To pick up where you left off, choose **File → Open project**. Share this file alongside the PDF or SVG when a collaborator will need to make changes.
+> **Save copy** downloads your full editable `.motif.json` project. Save before closing the standalone editor. To pick up where you left off, choose **File → Open project**. For a collaborator, use [**Export → Share a clean copy**](docs/guide.md#share-an-editable-figure) to review the title, notes and imported images first.
 
 ## What you can draw
 

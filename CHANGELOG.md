@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- SVG downloads and MCP figure exports drop editor identifiers that could reveal earlier sketch labels. Artwork credits use neutral placement numbers.
+- **Share a clean copy** previews a separate editable project with fresh IDs and no unused records. Authors can include evidence notes and original images. **Save copy** still keeps the full working project.
+
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 
 ### Cell biology collection

@@ -10,6 +10,7 @@ import { motifs, expandMotif } from './src/motifs.js';
 import { searchAssets, sourceRoot, categoriesList } from './src/library.js';
 import { artwork, esc } from './src/art.js';
 import { render, warnings } from './src/render.js';
+import { artworkSVG } from './src/sharing.js';
 
 const store = openStore();
 const server = new McpServer({ name: 'motif', version: pkg.version });
@@ -203,7 +204,7 @@ tool(
   { format: z.enum(['svg', 'png']) },
   ({ format }) => {
     const { figure } = store.current();
-    return [format === 'png' ? png(figure) : { type: 'text', text: render(figure) }];
+    return [format === 'png' ? png(figure) : { type: 'text', text: artworkSVG(render(figure)) }];
   },
 );
 await server.connect(new StdioServerTransport());

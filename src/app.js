@@ -1,4 +1,5 @@
 import { creditRecord } from './credits.js';
+import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
 import { publicationSize, pngDensity } from './publication.js';
 import { planSketch } from './sketch.js';
 import { selectionProject, placement } from './fragments.js';
@@ -259,10 +260,13 @@ const run = (fn) => async (event) => {
 };
 const click = (id, fn) => (el(id).onclick = run(fn));
 
-function download(suffix, type, content) {
+const fileName = (title, suffix) =>
+  (title.trim().replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'Figure') + suffix;
+function download(suffix, type, content, title = state.figure.title) {
   const a = document.createElement('a');
+  if (type === 'image/svg+xml') content = artworkSVG(content);
   a.href = URL.createObjectURL(new Blob([content], { type }));
-  a.download = state.figure.title.replace(/[^a-z0-9_-]+/gi, '-') + suffix;
+  a.download = fileName(title, suffix);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -271,6 +275,60 @@ click('save', () => {
   saved = state.revision;
   status();
 });
+
+function shareCopy() {
+  const f = state.figure;
+  const { notes, unused, images } = sharingSummary(f);
+  const suffix = '-shared.motif.json';
+  modal(
+    'Share a clean copy',
+    `<small>Download a separate, editable project. Your working copy stays private and unchanged.</small>
+    <div class="sharePreview"><img id="sharePreview" alt="Preview of the shared figure"></div>
+    ${fields('title', 'Title for this copy', f.title, 64)}
+    <div class="downloadName">${icon('save')}<output id="shareName"></output></div>
+    <div class="shareContents">
+      <strong>${f.panels.length} panel${f.panels.length === 1 ? '' : 's'} · Editable links and artwork</strong>
+      <small>Replaces internal IDs and hidden panel names. Removes hidden labels and ${unused} unused record${unused === 1 ? '' : 's'}.</small>
+      ${notes ? checkbox('includeNotes', 'Include evidence notes (' + notes + ')', false) : ''}
+      ${images.length ? checkbox('includeImages', 'Include original image files (' + images.length + ')', false) +
+        '<div id="shareImages"></div><small id="imageMessage"></small>' : ''}
+    </div>
+    <small>Check visible text, drawings and the title for private details before sharing. Nothing is uploaded.</small>`,
+    'Download copy',
+    (data) => {
+      const copy = sharedProject(f, data, (key) => media.get(key));
+      download(suffix, 'application/json', JSON.stringify(copy, null, 2), copy.title);
+    },
+  );
+  const form = $('#modal form');
+  const name = form.elements.title;
+  name.oninput = () => {
+    el('shareName').textContent = fileName(name.value, suffix);
+    $('#modal .primary').disabled = !name.value.trim();
+  };
+  name.oninput();
+  const preview = () => {
+    const include = form.elements.includeImages?.checked;
+    if (images.length) {
+      el('imageMessage').textContent = include
+        ? 'Full files, including any embedded metadata, will be in the copy.'
+        : 'Images will be replaced with labeled placeholders.';
+      el('imageMessage').classList.toggle('caution', include);
+    }
+    const display = images.length && !include ? sharedProject(f) : f;
+    el('sharePreview').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(render(display));
+  };
+  if (images.length) {
+    for (const [i, key] of images.entries()) {
+      const img = new Image();
+      img.src = media.get(key);
+      img.alt = 'Original image ' + (i + 1);
+      el('shareImages').append(img);
+    }
+    form.elements.includeImages.onchange = preview;
+  }
+  preview();
+}
 
 async function readProject(file) {
   if (file.size > 40000000) throw Error('Choose a project under 40 MB.');
@@ -828,6 +886,7 @@ function exportMenu() {
     ['Print / PDF', () => window.print()],
     null,
     ['Project JSON', () => el('save').click(), '⌘S'],
+    ['Share a clean copy…', shareCopy, 'Editable'],
     ['Artwork sources', credits],
   ];
 }

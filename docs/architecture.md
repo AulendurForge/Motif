@@ -19,6 +19,7 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/sketch.js`, `src/motifs.js` | Author-supplied paths and reusable assemblies expanded to ordinary operations |
 | `src/fragments.js` | Selection projects and ID remapping when copying a subgraph |
 | `src/app.js` | Browser gestures, inspector, menus, review, files and export |
+| `src/sharing.js` | Strip editor identifiers from exported SVG and build editable coauthor copies with remapped links |
 | `src/media.js`, `store.js` | Local image validation, workspace transactions, up to 30 undo steps, one pending proposal and the last selection |
 | `web.js`, `mcp.js` | Loopback browser service and stdio protocol adapter |
 

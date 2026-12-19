@@ -52,6 +52,14 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
 
+## Share an editable figure
+
+Keep a **Save copy** download for yourself. It includes working names, unused records, evidence notes and original images. For a coauthor, choose **Export → Share a clean copy**. Edit the title and check the file name and preview. The separate project uses new internal IDs, replaces hidden panel names and drops unused objects and hidden labels. Linked copies, grouped objects, arrows and membrane attachments still work.
+
+Evidence notes and original images are excluded by default. Omitted images become labeled boxes. If you include images, the recipient gets the complete originals, including any embedded metadata. Check your visible text, figure title, drawings, covered or clipped objects and imported material before sharing. Reopen the download with **File → Open project** to review it. Creating the copy leaves the working project and its save status unchanged.
+
+Browser SVG downloads omit internal object identifiers and notes. They retain editable artwork, the figure title and embedded originals, including any metadata. Check these separately before sending an SVG.
+
 ## Export for a paper
 
 Choose **Export → Publication export**. Enter the journal’s requested width in millimeters and choose SVG, PNG or Print / PDF. You can export the active panel or all panels. The [export dialog](media/publication.png) estimates the smallest object or arrow label size at the chosen width. Check legends and text inside imported artwork separately. SVG retains text and vector coordinates. PNG sets both the pixel count and print density at 150, 300, 600 or 1,200 dpi, subject to canvas size limits. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.

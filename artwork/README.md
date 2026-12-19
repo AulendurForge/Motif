@@ -26,7 +26,7 @@ The catalog includes 293 files from the [Bioicons source checkout](https://githu
 
 The generator normalizes SVG elements and styles, restricts external content, and rewrites internal IDs. The [source list](bioicons.csv) records the SHA-256 digest of each upstream file and the digest of the normalized SVG body. Source labels and creator names come from the upstream catalog. Resizing and color changes in the editor can change the final appearance. The source metadata documents why an illustration was included. Motif cannot independently verify ownership.
 
-The [Bioicons authors](https://github.com/duerrsimon/bioicons#readme) encourage crediting individual artists. The credits export lists the source drawings actually placed in your project, identifies imported images by panel and object ID, and leaves out personal file paths, image pixels, and evidence notes.
+The [Bioicons authors](https://github.com/duerrsimon/bioicons#readme) encourage crediting individual artists. The credits export lists the source drawings actually placed in your project, identifies imported images by panel letter and object position in the project, and leaves out internal names, personal file paths, image pixels, and evidence notes.
 
 ## Reproduce the catalog
 

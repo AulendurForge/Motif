@@ -1,17 +1,17 @@
 import { byId, sourceRoot } from './library.js';
 
-// The downloaded record contains public sources and object IDs. Leave research
-// notes and the names or pixels of imported files in the project.
+// Use positions in the document, as internal IDs may contain draft names.
 export function creditRecord(figure, version) {
   const external = new Map(),
     native = new Set(),
     imports = [];
   const entities = new Map(figure.entities.map((e) => [e.id, e]));
-  for (const p of figure.panels) {
-    for (const n of p.nodes) {
+  for (const [index, p] of figure.panels.entries()) {
+    for (const [position, n] of p.nodes.entries()) {
       const e = entities.get(n.entity),
         a = byId.get(e.shape);
-      if (e.shape === 'image') imports.push('Panel ' + p.id + ' · object ' + n.id);
+      if (e.shape === 'image')
+        imports.push('Panel ' + String.fromCharCode(65 + index) + ' · object ' + (position + 1));
       else if (a.source) external.set(a.id, a);
       else if (e.shape !== 'ink') native.add(a.name);
     }
