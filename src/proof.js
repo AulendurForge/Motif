@@ -47,7 +47,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
           <select id="proofFilter" aria-label="Show checks"></select>
         </div>
         <div id="proofIssues"></div>
-        <small>Choose a warning to edit that item. Contrast and arrow overlap are estimates. Check embedded artwork separately.</small>
+        <small>Choose a warning to edit that item. Contrast and overlap checks are estimates. Review the exported artwork at full size.</small>
       </div>
       <div class="stack proofOptions">
         <div class="pair">

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, diff, get, validate } from '../src/model.js';
 import { signaling } from '../src/templates.js';
-import { render, layout } from '../src/render.js';
+import { render, layout, figureLegend } from '../src/render.js';
 import { linkedCopies, reordered, syncOperations } from '../src/panels.js';
 import { comparePanels, unlinkCopy, starterKeys } from '../src/comparison.js';
 import { sharedProject } from '../src/sharing.js';
@@ -11,6 +11,23 @@ const duplicate = (id) => ({ op: 'duplicatePanel', panel: 'A', id, title: 'Condi
 const edit = (id, changes, panel = 'B') => ({ op: 'editNode', id, changes, panel });
 const copies = () => apply(signaling(), [duplicate('B')]);
 const erk = (p) => get(p.nodes, 'erk');
+
+test('Styled legends wrap intact entries and size their marks with the type', () => {
+  const f = apply(signaling(), [
+    { op: 'setLegend', visible: true, labels: {
+      activates: 'Activation of the target', Phosphorylated: 'Phosphorylated state',
+    } },
+  ]);
+  const page = layout(f);
+  assert.equal(figureLegend(f, page).height, 54);
+  const styled = apply(f, [{ op: 'styleText', legend: 36 }]);
+  const { height, svg } = figureLegend(styled, page);
+  assert.equal(height, 2 * 96);
+  assert.equal((svg.match(/scale\(2\.4\)/g) || []).length, 2);
+  assert.match(svg, /font-size="15"[^>]*>P<\/text>/);
+  assert.ok(render(styled).includes(`viewBox="0 0 ${page.w} ${page.h + height}"`));
+  assert.equal(figureLegend({ ...styled, legend: false }, page).height, 0);
+});
 
 test('Changes to identity, condition and link membership have independent scopes', () => {
   const f = apply(copies(), [

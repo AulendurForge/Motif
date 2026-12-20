@@ -17,6 +17,7 @@
 - Copy formatting, preview exact gaps around a reference, zoom to the selection and return to the previous view. Search keyboard shortcuts with **?** and toggle editing tips in Help.
 - Reuse recent colors in this tab. Save lab palettes in the browser or exchange named color sets as standalone JSON files.
 - Save a selection to **My assemblies**. Search thumbnails by name or label and insert an independent group in another figure. Download or remove each saved assembly separately.
+- Figure-wide type changes resize legend symbols and wrap long legends. Layout and print checks flag images placed over labels and state badges.
 
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 

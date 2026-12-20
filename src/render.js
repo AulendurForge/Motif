@@ -374,6 +374,48 @@ export function legendTypes(panels) {
   if (panels.some((p) => p.nodes.some((n) => n.phosphorylated))) types.push('Phosphorylated');
   return types;
 }
+// The original compact legend remains unchanged in older projects. Once a
+// figure-wide size is set, the symbols follow that size, including the P in
+// the badge. Wrap whole entries before shrinking an unusually long entry.
+function legendSymbol(type, styled) {
+  if (type === 'Proposed') return path('M0 0H38', ink, 2, 'none', 'stroke-dasharray="5 5"');
+  if (type === 'Phosphorylated') return styled
+    ? circle(20, 0, 12, '#ffe196', '#aa7b20', 1.7) + txt(20, 5, 'P', 15, ink, 700)
+    : circle(20, 0, 10, '#ffe196', '#aa7b20') + txt(20, 4, 'P', 12, ink, 700);
+  if (!styled) return edgeIcon(type).replace('<svg ', '<svg x="-5" y="-10" ');
+  const [start, end, color = '#344966', tag] = glyphs(type);
+  return path('M0 0H40', color, 2.4, 'none', type === 'indirect' ? 'stroke-dasharray="3 4"' : '') +
+    transform('rotate(180)', marker(start, color, 2.6)) + transform('translate(40 0)', marker(end, color, 2.6)) +
+    (tag === '+P' || tag === '−P' ? circle(18, 0, 12, 'white') + txt(18, 5, tag, 15, color, 700) : '');
+}
+
+export function figureLegend(f, { w, h, boxes }) {
+  const types = f.legend ? legendTypes(boxes.map(({ p }) => p)) : [];
+  const styled = !!f.typography?.legend;
+  const k = (f.typography?.legend || 15) / 15;
+  const rows = [], rowHeight = Math.max(54, Math.ceil(40 * k));
+  for (const type of types) {
+    const label = f.legendLabels?.[type] || typeNames[type] || type;
+    const advance = styled ? Array.from(label).reduce((width, c) =>
+      width + (/[ilI.,\s]/.test(c) ? 5 : /[MW@]|\p{Script=Han}/u.test(c) ? 15 : 9.5), 0) : label.length * 7.5;
+    const width = 67 + advance;
+    let row = rows.at(-1);
+    if (!row || (styled && (row.width + width) * k > w - 15)) {
+      row = { width: 0, items: '' };
+      rows.push(row);
+    }
+    row.items += transform(`translate(${row.width} 0)`,
+      legendSymbol(type, styled) + txt(47, 5, label, 15, ink, 400, 'start'));
+    row.width += width;
+  }
+  const svg = rows.map(({ items, width }, index) => {
+    const scale = Math.min(k, (w - 15) / width);
+    const y = h + (index + 0.5) * rowHeight;
+    return transform(`translate(${(w - width * scale) / 2} ${y}) scale(${scale})`, items);
+  }).join('');
+  return { svg, height: rows.length * rowHeight };
+}
+
 export function render(f, select = null, options = {}) {
   const { w, h, boxes } = layout(f, options.focus);
   const panels = boxes
@@ -384,39 +426,10 @@ export function render(f, select = null, options = {}) {
       ),
     )
     .join('');
-  const types = legendTypes(boxes.map(({ p }) => p));
-  const legendName = (r) => f.legendLabels?.[r] || typeNames[r] || r;
-  const legendSize = f.typography?.legend ?? 15;
-  const entryWidth = (label) => 67 + label.length * legendSize * 0.5;
-  const total = types.reduce((sum, r) => sum + entryWidth(legendName(r)), 0);
-  let offset = 0;
-  const s = Math.min(1, (w - 15) / total);
-  const legend =
-    f.legend && types.length
-      ? transform(
-          `translate(${(w - total * s) / 2} ${h + 27}) scale(${s})`,
-          types
-            .map((r) => {
-              const mark =
-                r === 'Phosphorylated'
-                  ? circle(20, 0, 10, '#ffe196', '#aa7b20') + txt(20, 4, 'P', 12, ink, 700)
-                  : r === 'Proposed'
-                    ? path('M0 0H38', ink, 2, 'none', 'stroke-dasharray="5 5"')
-                    : edgeIcon(r).replace('<svg ', '<svg x="-5" y="-10" ');
-              const label = legendName(r),
-                content = transform(
-                  `translate(${offset} 0)`,
-                  mark + txt(47, 5, label, legendSize, ink, 400, 'start'),
-                );
-              offset += entryWidth(label);
-              return content;
-            })
-            .join(''),
-        )
-      : '';
-  const H = h + (legend ? 54 : 0);
+  const legend = figureLegend(f, { w, h, boxes });
+  const H = h + legend.height;
   const view = options.frame || { x: 0, y: 0, w, h: H };
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${view.w}" height="${view.h}" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" font-family="${f.typography?.font || 'Arial, Helvetica, sans-serif'}" stroke-linecap="round" stroke-linejoin="round"><title>${esc(f.title)}</title>${boxes.length > 1 || legend ? '<rect width="100%" height="100%" fill="white"/>' : ''}${panels}${legend}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${view.w}" height="${view.h}" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" font-family="${f.typography?.font || 'Arial, Helvetica, sans-serif'}" stroke-linecap="round" stroke-linejoin="round"><title>${esc(f.title)}</title>${boxes.length > 1 || legend.height ? '<rect width="100%" height="100%" fill="white"/>' : ''}${panels}${legend.svg}</svg>`;
 }
 export function warnings(f) {
   const issues = [];

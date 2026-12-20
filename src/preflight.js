@@ -80,21 +80,46 @@ function background(f, where, panels) {
   return panels.get(panel)?.p.background || '#ffffff';
 }
 
+// Test the displayed image frame (including crop and rotation), not the full
+// source pixels. An annotation painted on top of the image is intentional.
+function imageLayers(root, f, panels) {
+  const images = new Map(f.entities.filter((e) => e.shape === 'image').map((e) => [e.id, e]));
+  if (!images.size) return [];
+  const layers = [];
+  for (const node of root.querySelectorAll('[data-node]')) {
+    const info = owner(node, panels);
+    const e = images.get(info.item?.entity);
+    if (!e || !info.item.opacity) continue;
+    const [w, h] = dimensions(e, info.item);
+    layers.push({ node, inverse: node.getScreenCTM().inverse(),
+      frame: { x: -w / 2, y: -h / 2, r: w / 2, b: h / 2 },
+      target: { ...info, role: e.plotSize ? 'Plot' : 'Image', name: e.plotSize ? 'Plot' : 'Image' } });
+  }
+  return layers.reverse();
+}
+
 export function measureText(root, f, focus = null) {
   if (!root?.getScreenCTM()) return [];
   const inverse = root.getScreenCTM().inverse(), panels = owners(f, focus);
-  const texts = [];
+  const texts = [], layers = imageLayers(root, f, panels);
   for (const t of root.querySelectorAll('text')) {
     if (!t.textContent.trim() || t.closest('defs, [opacity="0"], [data-controls]')) continue;
     const style = getComputedStyle(t);
     if (style.fill === 'none' || style.visibility === 'hidden' || style.display === 'none') continue;
-    const m = inverse.multiply(t.getScreenCTM());
+    const matrix = t.getScreenCTM(), m = inverse.multiply(matrix);
     const info = owner(t, panels);
     const units = Math.min(parseFloat(style.fontSize),
       ...Array.from(t.querySelectorAll('tspan'), (s) => parseFloat(getComputedStyle(s).fontSize))) * scale(m);
-    const box = extent(t, m);
+    const badge = info.role === 'Mark' && t.parentElement.hasAttribute('data-node') &&
+      t.previousElementSibling?.localName === 'circle';
+    const visual = badge ? t.previousElementSibling : t;
+    const box = extent(visual, m);
+    const covering = layers.find(({ node, inverse, frame, target }) =>
+      target.panel === info.panel && target.id !== info.id &&
+      (t.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+      overlaps(frame, extent(visual, inverse.multiply(matrix)), -0.5));
     const ratio = contrastRatio(style.fill, background(f, info, panels), (info.item?.opacity ?? 100) / 100);
-    texts.push({ ...info, box, units, ratio, name: t.textContent,
+    texts.push({ ...info, box, units, ratio, name: t.textContent, covering: covering?.target,
       outside: overflow(box, info.page || { x: 0, y: 0, r: root.viewBox.baseVal.width,
         b: root.viewBox.baseVal.height }) });
   }
@@ -102,7 +127,9 @@ export function measureText(root, f, focus = null) {
 }
 
 export function labelOverlaps(texts) {
-  const pairs = [];
+  const pairs = texts.filter((t) => t.covering).map((t) => ({
+    ...t.covering, box: t.box, other: t.name, coveredRole: t.role.toLowerCase(),
+  }));
   const seen = new Set();
   const ordered = texts.filter((t) => t.box).sort((a, b) => a.box.x - b.box.x);
   for (const [index, a] of ordered.entries()) {
@@ -227,7 +254,8 @@ export function audit(measurements, mm, min = limits) {
     if (t.outside > 0.05)
       add('clip', t, (t.outside * mm / width).toFixed(2) + ' mm outside the ' +
         (t.page ? 'panel' : 'figure'), fitCaption(t, texts));
-  for (const t of labelOverlaps(texts)) add('labels', t, 'May overlap “' + t.other + '”');
+  for (const t of labelOverlaps(texts))
+    add('labels', t, t.coveredRole ? 'May cover ' + t.coveredRole + ' “' + t.other + '”' : 'May overlap “' + t.other + '”');
   for (const t of collisions) add('arrow', t, 'An arrow may cross this text');
   for (const t of texts)
     if (t.units * pt < min.size - 1e-6) add('size', t, (t.units * pt).toFixed(2) + ' pt');

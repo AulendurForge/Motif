@@ -1,35 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { chooseMenu, download, exported, html, openProject, proof } from './browser-actions.js';
+import { checkCoauthor } from './coauthor.js';
 import { Resvg } from '@resvg/resvg-js';
 import { blank, signaling } from '../src/templates.js';
 import { apply } from '../src/model.js';
 import { planSketch } from '../src/sketch.js';
-
-const html = pathToFileURL(resolve(process.argv[2] || '.', 'Motif.html')).href;
-
-async function openProject(page, project) {
-  await page.setInputFiles('#file', {
-    name: 'project.motif.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(project)),
-  });
-  await page.waitForFunction((title) => document.getElementById('title').innerText === title, project.title);
-}
-
-async function download(page, button) {
-  const received = page.waitForEvent('download');
-  await button.click();
-  const file = await received;
-  const data = readFileSync(await file.path());
-  return { name: file.suggestedFilename(), data, text: data.toString('utf8') };
-}
-
-async function exported(page, name) {
-  await page.click('#export');
-  return page.locator('#popover button').filter({ hasText: name });
-}
 
 function withImage() {
   const raw = blank('Working title');
@@ -48,11 +25,6 @@ function withImage() {
     { op: 'duplicatePanel', panel: 'A', id: 'HiddenPanel', title: 'Private comparison' },
   ]);
   return { ...f, images: { [key]: 'data:image/png;base64,' + image.toString('base64') } };
-}
-
-async function proof(page) {
-  await (await exported(page, 'Publication export')).click();
-  await page.locator('#proofGraphic svg').first().waitFor();
 }
 
 async function checkRecovery(page) {
@@ -575,10 +547,6 @@ async function checkHandoff(page) {
   console.log('Verified source review, CSV and private-note-free package with the selected evidence and offline reopen.');
 }
 
-async function chooseMenu(page, name, item) {
-  await page.click('[data-menu=' + name + ']');
-  await page.locator('#popover button').filter({ hasText: item }).click();
-}
 async function checkEditingTools(page) {
   const f = apply(blank('Editing tools'), [
     ...['One', 'Two', 'Three'].map((label, i) => ({
@@ -1108,6 +1076,7 @@ async function checkSharing(page) {
 }
 
 export async function checkWorkflows(browser) {
+  await checkCoauthor(browser);
   const page = await browser.newPage({ viewport: { width: 1300, height: 816 } });
   const errors = [];
   page.setDefaultTimeout(4500);

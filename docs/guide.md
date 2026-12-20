@@ -119,6 +119,8 @@ Double-click a label or choose **Format label** in the inspector. Select charact
 
 Use **Edit → Figure text styles** to change the typeface or set a size across the figure. The default setting enlarges text below your target and keeps larger labels. The target in points uses your last publication width and the selected panel scope. Review the preview for crowding. Formatted labels remain editable in the project and SVG. Use this build or newer to reopen projects that use the new formatting fields.
 
+In a styled legend the symbols follow the text size. Long legends can take several rows. Recheck the page height after adjusting type. The layout and publication checks flag images that may cover text or state badges. Select the warning to move the image or send it behind an annotation. Transparent areas can trigger a warning. Always inspect the exported artwork.
+
 ## Record and share research sources
 
 Select an arrow and choose **Sources**. Add a DOI, PMID or public HTTP or HTTPS URL and a short description of the claim it supports. Check **Proposed interaction** for a hypothesis. A solid arrow only means the author left this box clear. Motif checks identifier formats offline and leaves the interpretation to the author.

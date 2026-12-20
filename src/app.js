@@ -52,7 +52,7 @@ import {
   selectionBox,
   dimensions,
   layout,
-  legendTypes,
+  figureLegend,
   thumb,
   edgeIcon,
   glyphs,
@@ -757,7 +757,7 @@ function fit() {
   if (!shown || !canvas.clientWidth) return;
   const { w, h, boxes } = layout(shown, focus),
     pad = parseFloat(getComputedStyle(canvas).paddingLeft) * 2;
-  const H = h + (shown.legend && legendTypes(boxes.map(({ p }) => p)).length ? 54 : 0);
+  const H = h + figureLegend(shown, { w, h, boxes }).height;
   scale = Math.min(1.8, (canvas.clientWidth - pad) / w, (canvas.clientHeight - pad) / H) * zoom;
   scale = Math.max(0.03, scale);
   sheet.style.width = w * scale + 'px';
