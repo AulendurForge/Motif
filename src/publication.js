@@ -1,3 +1,5 @@
+import { crc32 } from './archive.js';
+
 // Use the SVG's viewBox to convert drawing units to a physical width.
 // Keep the viewBox intact so all paths and text remain editable.
 export function publicationSize(svg, width, dpi = 300) {
@@ -48,12 +50,7 @@ export function pngDensity(bytes, dpi) {
   view.setUint32(8, pixels);
   view.setUint32(12, pixels);
   chunk[16] = 1;
-  let crc = 0xffffffff;
-  for (const c of chunk.subarray(4, 17)) {
-    crc ^= c;
-    for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
-  }
-  view.setUint32(17, ~crc);
+  view.setUint32(17, crc32(chunk.subarray(4, 17)));
   const parts = [bytes.subarray(0, 33), chunk];
   for (let i = 33; i < bytes.length;) {
     const end = i + src.getUint32(i) + 12;

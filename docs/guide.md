@@ -97,6 +97,17 @@ Double-click a label or choose **Format label** in the inspector. Select charact
 
 Use **Edit → Figure text styles** to change the typeface or set a size across the figure. The default setting enlarges text below your target and keeps larger labels. The target in points uses your last publication width and the selected panel scope. Review the preview for crowding. Formatted labels remain editable in the project and SVG. Use this build or newer to reopen projects that use the new formatting fields.
 
+## Record and share research sources
+
+Select an arrow and choose **Sources**. Add a DOI, PMID or public HTTP or HTTPS URL and a short description of the claim it supports. Check **Proposed interaction** for a hypothesis. A solid arrow only means the author left this box clear. Motif checks identifier formats offline and leaves the interpretation to the author.
+
+Keep unpublished comments in **Working note**. Save copy retains notes and sources. A connected MCP client can read these fields. The standard clean copy omits sources. To include selected ones, choose **Export → References & package**. Review each entry, including full URLs and descriptions. Nothing is preselected.
+
+- **Selected references** creates a CSV keyed to panel and interaction in the current order. The table includes displayed endpoint labels or neutral object numbers for hidden names.
+- **Figure package** creates a ZIP with a separate clean editable project, all-panel SVG at the requested width, artwork credits and an optional reference table. Only selected references enter the package. Working notes are excluded. Imported images and plots are placeholders unless you explicitly include them.
+
+Reopen the ZIP and check the files before sending them. Try the [source-linked development example](../examples/interaction-sources/README.md).
+
 ## Share an editable figure
 
 Keep a **Save copy** download for yourself. It includes working names, unused records, evidence notes and original images. For a coauthor, choose **Export → Share a clean copy**. Edit the title and check the file name and preview. The separate project uses new internal IDs, replaces hidden panel names and drops unused objects and hidden labels. Linked copies, grouped objects, arrows and membrane attachments still work.

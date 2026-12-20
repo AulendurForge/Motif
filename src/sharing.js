@@ -3,6 +3,7 @@ import { byId } from './library.js';
 import { dimensions } from './art.js';
 import { imageKeys, verifyImages } from './media.js';
 import { legendTypes } from './render.js';
+import { sourceKey } from './citations.js';
 
 // Only for Motif-generated SVG. Object IDs can originate in a private sketch.
 // Keep real SVG ids, clip paths, gradients, editable text and image hrefs intact.
@@ -73,6 +74,10 @@ export function sharedProject(input, options = {}, readImage = () => null) {
       }
     }
     for (const [j, e] of p.edges.entries()) {
+      if (e.sources) {
+        e.sources = e.sources.filter((source, k) => options.references?.has(sourceKey(i, j, k)));
+        if (!e.sources.length) delete e.sources;
+      }
       e.id = 'link' + (j + 1);
       e.from = nodes.get(e.from);
       e.to = nodes.get(e.to);

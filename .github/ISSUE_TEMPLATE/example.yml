@@ -1,0 +1,45 @@
+name: Share a figure example
+description: Propose a teaching figure or reusable assembly without writing code.
+title: "[Example] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This discussion will be public. Share a published or synthetic example you have permission to contribute. Use **Export → References & package** and reopen the ZIP before attaching it. Leave out private data, restricted images and unpublished work.
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What should a researcher learn or be able to revise?
+      description: Describe the intended audience, biological context, simplifications and proposed interactions.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Example, reusable selection and proof
+      description: Attach the reviewed ZIP or give a public link. Include the editable selection from Save selection, the intended width in mm and a viewable proof. A description alone is welcome for a suggestion.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Scientific sources and review
+      description: Match each claim to a panel and interaction. Include DOI, PMID or URL, a short description and any review already completed. Describe remaining uncertainties.
+    validations:
+      required: true
+  - type: textarea
+    id: credit
+    attributes:
+      label: Creator, source, permission and changes
+      description: Give the requested attribution, original sources, applicable licenses and modifications for each contributed element. State if you used only native Motif shapes.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Sharing checks
+      options:
+        - label: The material is public or synthetic and free of private notes, hidden data, personal information and restricted images.
+          required: true
+        - label: I have permission to contribute any included artwork and examples under the project's CC0 terms, with attribution and third-party notices documented.
+          required: true

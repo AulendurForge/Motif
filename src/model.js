@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { reflowStyles } from './lettering.js';
 import { mirrorEdit, validateLinks } from './panels.js';
 import { proportional, validateRaster } from './raster.js';
+import { citation } from './citations.js';
 
 const id = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/);
 const label = (max) =>
@@ -146,6 +147,10 @@ const edge = z.strictObject({
   stroke: hex.default(''),
   lineWidth: z.number().min(0.5).max(20).default(2.7),
   proposed: z.boolean().default(false),
+  sources: z.array(z.strictObject({
+    ref: z.string().trim().max(600).refine((s) => Boolean(citation(s)), 'Use a DOI, PMID or web URL.'),
+    description: z.string().trim().max(600).regex(/^[^\x00-\x1f\x7f]*$/).default(''),
+  })).max(20).optional(),
   bend: z.number().int().min(-4000).max(4000).default(0),
   note: z
     .string()
@@ -292,6 +297,9 @@ export function validate(input) {
       checkStyles(n, n.labelOverride);
     }
     for (const e of p.edges) {
+      if (!e.sources?.length) delete e.sources;
+      else if (new Set(e.sources.map((s) => citation(s.ref).url)).size < e.sources.length)
+        throw Error('Use each source only once per interaction.');
       checkStyles(e, e.label);
       get(p.nodes, e.from);
       get(p.nodes, e.to);

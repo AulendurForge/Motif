@@ -1,0 +1,3 @@
+"Panel","Interaction","From","Relationship","To","Proposed","Source type","Identifier or URL","Source link","Author description"
+"A","1","RAF","Activation","MEK","No","DOI","10.1128/mcb.13.11.6615-6620.1993","https://doi.org/10.1128/mcb.13.11.6615-6620.1993","RAF to MEK represents the reported activation of MEK by Raf-1 in vitro."
+"A","2","MEK","Activation","ERK","No","URL","https://reactome.org/content/detail/R-HSA-5673001","https://reactome.org/content/detail/R-HSA-5673001","MEK and ERK summarize the two kinase families in the human RAF/MAP kinase cascade."

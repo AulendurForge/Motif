@@ -19,6 +19,8 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/raster.js`, `src/image-tools.js` | Source pixel geometry, cropping, proportional resizing and calibrated scale bars |
 | `src/plot-import.js`, `src/plot.js` | Detached SVG import, typed plot validation and local vector rendering |
 | `src/tiff.js` | [TIFF 6.0](https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf) uncompressed RGB output with resolution tags |
+| `src/citations.js`, `src/source-tools.js`, `src/handoff.js` | Offline identifier checks, author selection, reference table and cleaned project package |
+| `src/archive.js` | [ZIP stored entries](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT) with fixed filenames and CRC checksums |
 | `src/placement.js` | Free-space search, connector bends, placement previews and fitting |
 | `src/preflight.js`, `src/proof.js` | Browser text and stroke measurements, advisory checks and export preview |
 | `src/lettering.js`, `src/text-tools.js` | Plain-text labels with optional character ranges, inline editing and figure-wide type |

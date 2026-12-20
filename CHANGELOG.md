@@ -13,6 +13,7 @@
 - Assemblies look for space and preview alternatives on a crowded page. Extend a sketch from an existing object, fit a panel to its contents, route connections around objects and inspect overlapping labels.
 - Image controls preserve proportions, crop reversibly, replace one copy and draw a calibrated scale bar. Publication export reports the visible source detail and supports RGB TIFF. Copy a panel or figure as PNG, with a download fallback.
 - Import a supported SVG plot with a preview, edit plain text labels and retain vector artwork in SVG and browser PDF. The print page uses its own clipping paths.
+- Keep interaction sources separate from working notes. Review DOI, PMID and URL entries for a CSV or a ZIP with editable project, SVG, credits and chosen references. A source-linked teaching example is ready for independent review.
 
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 

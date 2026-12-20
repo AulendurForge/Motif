@@ -16,6 +16,14 @@ Start with an [artwork request](https://github.com/AulendurForge/Motif/issues/ne
 
 For artwork contributions, include creator, source, terms, and a summary of changes. Supply original work you can dedicate under CC0 or identify an upstream CC0 source. Do not trace commercial artwork or copy an illustration from a paper based only on its public availability. For the catalog pipeline, see [artwork provenance](artwork/README.md).
 
+## Share a teaching example without writing code
+
+Start with the [source-linked example](examples/interaction-sources/README.md). Add sources to individual arrows, mark proposed interactions and explain the simplifications. Choose **Export → References & package**, review every included source and download the ZIP. For a reusable group, use **File → Save selection** on a cleaned project. Check its contents, including original images, before sharing.
+
+Use the [example submission form](https://github.com/AulendurForge/Motif/issues/new?template=example.yml). Provide an attribution for each piece of artwork with the creator, original source, license, changes and permission to distribute. Include a proof at the intended width. You can also propose an example using only a description and public references.
+
+Maintainers should regenerate the example files, run `npm run check:examples`, inspect the proof and request a subject review before publication. Record the scope and outcome of that review. The checks cover files and references. They cannot confirm that a scientific interpretation is sound.
+
 ## Code and documentation
 
 Fork the repository, clone your fork, and create a short-lived branch. Node.js 24 or newer and npm are required for the source checkout.
@@ -31,7 +39,8 @@ Open the local URL printed in the terminal. Stop the service with Control-C. To 
 | --- | --- |
 | `npm test` | Rebuild, model, graph layout, SVG catalog, publication exports, storage, MCP, and distribution checks |
 | `npm run smoke` | Real Chrome interactions and MCP requests using a temporary workspace. Requires installed Google Chrome. |
-| `npm run examples` | Regenerate the six project examples and the SVG index from source |
+| `npm run examples` | Regenerate the project examples, SVG index and source-linked handoff from source |
+| `npm run check:examples` | Check generated figures, references, editable assemblies, print dimensions and privacy for a pull request |
 | `npm run screenshots` | Regenerate screenshots and the two example PDFs in offline Chrome |
 | `npm run release` | Assemble the offline kit, individual SVG pack, and checksums locally. Requires Python 3. |
 

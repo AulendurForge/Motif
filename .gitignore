@@ -16,6 +16,8 @@ test-results/
 *.motif.json
 *.pathway.json
 !examples/*.motif.json
+!examples/interaction-sources/figure.motif.json
+!examples/interaction-sources/assembly.motif.json
 .env
 .env.*
 .DS_Store

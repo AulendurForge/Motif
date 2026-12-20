@@ -961,6 +961,62 @@ dialog::backdrop {
 .shareContents label {
   color: var(--ink, #253147);
 }
+dialog:has(#handoff), dialog:has(#sourceEntries) {
+  width: min(560px, 94vw);
+}
+#handoff .sharePreview img {
+  height: clamp(68px, 12vh, 116px);
+}
+#handoff .sharePreview {
+  padding: 6px;
+}
+#handoff, #packageDetails {
+  gap: 7px;
+}
+#handoff .between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#modal form:has(#handoff) > .row:last-child {
+  background: #fff;
+  padding-top: 7px;
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 12px 0 12px #fff;
+}
+#reviewSources, #sourceEntries {
+  max-height: clamp(102px, 20vh, 260px);
+  overflow-y: auto;
+}
+#handoff:has(#packageDetails[hidden]) #reviewSources {
+  max-height: 45vh;
+}
+#sourceEntries {
+  max-height: 45vh;
+}
+.sourceCard, .sourceReview {
+  background: #f6f8fc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.sourceReview {
+  display: flex !important;
+  align-items: flex-start !important;
+  margin-bottom: 5px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.sourceReview span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.sourceReview:has(:checked) {
+  background: var(--soft);
+  border-color: #a6c8ff;
+}
 .downloadName {
   display: flex;
   align-items: center;

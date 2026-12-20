@@ -5,6 +5,7 @@ import { apply } from '../src/model.js';
 import { blank } from '../src/templates.js';
 import { render } from '../src/render.js';
 import { cellBiologyFigure } from './cell-biology.js';
+import { sourceExample } from './source-example.js';
 
 mkdirSync('examples', { recursive: true });
 function save(name, figure) {
@@ -27,3 +28,6 @@ save('sketch', apply(start, operations));
 const collection = cellBiologyFigure();
 save('cell-biology', collection);
 writeFileSync('examples/cell-biology.svg', render(collection) + '\n');
+mkdirSync('examples/interaction-sources', { recursive: true });
+for (const [file, content] of Object.entries(sourceExample()))
+  writeFileSync('examples/interaction-sources/' + file, content);

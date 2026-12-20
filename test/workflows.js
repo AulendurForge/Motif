@@ -513,6 +513,68 @@ async function checkPanels(page) {
   console.log('Verified linked scopes, sync, local states, compare, unlink, draggable panel order and a single custom legend.');
 }
 
+async function checkHandoff(page) {
+  const work = { ...withImage(), title: 'Citation demo' };
+  await openProject(page, work);
+  await page.click('#layers');
+  await page.click('[data-layer=link]');
+  await page.click('#inspect');
+  await page.click('#editSources');
+  await page.fill('#sourceEntries input', 'missing');
+  await page.click('#modal .primary');
+  assert.match(await page.innerText('#modal .error'), /DOI/);
+  await page.fill('#sourceEntries input', 'PMID: 8413257');
+  await page.fill('#sourceEntries textarea', 'Source selected for the test');
+  await page.click('#addReference');
+  await page.locator('#sourceEntries input').last().fill('https://example.org/not-selected');
+  await page.locator('#sourceEntries textarea').last().fill('Omitted source');
+  await page.check('#modal [name=proposed]');
+  await page.screenshot({ path: 'artifacts/qa/sources.png' });
+  await page.click('#modal .primary');
+  assert.equal(await page.locator('#properties [name=proposed]').isChecked(), true);
+  const full = await download(page, page.locator('#save'));
+  assert.ok(full.text.includes('Private note') && full.text.includes('Omitted source'));
+  const review = async () => {
+    await (await exported(page, 'References & package')).click();
+    assert.equal(await page.textContent('#sourceCount'), '0 of 2 sources');
+    assert.equal(await page.isChecked('#modal [name=includeImages]'), false);
+  };
+  await review();
+  await page.selectOption('#modal [name=output]', 'csv');
+  assert.ok(await page.isDisabled('#modal .primary'));
+  await page.click('#chooseAll');
+  assert.equal(await page.textContent('#sourceCount'), '2 of 2 sources');
+  await page.click('#chooseNone');
+  await page.locator('[data-reference]').first().check();
+  const table = await download(page, page.locator('#modal .primary'));
+  assert.match(table.text, /8413257/);
+  assert.doesNotMatch(table.text, /Omitted|Private|InternalDraft/);
+  await review();
+  await page.fill('#modal [name=title]', 'Ready for review');
+  await page.fill('#modal [name=mm]', '89');
+  await page.locator('[data-reference]').first().check();
+  await page.screenshot({ path: 'artifacts/qa/package.png' });
+  const bundle = await download(page, page.locator('#modal .primary'));
+  assert.equal(bundle.name, 'Ready-for-review-package.zip');
+  writeFileSync('artifacts/qa/handoff.zip', bundle.data);
+  assert.doesNotMatch(bundle.text, /Citation demo|Omitted|not-selected|InternalDraft|HiddenPanel|Private note|base64/);
+  assert.ok(bundle.text.includes(table.text));
+  const start = 30 + bundle.data.readUInt16LE(26);
+  const project = JSON.parse(bundle.data.subarray(start, start + bundle.data.readUInt32LE(22)).toString());
+  await openProject(page, project);
+  assert.equal(project.panels[0].edges[0].sources.length, 1);
+  assert.ok(project.panels[0].edges[0].proposed);
+  assert.equal(project.panels[0].edges[0].note, '');
+  assert.equal(await page.locator('#sheet image').count(), 0);
+  await page.click('#layers');
+  await page.click('[data-layer=link1]');
+  await page.click('#inspect');
+  await page.click('#editSources');
+  assert.equal(await page.inputValue('#sourceEntries input'), 'PMID: 8413257');
+  await page.click('#cancel');
+  console.log('Verified source review, CSV and private-note-free package with the selected evidence and offline reopen.');
+}
+
 async function checkPlot(page) {
   const plot = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 240">
     <metadata>Private source filename</metadata>
@@ -867,6 +929,7 @@ export async function checkWorkflows(browser) {
     await checkSearch(page);
     await checkPlacement(page);
     await checkPanels(page);
+    await checkHandoff(page);
     await checkPlot(page);
     await checkImages(page);
     await checkSizes(page);

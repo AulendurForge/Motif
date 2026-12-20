@@ -1,4 +1,5 @@
 import { creditRecord } from './credits.js';
+import { exportHandoff, sourceEditor } from './source-tools.js';
 import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
 import { pngDensity } from './publication.js';
 import { tiffRGB } from './tiff.js';
@@ -359,6 +360,7 @@ function shareCopy() {
       ${images.length ? checkbox('includeImages', 'Include original image files (' + images.length + ')', false) +
         '<div id="shareImages"></div><small id="imageMessage"></small>' : ''}
     </div>
+    ${f.panels.some((p) => p.edges.some((e) => e.sources?.length)) ? '<small>Interaction sources are excluded. Use References &amp; package to share selected sources.</small>' : ''}
     <small>Check visible text, drawings and the title for private details before sharing. Nothing is uploaded.</small>`,
     'Download copy',
     (data) => {
@@ -1098,6 +1100,8 @@ function exportMenu() {
     null,
     ['Project JSON', () => el('save').click(), '⌘S'],
     ['Share a clean copy…', shareCopy, 'Editable'],
+    ['References & package…', () => exportHandoff({ f: state.figure, modal, fields, number, select,
+      checkbox, readImage: (key) => media.get(key), download, width: exportSettings.mm, version: __MOTIF_VERSION__ }), 'CSV / ZIP'],
     ['Artwork sources', credits],
   ];
 }
@@ -1825,10 +1829,17 @@ function inspector() {
     <div class="pair">${select('route', 'Route', ['curve', 'elbow', 'straight'], edge.route)}${number('bend', 'Bend', edge.bend, -4000, 4000)}</div>
     ${button('reroute', 'Route around objects')}
     <div class="pair">${colorInput('stroke', 'Line color', edge.stroke || glyphs(edge.relation)[2] || '#385167')}${number('lineWidth', 'Weight', edge.lineWidth, 0.5, 20)}</div>
-    <label>Evidence or note<textarea name="note" rows="3" maxlength="240">${esc(edge.note)}</textarea></label>
-    <small>Notes stay in project JSON and can be read via MCP.</small>
+    ${button('editSources', 'Sources' + (edge.sources?.length ? ' (' + edge.sources.length + ')' : '') + '…')}
+    <label>Working note<textarea name="note" rows="3" maxlength="240">${esc(edge.note)}</textarea></label>
+    <small>Notes stay in your working project and can be read via MCP. Reference exports and packages exclude them.</small>
     <div class="pair">${button('reverse', 'Reverse')}${button('remove', 'Delete')}</div>`,
       );
+    click('editSources', () => {
+      const revision = state.revision;
+      sourceEditor({ modal, checkbox, edge,
+        label: selectedEntity(get(p.nodes, edge.from)).label + ' → ' + selectedEntity(get(p.nodes, edge.to)).label,
+        save: (changes) => edit([changeEdge(edge, changes, p)], revision) });
+    });
     click('reroute', () => {
       const bend = clearBend(f, p, edge);
       if (bend === null) return toast('No clear route found. Drag the middle handle to adjust the curve.');
