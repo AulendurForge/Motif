@@ -2,6 +2,7 @@ import { byId, backShape, canDock, isTrack, dockPoint } from './library.js';
 import { z } from 'zod';
 import { reflowStyles } from './lettering.js';
 import { mirrorEdit, validateLinks } from './panels.js';
+import { proportional, validateRaster } from './raster.js';
 
 const id = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/);
 const label = (max) =>
@@ -50,8 +51,11 @@ const typography = z.strictObject({
   headings: textSize.optional(),
   legend: textSize.optional(),
 });
+const pixel = z.number().int().positive().max(1000000);
+const pixels = z.strictObject({ w: pixel, h: pixel });
 const entity = z.strictObject({
   id,
+  pixels: pixels.optional(),
   media: z
     .string()
     .regex(/^[0-9a-f]{32}$/)
@@ -111,6 +115,17 @@ const node = z.strictObject({
   anchor: z.number().min(0).max(1).default(0.5),
   phosphorylated: z.boolean().default(false),
   locked: z.boolean().default(false),
+  keepRatio: z.boolean().optional(),
+  crop: pixels.extend({
+    x: z.number().int().nonnegative(), y: z.number().int().nonnegative(),
+  }).nullish(),
+  bar: z.strictObject({
+    pixelSize: z.number().positive().max(1e9),
+    length: z.number().positive().max(1e9),
+    unit: z.enum(['nm', 'µm', 'mm', 'cm']),
+    color: z.enum(['white', 'black']),
+    corner: z.enum(['bottom right', 'bottom left', 'top right', 'top left']),
+  }).nullish(),
   syncPosition: z.boolean().optional(),
   syncStyle: z.boolean().optional(),
 });
@@ -258,6 +273,7 @@ export function validate(input) {
   for (const e of f.entities) {
     checkStyles(e, e.label);
     if (e.shape === 'image' && !e.media) throw Error('Local images must be inserted from the editor.');
+    if (e.pixels && e.shape !== 'image') throw Error('Only images have source pixels.');
     if (e.shape === 'ink' && !e.trace) throw Error('Missing freehand path.');
   }
   unique(f.panels);
@@ -265,7 +281,10 @@ export function validate(input) {
     unique([...p.nodes, ...p.edges]);
     syncDocks(f, p);
     for (const n of p.nodes) {
-      get(f.entities, n.entity);
+      const item = get(f.entities, n.entity);
+      if (!n.crop) delete n.crop;
+      if (!n.bar) delete n.bar;
+      validateRaster(n, item);
       checkStyles(n, n.labelOverride);
     }
     for (const e of p.edges) {
@@ -440,6 +459,14 @@ export function apply(input, raw) {
         break;
       case 'editNode': {
         const n = get(p.nodes, id);
+        const entity = get(f.entities, changes.entity || n.entity);
+        if (entity.pixels && (changes.keepRatio ?? n.keepRatio) !== false) {
+          const ratio = ('crop' in changes ? changes.crop : n.crop) || entity.pixels;
+          if (('w' in changes) !== ('h' in changes) || (changes.keepRatio && n.keepRatio === false && !changes.h)) {
+            const axis = 'h' in changes ? 'h' : 'w';
+            Object.assign(changes, proportional(ratio, axis, changes[axis] || n[axis]));
+          }
+        }
         if (n.locked && ['x', 'y', 'w', 'h', 'rotation', 'dock', 'anchor'].some((k) => k in changes))
           throw Error('Unlock ' + id + ' before moving it');
         if (n.dock && changes.dock !== '' && ('x' in changes || 'y' in changes || 'rotation' in changes))

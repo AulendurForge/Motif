@@ -1,5 +1,6 @@
 import { get, displayed } from './model.js';
 import { styledLabel } from './lettering.js';
+import { scaleBarSVG } from './raster.js';
 import { layout, panelLetter } from './panels.js';
 export { layout };
 import { byId, backShape } from './library.js';
@@ -259,7 +260,8 @@ export function nodeSVG(n, e, uid, interactive = false, markSize = 14, images) {
   const hit = interactive
     ? `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="transparent"/>`
     : '';
-  return `<g transform="translate(${n.x} ${n.y}) rotate(${n.rotation})" data-node="${n.id}" opacity="${n.opacity / 100}">${hit}${n.flip ? transform('scale(-1 1)', content) : content}${lettering(e, n, w, h)}${badges}</g>`;
+  const bar = n.bar && content.includes('<image ') ? scaleBarSVG(n, e.pixels) : '';
+  return `<g transform="translate(${n.x} ${n.y}) rotate(${n.rotation})" data-node="${n.id}" opacity="${n.opacity / 100}">${hit}${n.flip ? transform('scale(-1 1)', content) : content}${bar}${lettering(e, n, w, h)}${badges}</g>`;
 }
 export function thumb(a) {
   const e = { label: a.label, shape: a.id, color: a.color },

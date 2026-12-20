@@ -1,6 +1,7 @@
 import { creditRecord } from './credits.js';
 import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
 import { pngDensity } from './publication.js';
+import { tiffRGB } from './tiff.js';
 import { proofDialog } from './proof.js';
 import { measureText, labelOverlaps } from './preflight.js';
 import { labelEditor, textStyles } from './text-tools.js';
@@ -16,6 +17,8 @@ import {
 } from './placement.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
+import { proportional } from './raster.js';
+import { cropDialog, barDialog } from './image-tools.js';
 import { motifs, expandMotif, motifFigure } from './motifs.js';
 import { cellBiology, collection } from './illustrations/catalog.js';
 import {
@@ -396,7 +399,14 @@ function unpack({ images = {}, ...doc }) {
 }
 async function readProject(file) {
   if (file.size > 40000000) throw Error('Choose a project under 40 MB.');
-  return unpack(JSON.parse(await file.text()));
+  const doc = unpack(JSON.parse(await file.text()));
+  for (const [key, src] of Object.entries(doc.images)) {
+    const pixels = await sourceSize(src);
+    for (const e of doc.figure.entities.filter((e) => e.media === key))
+      if (e.pixels && (e.pixels.w !== pixels.w || e.pixels.h !== pixels.h))
+        throw Error('The stored image dimensions do not match the file. Check the original before calibrating.');
+  }
+  return doc;
 }
 const replaceWarning = () =>
   `<div class="replaceWarning" id="replaceWarning"><strong>Unsaved changes in “${esc(state.figure.title)}”</strong>
@@ -994,8 +1004,10 @@ click('panel', () => {
 function imageURL(svg) {
   return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 }
-async function exportPNG(currentOnly = false, spec = null) {
-  const svg = render(state.figure, null, { focus: currentOnly ? active : null });
+async function rasterFile(currentOnly, spec, format = 'png') {
+  const svg = artworkSVG(spec
+    ? spec.svg.replace(/width="[^"]+mm" height="[^"]+mm"/, `width="${spec.px}" height="${spec.py}"`)
+    : render(state.figure, null, { focus: currentOnly ? active : null }));
   const img = new Image(),
     url = imageURL(svg);
   try {
@@ -1009,16 +1021,32 @@ async function exportPNG(currentOnly = false, spec = null) {
       );
     c.width = spec?.px ?? Math.max(1, Math.round(img.width * r));
     c.height = spec?.py ?? Math.max(1, Math.round(img.height * r));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    if (format === 'tiff') return tiffRGB(ctx.getImageData(0, 0, c.width, c.height), spec.dpi);
     const png = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
     if (!png) throw Error('Unable to render PNG.');
-    download(
-      spec ? '-' + spec.width + 'mm-' + spec.dpi + 'dpi.png' : '.png',
-      'image/png',
-      spec ? pngDensity(new Uint8Array(await png.arrayBuffer()), spec.dpi) : png,
-    );
+    return spec ? pngDensity(new Uint8Array(await png.arrayBuffer()), spec.dpi) : png;
   } finally {
     URL.revokeObjectURL(url);
+  }
+}
+async function exportRaster(currentOnly = false, spec = null, format = 'png') {
+  const blob = await rasterFile(currentOnly, spec, format);
+  const name = spec ? '-' + spec.width + 'mm-' + spec.dpi + 'dpi' : currentOnly ? '-panel' : '';
+  download(name + '.' + format, blob.type, blob);
+}
+async function copyFigure(currentOnly) {
+  const pending = rasterFile(currentOnly);
+  try {
+    // Keep the clipboard call in the original user gesture.
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pending })]);
+    toast(currentOnly ? 'Panel copied as PNG' : 'Figure copied as PNG');
+  } catch {
+    const png = await pending;
+    modal('Download the image instead?',
+      '<p>Clipboard access is unavailable. Save this PNG to insert it in another app.</p>',
+      'Download PNG', () => download(currentOnly ? '-panel.png' : '.png', png.type, png));
   }
 }
 const projectURL = 'https://github.com/AulendurForge/Motif';
@@ -1048,14 +1076,16 @@ function credits() {
 function exportMenu() {
   return [
     ['Editable SVG', () => download('.svg', 'image/svg+xml', render(state.figure)), 'All panels'],
-    ['PNG image', () => exportPNG(), 'Up to 3×'],
+    ['PNG image', () => exportRaster(), 'Up to 3×'],
+    ['Copy figure', () => copyFigure(false), 'PNG'],
     ...(state.figure.panels.length > 1
       ? [
           [
             'Current panel SVG',
             () => download('-panel.svg', 'image/svg+xml', render(state.figure, null, { focus: active })),
           ],
-          ['Current panel PNG', () => exportPNG(true)],
+          ['Current panel PNG', () => exportRaster(true)],
+          ['Copy current panel', () => copyFigure(true), 'PNG'],
         ]
       : []),
     ['Publication export…', publicationDialog, 'mm / dpi'],
@@ -1855,7 +1885,11 @@ function inspector() {
     ${linkedView || n.labelOverride ? `<label>Label on this copy<textarea rows="${n.labelOverride.includes('\n') ? 3 : 1}" name="labelOverride" maxlength="240" placeholder="Use shared label">${esc(n.labelOverride)}</textarea></label>` : ''}`) +
           (linkedView && n.syncStyle ? '<small class="syncNote">Style changes affect synchronized copies.</small>' : '') +
           (e.shape === 'image' && !multi
-            ? '<small>Local image · Only the browser renders image pixels. The project and SVG include the source file.</small>'
+            ? `<small id="imageInfo">${e.pixels ? e.pixels.w + ' × ' + e.pixels.h + ' source px' : 'Local image'}${n.crop ? ' · ' + n.crop.w + ' × ' + n.crop.h + ' visible' : ''}</small>
+              ${check('keepRatio', 'Keep proportions', n.keepRatio !== false)}
+              <div class="row equal">${button('cropPhoto', 'Crop…')}${button('scaleBar', 'Scale bar…')}</div>
+              ${n.bar ? `<small>${n.bar.length} ${n.bar.unit} · ${n.bar.pixelSize} ${n.bar.unit}/px</small>` : ''}
+              <small>Project and SVG files keep the full original, including cropped pixels. Only the browser renders the image.</small>`
             : a.body && !multi
               ? `<small>Bioicons · CC0 · ${esc(a.author)}</small>${vectorColors(a, n)}`
               : e.shape === 'text' && !multi
@@ -1909,10 +1943,33 @@ function inspector() {
       const toolbar = document.createElement('div');
       toolbar.className = 'row equal';
       toolbar.innerHTML =
-        button('replaceArt', 'Replace') +
+        button('replaceArt', e.shape === 'image' ? 'Replace image…' : 'Replace') +
         (!['Shapes', 'Images'].includes(a.category) ? button('chainState', 'Add state') : '');
       el('properties').insertBefore(toolbar, el('properties').children[1] || null);
-      click('replaceArt', () => replaceArt(n));
+      if (e.shape === 'image') {
+        click('replaceArt', () => {
+          if (n.locked) throw Error('Unlock this image before replacing it.');
+          const base = state.revision;
+          el('replacePhoto').onchange = run(async (event) => {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (file) await addImage(file, p, null, n, base);
+          });
+          el('replacePhoto').click();
+        });
+        const editImage = async (show) => {
+          if (show === cropDialog && n.locked) throw Error('Unlock this image before cropping it.');
+          if (show === barDialog && n.keepRatio === false) throw Error('Enable Keep proportions before adding a scale bar.');
+          const base = state.revision, src = media.get(e.media);
+          const pixels = e.pixels || await sourceSize(src);
+          show({ modal, number, select, n, pixels, src, save: (changes) => edit([
+            ...(!e.pixels ? [{ op: 'editEntity', id: e.id, changes: { pixels } }] : []),
+            changeNode(n, changes),
+          ], base) });
+        };
+        click('cropPhoto', () => editImage(cropDialog));
+        click('scaleBar', () => editImage(barDialog));
+      } else click('replaceArt', () => replaceArt(n));
       if (el('chainState')) click('chainState', () => chainCopy(n));
     }
     if (multi) {
@@ -1937,6 +1994,11 @@ function inspector() {
       }
       if (k === 'noFill') return setNodes({ fill: v ? 'none' : '' });
       if (k === 'noLine') return setNodes({ stroke: v ? 'none' : '' });
+      if (!multi && e.shape === 'image' &&
+          ((['w', 'h'].includes(k) && n.keepRatio !== false) || (k === 'keepRatio' && v))) {
+        const original = n.crop || e.pixels || { w, h };
+        return setNodes({ ...proportional(original, k === 'h' ? 'h' : 'w', k === 'keepRatio' ? w : v), keepRatio: true });
+      }
       return setNodes({ [k]: v });
     };
   } else {
@@ -2153,6 +2215,10 @@ function moving(d, point, event) {
     }
     W = clamp(Math.round(W), 8, 5000);
     H = clamp(Math.round(H), 8, 5000);
+    if (selectedEntity(n).shape === 'image' && n.keepRatio !== false) {
+      const axis = !sx || (sy && Math.abs(delta.y / h) > Math.abs(delta.x / w)) ? 'h' : 'w';
+      ({ w: W, h: H } = proportional(n.crop || selectedEntity(n).pixels || { w, h }, axis, axis === 'w' ? W : H));
+    }
     const offset = rotate((sx * (W - w)) / 2, (sy * (H - h)) / 2, n.rotation);
     const pos = n.dock
       ? {}
@@ -2849,11 +2915,17 @@ function projectData() {
   const images = verifyImages(state.figure, (key) => media.get(key));
   return { ...state.figure, ...(Object.keys(images).length ? { images } : {}) };
 }
-async function addImage(file, p = panel(), point) {
+async function sourceSize(src) {
+  const img = new Image();
+  img.src = src;
+  try { await img.decode(); }
+  catch { throw Error('This image could not be decoded. Check the original file.'); }
+  return { w: img.naturalWidth, h: img.naturalHeight };
+}
+async function addImage(file, p = panel(), point, replace, baseRevision = state.revision) {
   if (!file || !['image/png', 'image/jpeg'].includes(file.type))
     throw Error('Choose a PNG or JPEG file.');
   if (file.size > 18 * 1024 * 1024) throw Error('Choose an image under 18 MB.');
-  const baseRevision = state.revision;
   const src = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(Error('Cannot read the file.'));
@@ -2862,29 +2934,45 @@ async function addImage(file, p = panel(), point) {
   });
   const key = crypto.randomUUID().replaceAll('-', '');
   checkImage(key, src);
-  const img = new Image();
-  img.src = src;
-  await img.decode();
-  const s = Math.min(1, (p.width * 0.55) / img.naturalWidth, (p.height * 0.62) / img.naturalHeight);
+  const pixels = await sourceSize(src);
+  if (state.revision !== baseRevision) throw Error('The figure changed. Please insert again.');
+  const { w, h } = pixels;
   const id = nextId([...state.figure.entities, ...allItems(p)], 'image');
+  const entity = { id, label: 'Image', shape: 'image', color: 'slate', media: key, pixels };
+  const operations = [];
+  const place = async () => {
+    await commit({ action: 'apply', operations, baseRevision, images: { [key]: src } });
+    choose([replace?.id || id], get(state.figure.panels, p.id));
+    setTool('select');
+    toast(replace ? 'Replaced this image · Check the alignment of annotations' :
+      'Image added locally. Exported SVG includes the original image.');
+  };
+  if (replace) {
+    const old = get(state.figure.entities, replace.entity);
+    const changes = { crop: null, bar: null, keepRatio: true, ...proportional(pixels, 'w', replace.w) };
+    if (linkedCopies(state.figure, replace).length > 1) {
+      operations.push({ op: 'addEntity', entity: { ...old, id, media: key, pixels } });
+      changes.entity = id;
+    } else operations.push({ op: 'editEntity', id: old.id, changes: { media: key, pixels } });
+    operations.push(changeNode(replace, changes, p));
+    if (replace.crop || replace.bar || changes.h !== replace.h || changes.entity)
+      return modal('Replace this image?',
+        `<p>Keep the center and the annotations. The new image will be ${changes.w} × ${changes.h} drawing units.</p>
+        <small>The new file starts uncropped and uncalibrated. Linked copies keep their existing image. Check the alignment and scale after replacing.</small>`, 'Replace image', place);
+    return place();
+  }
+  const s = Math.min(1, (p.width * 0.55) / w, (p.height * 0.62) / h);
+  const size = proportional(pixels, 'w', s * w);
+  point ??= findSpace(state.figure, p, size.w, size.h);
   const node = {
-    id,
-    entity: id,
+    id, entity: id, ...size,
     x: Math.round(point?.x ?? p.width / 2),
     y: Math.round(point?.y ?? p.height / 2),
-    w: Math.max(1, Math.round(s * img.naturalWidth)),
-    h: Math.max(1, Math.round(s * img.naturalHeight)),
     z: Math.max(0, ...p.nodes.map((o) => o.z)) + 1,
     placement: 'hidden',
   };
-  const operations = [
-    { op: 'addEntity', entity: { id, label: 'Image', shape: 'image', color: 'slate', media: key } },
-    { op: 'addNode', panel: p.id, node },
-  ];
-  await commit({ action: 'apply', operations, baseRevision, images: { [key]: src } });
-  choose([id], get(state.figure.panels, p.id));
-  setTool('select');
-  toast('Image added locally. Exported SVG includes the original image.');
+  operations.push({ op: 'addEntity', entity }, { op: 'addNode', panel: p.id, node });
+  await place();
 }
 el('photo').onchange = run(async () => {
   const file = el('photo').files[0];
@@ -2972,7 +3060,8 @@ function transformSelection(d, pt, event) {
     const dirY = d.handle.includes('s') ? 1 : d.handle.includes('n') ? -1 : 0;
     sx = Math.max(0.05, 1 + ((pt.x - d.basePt.x) * dirX) / box.w);
     sy = Math.max(0.05, 1 + ((pt.y - d.basePt.y) * dirY) / box.h);
-    if (dirX && dirY && !event.shiftKey) sx = sy = Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy;
+    if ((dirX && dirY && !event.shiftKey) || items.some((n) => selectedEntity(n).shape === 'image' && n.keepRatio !== false))
+      sx = sy = Math.abs(sx - 1) > Math.abs(sy - 1) ? sx : sy;
     cx += (box.w * (sx - 1) * dirX) / 2;
     cy += (box.h * (sy - 1) * dirY) / 2;
   }
@@ -2987,6 +3076,8 @@ function transformSelection(d, pt, event) {
     if (!turn) {
       changes.w = clamp(Math.round(w * sx), 8, 5000);
       changes.h = clamp(Math.round(h * sy), 8, 5000);
+      if (selectedEntity(n).shape === 'image' && n.keepRatio !== false)
+        Object.assign(changes, proportional(n.crop || selectedEntity(n).pixels || { w, h }, 'w', changes.w));
       changes.fontSize = clamp(Math.round(n.fontSize * Math.min(sx, sy)), 5, 200);
     }
     if (Object.keys(changes).length) ops.push(changeNode(n, changes));
@@ -3165,7 +3256,7 @@ function publicationDialog(initialScope = 'all') {
     getFigure: () => state.figure,
     choose: proofTarget,
     exportFile: async (data, spec) => {
-      if (data.format === 'png') await exportPNG(data.scope === 'panel', spec);
+      if (['png', 'tiff'].includes(data.format)) await exportRaster(data.scope === 'panel', spec, data.format);
       else if (data.format === 'svg') download('-' + spec.width + 'mm.svg', 'image/svg+xml', spec.svg);
       else {
         dialog.close();

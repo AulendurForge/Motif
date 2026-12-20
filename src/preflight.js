@@ -7,8 +7,8 @@ import { panelLetter } from './panels.js';
 // All geometry is in viewBox coordinates. getScreenCTM includes nested SVG
 // viewports, CSS fit/zoom, rotations and the automatic legend's own scale.
 const point = (m, { x, y }) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f });
-function extent(el, matrix) {
-  const { x, y, width, height } = el.getBBox();
+const extent = (el, matrix) => transformedBounds(el.getBBox(), matrix);
+function transformedBounds({ x, y, width, height }, matrix) {
   const corners = [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
     .map(([x, y]) => point(matrix, { x, y }));
   return {
@@ -56,7 +56,8 @@ function owner(el, panels) {
   if (!panel) return { role: 'Legend' };
   const node = el.closest('[data-node]'), edge = el.closest('[data-edge]');
   const id = node?.dataset.node || edge?.dataset.edge;
-  const role = node ? (el.hasAttribute('data-caption') ? 'Label' : 'Mark')
+  const role = el.closest('[data-scale-bar]') ? 'Scale bar' : el.localName === 'image' ? 'Image'
+    : node ? (el.hasAttribute('data-caption') ? 'Label' : 'Mark')
     : edge ? 'Arrow' : el.closest('[data-title]') ? 'Heading' : 'Backdrop';
   return { panel: panel.p.id, letter: panel.letter, page: panel.page,
     item: panel.items.get(id), id, role };
@@ -65,6 +66,7 @@ function owner(el, panels) {
 function background(f, where, panels) {
   const { item, role, panel } = where;
   if (role === 'Mark') return '#ffe196';
+  if (role === 'Scale bar') return item.bar.color === 'white' ? '#000000' : '#ffffff';
   if (role === 'Arrow') return '#ffffff'; // White paint-order outline
   if (item?.entity) {
     const e = displayed(f.entities, item), asset = byId.get(e.shape);
@@ -194,10 +196,12 @@ export async function imageDimensions(root, f, focus) {
     }
     const item = info.item, entity = displayed(f.entities, item);
     const [w, h] = dimensions(entity, item);
-    const box = extent(el, root.getScreenCTM().inverse().multiply(el.getScreenCTM()));
+    const box = transformedBounds({ x: -w / 2, y: -h / 2, width: w, height: h },
+      root.getScreenCTM().inverse().multiply(el.closest('[data-node]').getScreenCTM()));
     const image = await sources.get(src);
-    return { ...info, box, name: 'Imported image', density: image ?
-      Math.min(image.naturalWidth / w, image.naturalHeight / h) / info.page.k : null };
+    const pixels = image && (item.crop || { w: image.naturalWidth, h: image.naturalHeight });
+    return { ...info, box, name: pixels ? pixels.w + ' × ' + pixels.h + ' px' : 'Imported image', density: pixels ?
+      Math.min(pixels.w / w, pixels.h / h) / info.page.k : null };
   }));
 }
 export function measureArtwork(root, f, focus) {
@@ -230,7 +234,8 @@ export function audit(measurements, mm, min = limits) {
     if (l.units * pt < min.line - 1e-6) add('line', l, (l.units * pt).toFixed(2) + ' pt stroke');
   for (const image of images) {
     const ppi = image.density * 25.4 * width / mm;
-    if (!ppi || ppi < min.ppi) add('image', image, ppi ? Math.round(ppi) + ' effective ppi' : 'Source unavailable');
+    if (!ppi || ppi < min.ppi) add('image', image,
+      ppi ? (ppi < 100 ? ppi.toFixed(1) : Math.round(ppi)) + ' effective ppi' : 'Source unavailable');
   }
   for (const t of texts)
     if (t.ratio && t.ratio < min.contrast) add('contrast', t, t.ratio.toFixed(1) + '∶1 estimated contrast');

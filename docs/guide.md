@@ -12,7 +12,7 @@ Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/downloa
 2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.
 3. Drag a blue dot from MEK into empty space. Choose an interaction and search for a molecule. The editor inserts both the object and its connector. Drag to an existing object to connect it directly.
 4. Select an arrow. Drag an endpoint to reconnect it or its middle handle to bend it. **Format** lets you change the relationship, route, label and attachment points, mark it as proposed or record an evidence note.
-5. Use **Save copy** to preserve the editable project. Use **Export** for SVG, PNG or the print dialog. Export one panel or the entire figure. Look over the result at its intended size.
+5. Use **Save copy** to preserve the editable project. Use **Export** for SVG, PNG, TIFF or the print dialog. Export one panel or the entire figure. Look over the result at its intended size.
 
 ```text
 RAS -> RAF -> MEK -> ERK
@@ -57,6 +57,14 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
 
+## Work with images
+
+Select a PNG or JPEG and change its width or height. **Keep proportions** is on by default, including when resizing a group. **Crop** lets you drag on the source image or enter pixel coordinates. Use **Restore full image** to undo a crop later. Project and SVG files include the complete source, even outside the crop. Remove sensitive pixels and metadata before import.
+
+For an image with square pixels, choose **Scale bar** and enter the known physical length of one original pixel and the desired bar length in the same unit. Confirm the calibration from the image source. The bar scales with the image. Remove it before unlocking proportions. **Replace image** changes this copy, retains the center and width where possible and resets crop and calibration. Check the placement of annotations after replacing it.
+
+The print preview reports effective resolution using the visible pixels at the chosen physical width. A 240-pixel image spanning 120 mm has 50.8 effective ppi at any export resolution.
+
 ## Compare experimental conditions
 
 Duplicate a panel with **+**. The new copies share their molecular identity. Hover over **All linked copies** to locate them on the canvas and in the panel tabs. A shared label or palette change applies across copies. Individual label overrides and custom fills take priority. **Reset** clears the local name and color overrides. **Unlink** preserves what you see and makes that object independent.
@@ -97,7 +105,9 @@ Set the minimum text size, line weight, effective image resolution and contrast 
 
 Warnings are advisory. Stroke checks report the thinnest stroke per item. Contrast estimates use the expected fill or panel background. The arrow check compares paths and tips to text bounds. Review layered objects, imported images and intentional overlaps yourself. Grayscale and color-vision simulations affect the preview only. A higher PNG export resolution cannot recover detail missing from the source.
 
-SVG retains text and vector coordinates. PNG sets both the pixel count and print density at 150, 300, 600 or 1,200 dpi, subject to canvas size limits. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
+SVG retains text and vector coordinates. PNG and TIFF set both the pixel count and print density at 150, 300, 600 or 1,200 dpi, subject to canvas size limits. TIFF uses uncompressed 8-bit RGB on white. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
+
+**Export → Copy figure** and **Copy current panel** put a PNG on the system clipboard. If the browser declines access, you can download the PNG. The ordinary **Copy** command still copies editable objects inside Motif.
 
 ## Keyboard and mouse
 

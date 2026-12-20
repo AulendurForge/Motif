@@ -52,7 +52,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
       <div class="stack proofOptions">
         <div class="pair">
           ${select('scope', 'Content', scope, initialScope)}
-          ${select('format', 'File type', [['svg', 'Editable SVG'], ['png', 'PNG image'], ['pdf', 'Print / PDF']], saved.format)}
+          ${select('format', 'File type', [['svg', 'Editable SVG'], ['png', 'PNG image'], ['tiff', 'TIFF · RGB'], ['pdf', 'Print / PDF']], saved.format)}
           ${number('mm', 'Width (mm)', saved.mm, 10, 600)}
           ${select('dpi', 'Resolution (dpi)', ['150', '300', '600', '1200'], String(saved.dpi))}
         </div>
@@ -184,7 +184,8 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
   }
 
   function update() {
-    fields.dpi.disabled = fields.format.value !== 'png';
+    const raster = ['png', 'tiff'].includes(fields.format.value);
+    fields.dpi.disabled = !raster;
     const format = fields.format.value, mm = fields.mm.valueAsNumber, dpi = Number(fields.dpi.value);
     action.textContent = format === 'pdf' ? 'Print / PDF' : 'Export';
     action.disabled = true;
@@ -198,15 +199,18 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
       Object.assign(settings, min, { format, mm, dpi });
       const { issues, smallest } = audit(measurement, mm, min);
       const n = measurement.texts.length;
+      const densities = measurement.images?.map((row) => row.density * 25.4 * measurement.width / mm);
       summary.innerHTML = `<strong>${mm} × ${spec.height.toFixed(1)} mm</strong>
-        ${format === 'png' ? `<p>${spec.px} × ${spec.py} pixels at ${dpi} dpi</p>` : ''}
+        ${densities?.length ? `<p>Lowest image detail · ${Math.min(...densities).toFixed(1)} effective ppi</p>` : ''}
+        ${raster ? `<p>${spec.px} × ${spec.py} pixels at ${dpi} dpi</p>` : ''}
+        ${format === 'tiff' ? '<p>Uncompressed RGB · white background</p>' : ''}
         ${smallest ? `<p>${n} text element${n === 1 ? '' : 's'} · smallest ${smallest.toFixed(2)} pt</p>` : ''}
         ${format === 'pdf' ? '<p>Choose Save as PDF. Check paper size, margins and scaling in the print dialog.</p>' : ''}`;
       showIssues(issues);
       for (const b of form.querySelectorAll('[data-mm]')) b.setAttribute('aria-pressed', Number(b.dataset.mm) === mm);
       view();
-      if (format === 'png' && !spec.rasterOK)
-        throw Error('The PNG exceeds the canvas limit. Reduce its width or resolution, or choose SVG.');
+      if (raster && !spec.rasterOK)
+        throw Error('The ' + format.toUpperCase() + ' exceeds the canvas limit. Reduce its width or resolution, or choose SVG.');
       if (format === 'pdf' && (spec.height > 1200 || spec.height < 10))
         throw Error('The print page is outside the supported size. Choose one panel or adjust the width.');
       action.disabled = false;

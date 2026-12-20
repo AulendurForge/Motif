@@ -513,6 +513,125 @@ async function checkPanels(page) {
   console.log('Verified linked scopes, sync, local states, compare, unlink, draggable panel order and a single custom legend.');
 }
 
+async function checkImages(page) {
+  const initial = apply(blank('Image editing', 480, 300), [{
+    op: 'placeAsset', panel: 'A', id: 'title', asset: 'text', label: 'Signal', x: 75, y: 20, w: 100, h: 25,
+  }]);
+  await openProject(page, initial);
+  const file = (color) => ({
+    name: 'plot.png', mimeType: 'image/png',
+    buffer: new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">
+      <rect width="240" height="120" fill="${color}"/><circle cx="120" cy="60" r="24" fill="#fde181"/></svg>`).render().asPng(),
+  });
+  const save = async () => JSON.parse((await download(page, page.locator('#save'))).text);
+  const input = (name) => page.locator('#properties [name=' + name + ']');
+  const set = async (name, value) => {
+    await input(name).fill(String(value));
+    await input(name).press('Tab');
+  };
+  const image = page.locator('#sheet [data-node=image]');
+  await page.setInputFiles('#photo', file('#274a84'));
+  await page.locator('#imageInfo').waitFor();
+  assert.equal(await input('keepRatio').isChecked(), true);
+  await input('keepRatio').uncheck();
+  await set('w', 320);
+  assert.equal(await input('h').inputValue(), '120');
+  await input('keepRatio').check();
+  assert.equal(await input('h').inputValue(), '160');
+  await set('w', 480);
+  assert.equal(await input('h').inputValue(), '240');
+  await proof(page);
+  await page.click('[data-mm="120"]');
+  await page.selectOption('#modal [name=format]', 'tiff');
+  await page.locator('[data-issue=image]').first().waitFor();
+  for (const dpi of ['150', '600']) {
+    await page.selectOption('#modal [name=dpi]', dpi);
+    assert.match(await page.locator('[data-issue=image]').first().innerText(), /50.8 effective ppi/);
+    assert.match(await page.textContent('#paperSize'), /50.8 effective ppi/);
+  }
+  await page.screenshot({ path: 'artifacts/qa/image-detail.png' });
+  const tiff = await download(page, page.locator('#modal .primary'));
+  writeFileSync('artifacts/qa/image-120.tiff', tiff.data);
+  assert.match(tiff.name, /120mm-600dpi.tiff/);
+  assert.equal(tiff.data.readUInt32LE(18), 2835);
+  assert.equal(tiff.data.readUInt32LE(30), 1772);
+  await page.click('#cropPhoto');
+  await page.fill('#modal [name=left]', '60');
+  assert.equal(await page.isDisabled('#modal .primary'), true);
+  await page.fill('#modal [name=width]', '180');
+  await page.screenshot({ path: 'artifacts/qa/cropping.png' });
+  await page.click('#modal .primary');
+  assert.equal(await input('w').inputValue(), '360');
+  assert.equal(await input('x').inputValue(), '300');
+  await page.click('#scaleBar');
+  assert.equal(await page.isDisabled('#modal .primary'), true);
+  await page.fill('#modal [name=pixelSize]', '0.5');
+  await page.fill('#modal [name=length]', '10');
+  await page.screenshot({ path: 'artifacts/qa/calibration.png' });
+  assert.match(await page.textContent('#barInfo'), /20.00 source pixels/);
+  await page.click('#modal .primary');
+  const scale = image.locator('[data-scale-bar] rect').last();
+  assert.equal(await scale.getAttribute('width'), '40');
+  await set('w', 180);
+  assert.equal(await scale.getAttribute('width'), '20');
+  assert.equal(await image.locator('[data-scale-bar] text').textContent(), '10 µm');
+  const saved = await save();
+  saved.title = 'Reopened image';
+  await openProject(page, saved);
+  await image.click();
+  assert.equal(await scale.getAttribute('width'), '20');
+  const svg = await download(page, await exported(page, 'Editable SVG'));
+  assert.match(svg.text, /10 µm/);
+  assert.ok(svg.text.includes(Object.values(saved.images)[0]));
+  assert.doesNotMatch(svg.text, /data-scale-bar/);
+  await page.click('#cropPhoto');
+  await page.click('#restoreCrop');
+  await page.click('#modal .primary');
+  assert.equal(await input('w').inputValue(), '240');
+  await page.click('#undo');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#replaceArt')]);
+  await chooser.setFiles(file('#549378'));
+  await page.click('#modal .primary');
+  const next = await save(), node = next.panels[0].nodes[1];
+  assert.deepEqual(next.panels[0].nodes[0], initial.panels[0].nodes[0]);
+  assert.deepEqual([node.x, node.y, node.w, node.h], [300, 150, 180, 90]);
+  assert.ok(!node.bar && !node.crop);
+  assert.equal(Object.keys(next.images).length, 1);
+  assert.notDeepEqual(next.images, saved.images);
+  await page.click('#undo');
+  assert.deepEqual(await save(), saved);
+  console.log('Verified image locking, cropping, explicit calibration, 50.8 ppi at two output resolutions, TIFF and replace in place.');
+}
+
+async function checkClipboard(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { write: async ([item]) => {
+        const blob = await item.getType('image/png');
+        const bitmap = await createImageBitmap(blob);
+        window.copied = [bitmap.width, bitmap.height, blob.type, blob.size];
+        bitmap.close();
+      } },
+    });
+  });
+  for (const [option, size] of [['Copy figure', [6708, 2478]], ['Copy current panel', [3240, 2322]]]) {
+    await page.evaluate(() => { window.copied = null; });
+    await (await exported(page, option)).click();
+    await page.waitForFunction(() => !!window.copied);
+    const result = await page.evaluate(() => window.copied);
+    assert.deepEqual(result.slice(0, 3), [...size, 'image/png']);
+    assert.ok(result[3] > 1000);
+  }
+  await page.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new Error('Blocked')); });
+  await (await exported(page, 'Copy current panel')).click();
+  assert.match(await page.locator('#modal .primary').innerText(), /Download PNG/);
+  const fallback = await download(page, page.locator('#modal .primary'));
+  assert.equal(fallback.data.readUInt32BE(16), 3240);
+  await page.evaluate(() => { delete navigator.clipboard; delete window.copied; });
+  console.log('Verified both clipboard scopes and denied-access PNG download with a test clipboard.');
+}
+
 async function checkSizes(page) {
   const image = withImage();
   image.title = 'Output sizes';
@@ -676,7 +795,9 @@ export async function checkWorkflows(browser) {
     await checkSearch(page);
     await checkPlacement(page);
     await checkPanels(page);
+    await checkImages(page);
     await checkSizes(page);
+    await checkClipboard(page);
     await checkInline(page);
     await checkSharing(page);
     assert.deepEqual(errors, []);

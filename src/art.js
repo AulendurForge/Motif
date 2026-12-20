@@ -1,4 +1,5 @@
 import { media } from './media.js';
+import { rasterSVG } from './raster.js';
 import { illustrate } from './illustrations/index.js';
 import { byId, membraneY } from './library.js';
 export const palette = {
@@ -104,8 +105,7 @@ export function artwork(e, n, uid, images = media) {
     a = byId.get(shape);
   if (shape === 'image') {
     const src = images.get(e.media);
-    if (src)
-      return `<image x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" preserveAspectRatio="none" href="${src}"/>`;
+    if (src) return rasterSVG(src, uid, n, e.pixels, w, h);
     return (
       rect(-w / 2, -h / 2, w, h, 4, '#f3f5f9', '#8ca1b7', 1) +
       path(

@@ -11,6 +11,7 @@
 - Compare panels by linked identity, reset overrides, unlink copies or synchronize selected positions and styles. Reorder tabs, adjust the panel grid and edit a shared legend.
 - Find molecules in the open figure, search by common abbreviations and Greek names, or insert a generic protein with an exact label. Reuse recent assets, filter layers by label or relationship and hover to trace connections.
 - Assemblies look for space and preview alternatives on a crowded page. Extend a sketch from an existing object, fit a panel to its contents, route connections around objects and inspect overlapping labels.
+- Image controls preserve proportions, crop reversibly, replace one copy and draw a calibrated scale bar. Publication export reports the visible source detail and supports RGB TIFF. Copy a panel or figure as PNG, with a download fallback.
 
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 
