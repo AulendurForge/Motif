@@ -4,7 +4,7 @@ Allow about 15 minutes. This exercise uses fictional labels and a simulated trac
 
 ## Set up
 
-Give each participant the same development build of Motif.html. Use separate browsers or browser profiles so neither participant depends on the other’s saved projects. Extract the preview ZIP before opening the editor. Leave recovery off on a shared computer.
+Give each participant the same offline kit for Motif 0.5.0 or newer. Extract Motif.zip and open Motif.html on each computer. Use separate browsers or browser profiles so neither participant depends on the other’s saved projects. Leave recovery off on a shared computer.
 
 Give the author the first task and the coauthor the second. Ask them to talk through their decisions. Let them try each step before offering help. The practice folder contains the simulated image, a completed editable example and an 89 mm SVG to compare afterward.
 

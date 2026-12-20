@@ -4,9 +4,9 @@ Students, researchers, illustrators, teachers, and developers are welcome. A cle
 
 ## Try a lab exercise
 
-For a [two-person review](docs/coauthor-review.md) of the development build, run `npm run preview:kit`. The ZIP includes a synthetic image, a worked example, an 89 mm proof and an observation sheet. The two-profile Chrome test covers the file transfer. Observing people use the editor is still important for finding unclear choices.
+For a [two-person review](docs/coauthor-review.md), download the [offline kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip). The ZIP includes a synthetic image, a worked example, an 89 mm proof and an observation sheet. The two-profile Chrome test covers the file transfer. Observing people use the editor helps reveal unclear choices.
 
-To demo the kit locally, run `python3 -m http.server 43129 --bind 127.0.0.1 --directory artifacts/preview` from the checkout and open [the local preview](http://127.0.0.1:43129/). This serves the standalone editor and ZIP. The live SQLite workspace stays separate. Press Control-C to stop serving.
+To try a change from source, run `npm ci` and `npm run preview:kit`, then `python3 -m http.server 43129 --bind 127.0.0.1 --directory artifacts/preview` from the checkout. Open [the local preview](http://127.0.0.1:43129/). This serves the standalone editor and ZIP. The live SQLite workspace stays separate. Press Control-C to stop serving.
 
 1. Download the [kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip), open `Motif.html`, and pick an [example](examples/README.md).
 2. Duplicate a panel and change one protein’s label in only the new panel. Add a branch. Move the branch, then export at a width you use in a paper.

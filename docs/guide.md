@@ -6,7 +6,7 @@ A local figure editor for molecular mechanisms and pathways. A researcher and a 
 
 ## Try the editor
 
-This guide covers the development build. For the [two-person exercise](coauthor-review.md), use the preview kit or build `Motif.html` from this checkout. The published 0.4.0 editor predates several controls below. Keep a backup before saving a project with new features.
+This guide covers Motif 0.5.0. For the [two-person exercise](coauthor-review.md), both participants should use the same version from the offline kit.
 
 Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) in a desktop browser. The latest [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes editable examples. Extract it before opening the editor. The whole editor and its illustration library work offline. Use **Save copy** before closing the tab. The downloaded `.motif.json` project contains your editable figure. **File → Open project** brings it back. The standalone file defaults to [session-only storage](#recover-an-offline-project).
 
@@ -99,6 +99,8 @@ Motif stores typed drawing elements and text. The XML file and its metadata are 
 
 ## Compare experimental conditions
 
+To try this with a synthetic diagram, open `practice/two-conditions.motif.json` from the offline kit. Compare [the linked copies](media/conditions.png) with [the list of differences](media/compare.png). Only panel B has the P mark.
+
 Duplicate a panel with **+**. The new copies share their molecular identity. Hover over **All linked copies** to locate them on the canvas and in the panel tabs. A shared label or palette change applies across copies. Individual label overrides and custom fills take priority. **Reset** clears the local name and color overrides. **Unlink** preserves what you see and makes that object independent.
 
 Use **Sync** to copy the selected object’s position or style to chosen copies and keep them synchronized. Positions use the same X and Y coordinates, so start with matching page sizes. Unlock a copy before moving it. A membrane attachment controls its own position. State marks and arrows stay local. **View → Compare panels** lists changes to objects, state marks, labels and interactions. Click a difference to select the relevant object.
@@ -132,13 +134,13 @@ Keep unpublished comments in **Working note**. Save copy retains notes and sourc
 - **Selected references** creates a CSV keyed to panel and interaction in the current order. The table includes displayed endpoint labels or neutral object numbers for hidden names.
 - **Figure package** creates a ZIP with a separate clean editable project, all-panel SVG at the requested width, artwork credits and an optional reference table. Only selected references enter the package. Working notes are excluded. Imported images and plots are placeholders unless you explicitly include them.
 
-Reopen the ZIP and check the files before sending them. Try the [source-linked development example](../examples/interaction-sources/README.md).
+Reopen the ZIP and check the files before sending them. The [source-linked example in the repository](../examples/interaction-sources/README.md) illustrates the file format and is awaiting independent scientific review.
 
 ## Share an editable figure
 
 Keep a **Save copy** download for yourself. It includes working names, unused records, working notes and original images. For a coauthor, choose **Export → Share a clean copy**. Edit the title and check the file name and preview. The separate project uses new internal IDs, replaces hidden panel names and drops unused objects and hidden labels. Linked copies, grouped objects, arrows and membrane attachments still work.
 
-Working notes and original images are excluded by default. Omitted images become labeled boxes. If you include images, the recipient gets the complete originals, including any embedded metadata. Check your visible text, figure title, drawings, covered or clipped objects and imported material before sharing. Reopen the download with **File → Open project** to review it. Creating the copy leaves the working project and its save status unchanged.
+Working notes and original images are excluded by default. Omitted images become labeled boxes. If you [include images and plots](media/handoff.png), the recipient gets complete raster originals, including cropped pixels and metadata, and the imported vector content. Check visible text, the title, covered or clipped objects and imported material before sharing. Reopen the download with **File → Open project** to review it. Creating the copy leaves the working project and its save status unchanged.
 
 Browser SVG downloads omit internal object identifiers and notes. They retain editable artwork, the figure title and embedded originals, including any metadata. Check these separately before sending an SVG.
 
@@ -156,7 +158,7 @@ SVG retains text and vector coordinates. PNG and TIFF set both the pixel count a
 
 ## Keyboard and mouse
 
-Use Control in place of Command on Windows and Linux.
+Press **?** to search the full list. On Windows and Linux, use Control in place of Command (⌘) and Alt in place of Option (⌥).
 
 | Action | Shortcut |
 | --- | --- |
@@ -164,6 +166,7 @@ Use Control in place of Command on Windows and Linux.
 | Select, pan, text, pen, connect | V, H, T, P, C |
 | Pan temporarily | Hold Space and drag |
 | Zoom or fit | Command + scroll, +, −, 0 |
+| Zoom to selection or return to the previous view | Z or Shift + Z |
 | Select several objects | Shift-click or drag across blank space |
 | Bypass snap or pick inside a group | Option or Alt |
 | Move one or ten units | Arrow key or Shift + arrow key |
@@ -171,6 +174,7 @@ Use Control in place of Command on Windows and Linux.
 | Rotate in 15° steps | Shift-drag the rotation handle |
 | Group or ungroup | ⌘G or ⇧⌘G |
 | Duplicate, copy, paste | ⌘D, ⌘C, ⌘V |
+| Copy or paste formatting | ⌥⌘C or ⌥⌘V |
 | Undo or redo | ⌘Z or ⇧⌘Z |
 | Save or open a project | ⌘S or ⌘O |
 
@@ -210,7 +214,7 @@ The examples are schematic illustrations. The MAPK examples draw on Reactome’s
 
 ## Earlier projects
 
-The editor accepts earlier version 1 project JSON files, including files saved with the `.pathway.json` extension. Open a saved copy with **File → Open project**. Recheck labels and export settings, then save a new `.motif.json` copy. Previously used local databases are not imported automatically.
+Motif 0.5.0 accepts earlier version 1 project JSON files, including files saved with the `.pathway.json` extension. Open a saved copy with **File → Open project**. Recheck labels and export settings, then save a new `.motif.json` copy. Older editors may reject files that use formatted text, panel synchronization, sources or new image data. Keep the original project and give collaborators the same editor version. Previously used local databases are not imported automatically.
 
 ## Development
 

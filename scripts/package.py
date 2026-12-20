@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import subprocess
+from datetime import date
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -12,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "artifacts" / "release"
 PROJECT = "https://github.com/AulendurForge/Motif"
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
+RELEASED = date.fromisoformat(re.search(
+    r"^date-released: (\d{4}-\d{2}-\d{2})$", (ROOT / "CITATION.cff").read_text(), re.M
+).group(1))
 FILES = (
     "Motif.html",
     "LICENSE",
@@ -39,11 +43,20 @@ An open-source figure editor for biology
 3. Drag a molecule, double-click its label, or pull one of its blue
    connection points onto another object. Try Insert > Sketch a pathway.
 4. Choose Save copy before closing. The editor starts in session-only
-   mode. On a trusted device, File > Recovery offers local drafts.
+   mode. On a trusted device, try File > Recovery & recent projects.
 5. Use Export > Publication export for SVG, PNG, TIFF or browser PDF.
    Review the text, science, dimensions and images at the intended size.
-   Use Share a clean copy for a collaborator. Check notes and images
-   carefully. Cropped images still include the full source in SVG and JSON.
+   Choose Export > Share a clean copy for a collaborator. Review the
+   title, notes and images. Crops keep the full source in SVG and JSON.
+
+Try a revision with a colleague
+
+Open practice/two-conditions.motif.json and compare the P mark in the
+two panels. Change the shared label, then move Relay in panel B only.
+See Coauthor review.txt for the exercise and practice/proof-89mm.svg
+for an example export. The trace is synthetic and the labels are fictional.
+Use this version on both devices. Older editors may reject projects
+using new features. Keep separate originals before updating older work.
 
 Choose "50 new" in Assets to browse the cell biology collection. Open
 examples/cell-biology.motif.json to edit the whole sheet or print
@@ -65,7 +78,7 @@ def bundle(name, files, directory=KIT):
     folder = name + "/"
     with ZipFile(archive, "w") as out:
         for path, data in files.items():
-            info = ZipInfo(folder + path, (2026, 12, 18, 0, 0, 0))
+            info = ZipInfo(folder + path, (RELEASED.year, RELEASED.month, RELEASED.day, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             out.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
@@ -81,27 +94,22 @@ def source_file(name):
     return src.read_bytes()
 
 
-def preview(files):
-    directory = ROOT / "artifacts" / "preview"
-    directory.mkdir(exist_ok=True, parents=True)
+def add_practice(files):
     practice = json.loads(subprocess.check_output([
         "node", "--input-type=module", "-e",
         "import { practiceFiles } from './scripts/practice.js';"
         "process.stdout.write(JSON.stringify(practiceFiles()));",
     ], cwd=ROOT))
-    files["START HERE.txt"] = (
-        "MOTIF DEVELOPMENT PREVIEW\n\n"
-        "Open Motif.html from this folder. Use this same build on both devices.\n"
-        "Files using new features may require a newer editor than version 0.4.0.\n"
-        "Keep a separate original before editing an existing project.\n\n"
-        "Try File > Open project > practice/two-conditions.motif.json.\n"
-        "For a two-person usability test, read Coauthor review.txt.\n"
-        "The trace is simulated and the diagram has no scientific meaning.\n\n"
-    ).encode() + files["START HERE.txt"]
     files["Coauthor review.txt"] = source_file("docs/coauthor-review.md")
     files["practice/trace.png"] = base64.b64decode(practice["png"], validate=True)
     files["practice/two-conditions.motif.json"] = practice["project"].encode()
     files["practice/proof-89mm.svg"] = practice["proof"].encode()
+
+
+def preview(files):
+    directory = ROOT / "artifacts" / "preview"
+    directory.mkdir(exist_ok=True, parents=True)
+    files["START HERE.txt"] = b"MOTIF DEVELOPMENT PREVIEW\n\n" + files["START HERE.txt"]
     bundle("Motif-Preview", files, directory)
     (directory / "index.html").write_bytes(files["Motif.html"])
     print(f"Verified {len(files)} files in {directory.relative_to(ROOT)}/Motif-Preview.zip")
@@ -114,6 +122,7 @@ def main():
     files = {"START HERE.txt": INTRO.encode()}
     for name in FILES:
         files[name] = source_file(name)
+    add_practice(files)
 
     if args.preview:
         return preview(files)

@@ -1,23 +1,28 @@
 # Changelog
 
-## Unreleased
+## [0.5.0](https://github.com/AulendurForge/Motif/releases/tag/v0.5.0) · 2026-12-20
 
-- SVG downloads and MCP figure exports drop editor identifiers that could reveal earlier sketch labels. Artwork credits use neutral placement numbers.
-- **Share a clean copy** previews a separate editable project with fresh IDs and no unused records. Authors can include evidence notes and original images. **Save copy** still keeps the full working project.
-- **Publication export** now checks text, clipping, arrow overlaps, strokes, contrast and image detail at the requested width. Inspect warnings, move clipped captions, simulate color vision and adjust text sizes across the figure.
-- Double-click to edit a label on the canvas, add Greek letters or format a range as italic, subscript or superscript. Earlier projects open unchanged. New optional label and figure styles require this build or newer.
-- The offline editor offers optional browser drafts, named checkpoints, recent project thumbnails and warnings before replacing unsaved work. Session-only mode remains the default.
-- Choose a sketch, blank canvas, template or existing project above the starter figure. A first sketch creates a clean one-panel project with its own title.
-- Compare panels by linked identity, reset overrides, unlink copies or synchronize selected positions and styles. Reorder tabs, adjust the panel grid and edit a shared legend.
-- Find molecules in the open figure, search by common abbreviations and Greek names, or insert a generic protein with an exact label. Reuse recent assets, filter layers by label or relationship and hover to trace connections.
-- Assemblies look for space and preview alternatives on a crowded page. Extend a sketch from an existing object, fit a panel to its contents, route connections around objects and inspect overlapping labels.
-- Image controls preserve proportions, crop reversibly, replace one copy and draw a calibrated scale bar. Publication export reports the visible source detail and supports RGB TIFF. Copy a panel or figure as PNG, with a download fallback.
-- Import a supported SVG plot with a preview, edit plain text labels and retain vector artwork in SVG and browser PDF. The print page uses its own clipping paths.
-- Keep interaction sources separate from working notes. Review DOI, PMID and URL entries for a CSV or a ZIP with editable project, SVG, credits and chosen references. A source-linked teaching example is ready for independent review.
-- Copy formatting, preview exact gaps around a reference, zoom to the selection and return to the previous view. Search keyboard shortcuts with **?** and toggle editing tips in Help.
-- Reuse recent colors in this tab. Save lab palettes in the browser or exchange named color sets as standalone JSON files.
-- Save a selection to **My assemblies**. Search thumbnails by name or label and insert an independent group in another figure. Download or remove each saved assembly separately.
-- Figure-wide type changes resize legend symbols and wrap long legends. Layout and print checks flag images placed over labels and state badges.
+### Revise figures with a coauthor
+
+- Duplicate a condition, edit a label locally or across all linked copies, and compare changes to labels, states and connections. Optionally synchronize positions and styles. Reorder panels, set gutters and headings, and edit one shared legend.
+- **Export → Share a clean copy** creates a separate editable project with fresh IDs. Working notes and images are optional. SVG downloads and MCP figure exports omit internal IDs derived from earlier sketch labels.
+- Add DOI, PMID or URL references to an interaction. Choose the sources to include in a CSV or a ZIP with the figure, editable project and artwork credits. Working notes stay out of the package.
+- Try the [two-person exercise](docs/coauthor-review.md) in the [offline kit](https://github.com/AulendurForge/Motif/releases/download/v0.5.0/Motif.zip). It includes a synthetic plot, an editable two-panel project and an 89 mm proof.
+
+### Check artwork before submission
+
+- [Publication export](docs/publication.md) checks lettering, clipping, overlaps, line weights, contrast and image detail at the requested width. Select warnings to inspect items. Preview grayscale and simulated color vision differences.
+- Double-click labels to add Greek letters, italics, superscripts and subscripts. Figure-wide text changes resize legend symbols and wrap long legends.
+- Keep image proportions, crop reversibly, replace one image or draw a calibrated scale bar. Import [supported SVG plots](docs/guide.md#bring-in-a-vector-plot) with editable text. Export RGB TIFF or copy a panel or figure as a PNG.
+- Project files and SVGs retain original raster images, including cropped areas. Review them before sharing.
+
+### Start, edit and recover work
+
+- Start with a sketch, blank page, template or existing project. Optional local [drafts and checkpoints](docs/guide.md#recover-an-offline-project) support recovery in the same browser. Session-only mode is the default.
+- Search the library, current figure and layers. Trace connections on hover. Continue an existing sketch or insert a separate copy. Assemblies look for open space and offer a placement preview on crowded panels.
+- Copy formatting, apply an exact gap around a reference object, reuse named palettes and save selections to a personal assembly shelf. Press **Z** to zoom to a selection, **Shift + Z** to return and **?** to search shortcuts.
+
+**Compatibility** — Motif opens older version 1 projects. Keep a backup and use 0.5.0 or newer to exchange projects using the new features. The [source-linked example](examples/interaction-sources/README.md) is available for review in the repository and awaits independent scientific review.
 
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 

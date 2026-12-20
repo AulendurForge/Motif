@@ -8,6 +8,7 @@ Motif can set physical dimensions and export a figure. Confirm the journal’s f
 - Review abbreviations, superscripts, colors, line weights, contrast, labels, and panel order. A **Layout** check flags some overlaps and boundary issues. It can miss cropped text and crossing arrows.
 - Use **File → Artwork sources → Save credits**. Record the sources and permissions for imported images separately. A research citation, an image license, and a disclosure of AI use can address different requirements.
 - Keep a `.motif.json` copy for revisions. It may include unpublished notes and complete imported images. Check the contents before sharing the editable project.
+- Use [References & package](guide.md#record-and-share-research-sources) to select the evidence for a handoff. Reopen the ZIP and check the editable file, SVG, credits and any included reference table. For a trial run, use the [coauthor exercise](coauthor-review.md).
 - Cropping a raster image preserves the original in SVG and project files. Check calibration before using a scale bar. After importing a vector plot, compare the axes, text, data marks and any clipping with the original.
 
 ## Set the output size

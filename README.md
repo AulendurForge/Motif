@@ -19,7 +19,9 @@
 
 **Motif helps biologists draw molecular mechanisms and pathways that stay editable through peer review.** Move a kinase and its arrows follow. Rename a protein across comparison panels, or change the label on just one copy. Export at the width your journal requests.
 
-The editor runs in a desktop browser from a single file. You can work offline, without an account, a subscription, or a figure upload. Aulendur built Motif so labs can share both the finished figure and the source a colleague needs to revise it.
+The editor runs offline in a desktop browser from a single file. You can start without installing software, signing in or uploading a figure.
+
+**New in [Motif 0.5.0](CHANGELOG.md)** · [Compare two conditions](#compare-and-share-two-conditions) · [Check a figure at print size](#preparing-a-manuscript) · [Recover a draft](docs/guide.md#recover-an-offline-project) · [Share selected references](docs/guide.md#record-and-share-research-sources)
 
 <a href="docs/media/editor.png">
   <picture>
@@ -32,10 +34,7 @@ The editor runs in a desktop browser from a single file. You can work offline, w
 
 ## Make your first figure
 
-> [!NOTE]
-> This branch describes work since 0.4.0. The download links above point to the published release. Run `npm ci` and `npm run build` in the source checkout for this preview, then open `Motif.html`. Use the same build for both people in a [coauthor review](docs/coauthor-review.md). Keep original project files because earlier editors may reject new features.
-
-1. Open the preview’s **Motif.html** in a desktop browser. The published [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes six editable examples and two PDFs.
+1. **[Download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html)** and open it in your browser. For examples and the coauthor exercise, [download the offline kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) and extract it first.
 2. Choose **Sketch a pathway** above the example. Paste the two lines below, keep **New figure** selected and choose **Create figure**. You can also reach the sketcher from **Insert**.
 3. Drag MEK, double-click a label, or pull a blue connection point into empty space to add another molecule.
 
@@ -51,6 +50,22 @@ Both lines refer to the same MEK object. The second line adds an inhibitory conn
 
 On a trusted device, use **File → Recovery & recent projects** for [automatic local drafts and named checkpoints](docs/guide.md#recover-an-offline-project). The offline editor defaults to **Session only** for shared computers.
 
+## Compare and share two conditions
+
+Open `practice/two-conditions.motif.json` from the offline kit. Select **Relay** in panel B. Change **Shared label** to rename both copies, then move the object in B. Panel A keeps its original layout. Choose **View → Compare panels** to see the difference in state.
+
+[![Motif compares two synthetic conditions. Only the Relay in panel B carries a P mark.](docs/media/compare.png)](docs/guide.md#compare-experimental-conditions)
+
+| What you need | Choose |
+| --- | --- |
+| A working file with notes, sources and original images | **Save copy** |
+| An editable project for a coauthor | **Export → Share a clean copy**. Check the title and preview. Working notes and images are optional. |
+| A figure with its supporting evidence | **Export → References & package**. Choose the references for an editable project, SVG, artwork credits and optional CSV. |
+
+Open the downloaded copy before sharing it. Including raster images also includes the cropped areas and embedded metadata. **Use Motif 0.5.0 or newer on both devices** for projects with the new features. Keep a backup of older files.
+
+[Try the two-person exercise](docs/coauthor-review.md) · [See the sharing controls](docs/media/handoff.png) · [Review local data handling](SECURITY.md)
+
 ## What you can draw
 
 | In the lab | In Motif |
@@ -64,7 +79,7 @@ On a trusted device, use **File → Recovery & recent projects** for [automatic 
 
 The [searchable library](docs/media/library.png) has **410 local assets**. It includes 117 Motif symbols and shapes plus 293 illustrations from [Bioicons](https://github.com/duerrsimon/bioicons). [Browse the examples](examples/README.md) for membrane proteins, gene expression, cell anatomy, and signaling.
 
-### Explore 50 new cell biology drawings
+### Explore the 50 cell biology drawings
 
 Choose **50 new** in the library. Search for `MICAL-L1`, `F-actin`, or `scissors`. Try **Templates → Autophagosome formation and fusion**, then Option-click or Alt-click the autophagosome and use **Detail colors** to change its cargo.
 
@@ -77,6 +92,8 @@ For a [sketch with named proteins](docs/media/illustrated-sketch.png), paste `EH
 ## Preparing a manuscript
 
 **Export → Publication export** previews the figure at your chosen width. Review clipped labels, text sizes, stroke weights, image resolution, contrast and arrow overlaps. Choose a warning to edit the item. Try **Figure text styles** to enlarge small text across the figure in one undoable edit. Choose SVG for vector editing, PNG or TIFF for a specified resolution, or Print / PDF for a PDF through your browser.
+
+For a quick check, open the starter MAPK figure, choose **89 mm** and set the text minimum to **5 pt**. Review the flagged labels, then try **Figure text styles → Enlarge smaller text**. Check the new spacing in the exported file. Adjust thresholds to match your publication’s requirements.
 
 [Inspect an example PDF at 180 mm](examples/mapk.pdf) · [See the export settings](docs/media/publication.png) · [Read the publication checklist](docs/publication.md)
 
@@ -116,6 +133,7 @@ Open the loopback URL printed in the terminal. The workspace keeps one active do
 | `npm run build` | Build the portable `Motif.html` and a static `dist/index.html` |
 | `npm test` | Rebuild and test the document engine, catalog, exports, storage, and MCP protocol |
 | `npm run smoke` | Exercise the editor in installed Chrome with a disposable database and an MCP client |
+| `npm run check:examples` | Check the example files, sources, print sizing and handoff package |
 
 [Architecture](docs/architecture.md) · [Static hosting](docs/hosting.md) · [Security](SECURITY.md) · [Release notes](CHANGELOG.md)
 
@@ -124,6 +142,7 @@ Open the loopback URL printed in the terminal. The workspace keeps one active do
 Which molecule did you end up drawing by hand? Which revision took ten clicks? A short report from a real figure is useful even if you never write code.
 
 - [Request a symbol or template](https://github.com/AulendurForge/Motif/issues/new?template=artwork.yml) with a description and a public reference.
+- [Propose a teaching figure](https://github.com/AulendurForge/Motif/issues/new?template=example.yml) and list the sources behind its interactions.
 - [Share feedback from a lab or classroom](https://github.com/AulendurForge/Motif/issues/new?template=feedback.yml) or [report a bug](https://github.com/AulendurForge/Motif/issues/new?template=bug.yml).
 - [Contribute an illustration, example, documentation fix, or code change](CONTRIBUTING.md).
 

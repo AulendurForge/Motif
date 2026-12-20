@@ -366,15 +366,15 @@ function shareCopy() {
   const suffix = '-shared.motif.json';
   modal(
     'Share a clean copy',
-    `<small>Download a separate, editable project. Your working copy stays private and unchanged.</small>
+    `<small>Download a separate editable project. Your working copy stays unchanged.</small>
     <div class="sharePreview"><img id="sharePreview" alt="Preview of the shared figure"></div>
     ${fields('title', 'Title for this copy', f.title, 64)}
     <div class="downloadName">${icon('save')}<output id="shareName"></output></div>
     <div class="shareContents">
       <strong>${f.panels.length} panel${f.panels.length === 1 ? '' : 's'} · Editable links and artwork</strong>
-      <small>Replaces internal IDs and hidden panel names. Removes hidden labels and ${unused} unused record${unused === 1 ? '' : 's'}.</small>
+      <small>Replaces internal IDs and hidden panel names. Removes hidden labels${unused ? ' and ' + unused + ' unused record' + (unused === 1 ? '' : 's') : ''}.</small>
       ${notes ? checkbox('includeNotes', 'Include working notes (' + notes + ')', false) : ''}
-      ${images.length ? checkbox('includeImages', 'Include original image files (' + images.length + ')', false) +
+      ${images.length ? checkbox('includeImages', 'Include images and plots (' + images.length + ')', false) +
         '<div id="shareImages"></div><small id="imageMessage"></small>' : ''}
     </div>
     ${f.panels.some((p) => p.edges.some((e) => e.sources?.length)) ? '<small>Interaction sources are excluded. Use References &amp; package to share selected sources.</small>' : ''}
@@ -396,8 +396,8 @@ function shareCopy() {
     const include = form.elements.includeImages?.checked;
     if (images.length) {
       el('imageMessage').textContent = include
-        ? 'Full files, including any embedded metadata, will be in the copy.'
-        : 'Images will be replaced with labeled placeholders.';
+        ? 'Includes original raster files with cropped pixels and metadata, plus imported plot content.'
+        : 'Images and plots will be replaced with labeled placeholders.';
       el('imageMessage').classList.toggle('caution', include);
     }
     const display = images.length && !include ? sharedProject(f) : f;
