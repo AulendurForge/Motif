@@ -57,6 +57,14 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
 
+### Arrange and inspect a selection
+
+Select a reference object and choose **Edit → Copy formatting**. Shift-click the objects to restyle, then choose **Paste formatting**. You can also transfer formatting from one arrow to another. This preserves names, position, size, state marks and interaction details. Shared styles still follow the link settings for each copy. Use Undo once to restore every target.
+
+Choose **Arrange → Spacing and alignment** to preview a horizontal or vertical layout. Choose the fixed object and set the gap between edges in drawing units. Turn off **Set edge gap** to align without changing spacing. A membrane and its attachments move together. Choose a locked object as your reference.
+
+Press **Z** to zoom in on the selection and **Shift + Z** or **Back** to restore your previous view. Press **?** or choose **Help → Keyboard shortcuts** to search by action or key. Dismiss a tip with **×** and choose **Help → Show editing tips** to bring tips back.
+
 ## Work with images
 
 Select a PNG or JPEG and change its width or height. **Keep proportions** is on by default, including when resizing a group. **Crop** lets you drag on the source image or enter pixel coordinates. Use **Restore full image** to undo a crop later. Project and SVG files include the complete source, even outside the crop. Remove sensitive pixels and metadata before import.

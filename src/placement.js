@@ -49,7 +49,7 @@ function edgePoints(path) {
     };
   });
 }
-function edgeBox(f, p, e) {
+export function edgeBox(f, p, e) {
   const path = geometry(p, e, f.entities), size = Math.max(12, e.lineWidth * 6);
   const boxes = edgePoints(path).map(({ x, y }) => rectangle(x, y, size, size));
   const label = !e.hideLabel && (e.label || glyphs(e.relation)[3]);

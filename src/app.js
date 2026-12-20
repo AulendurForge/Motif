@@ -1,5 +1,7 @@
 import { creditRecord } from './credits.js';
 import { exportHandoff, sourceEditor } from './source-tools.js';
+import { sampleStyle, pasteStyle, spacingDialog } from './arrange.js';
+import { editingTip, shortcutDialog, modifiers } from './guidance.js';
 import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
 import { pngDensity } from './publication.js';
 import { tiffRGB } from './tiff.js';
@@ -14,7 +16,7 @@ import { unlinkCopy, starterKeys } from './comparison.js';
 import { arrangementDialog, compareDialog, linkDialog, legendDialog } from './panel-tools.js';
 import { planSketch, sketchFigure, continuationOptions } from './sketch.js';
 import {
-  placementChoices, findSpace, fitPanel, contentBox, clearBend, routeNewEdges, extent,
+  placementChoices, findSpace, fitPanel, contentBox, edgeBox, clearBend, routeNewEdges, extent,
 } from './placement.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
@@ -46,6 +48,7 @@ import {
   selectionBox,
   dimensions,
   layout,
+  legendTypes,
   thumb,
   edgeIcon,
   glyphs,
@@ -77,6 +80,8 @@ import { palette, theme, embeddedColors, detailColors, colorMap } from './art.js
 import { icon } from './icons.js';
 const main = document.querySelector('main'),
   canvas = document.getElementById('canvas');
+const mac = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+const showShortcuts = () => shortcutDialog(modal, mac);
 let focus = null,
   scale = 1,
   tool = 'select',
@@ -85,6 +90,9 @@ let focus = null,
   relation = 'activates',
   space = false,
   clipboard = null,
+  formatSample = null,
+  priorView = null,
+  showTips = true,
   lastClick,
   tab = 'assets',
   layerFilter = '',
@@ -264,6 +272,7 @@ async function commit(request, source = 'new', restored) {
     connect = null;
     if (tool === 'connect') tool = 'select';
     if (request.action === 'load') {
+      priorView = null;
       session = documentState(next.figure, source, restored);
       layerFilter = '';
       selected = null;
@@ -558,6 +567,7 @@ function sidebar() {
   );
 }
 for (const element of document.querySelectorAll('[data-icon]')) {
+  if (element.title) element.title = modifiers(element.title, mac);
   element.insertAdjacentHTML(
     'afterbegin',
     icon(element.dataset.icon, element.tagName === 'I' ? 15 : 18),
@@ -580,7 +590,7 @@ function menu(target, rows) {
     const [name, fn, key = '', disabled = false, art = ''] = row;
     const b = document.createElement('button');
     b.disabled = disabled;
-    b.innerHTML = art + esc(name) + '<small>' + esc(key) + '</small>';
+    b.innerHTML = art + esc(name) + '<small>' + esc(modifiers(key, mac)) + '</small>';
     b.onclick = run(async () => {
       closeMenu();
       await fn();
@@ -685,8 +695,16 @@ function updateTools() {
   el('lock').innerHTML = icon(has && many.every((n) => n.locked) ? 'lock' : 'unlock');
   el('undo').disabled = !!preview || !state.canUndo;
   el('redo').disabled = !!preview || !state.canRedo;
+  el('restoreView').hidden = !priorView;
+  const selectedItem = edge || many[0], shape = many.length && selectedEntity(many[0]).shape;
+  const hint = !showTips || preview || tool !== 'select' || mode === 'assistant' ? '' :
+    editingTip({ item: selectedItem, shape, mac, many: many.length > 1, canDock: canDock(shape),
+      track: isTrack(shape), linked: many.length === 1 && linkedCopies(state.figure, many[0]).length > 1 });
+  el('editTip').hidden = !hint;
+  $('#editTip small').textContent = hint;
   el('hint').textContent = preview
     ? 'Preview only · Apply or cancel in AI edits'
+    : !showTips ? ''
     : connect
       ? connect.from
         ? 'Choose a target · Esc to cancel'
@@ -726,13 +744,9 @@ function paint(f = preview?.figure ?? state.figure) {
 let shown = null, measured, layoutProblems = [], clipped = [], overlapping = [];
 function fit() {
   if (!shown || !canvas.clientWidth) return;
-  const { w, h } = layout(shown, focus),
+  const { w, h, boxes } = layout(shown, focus),
     pad = parseFloat(getComputedStyle(canvas).paddingLeft) * 2;
-  const H =
-    h +
-    (shown.legend && shown.panels.some((p) => p.edges.length || p.nodes.some((n) => n.phosphorylated))
-      ? 54
-      : 0);
+  const H = h + (shown.legend && legendTypes(boxes.map(({ p }) => p)).length ? 54 : 0);
   scale = Math.min(1.8, (canvas.clientWidth - pad) / w, (canvas.clientHeight - pad) / H) * zoom;
   scale = Math.max(0.03, scale);
   sheet.style.width = w * scale + 'px';
@@ -843,6 +857,35 @@ click('overview', () => {
   zoom = 1;
   draw();
 });
+function zoomToSelection() {
+  if (!ids().length) return toast('Select an object or arrow first.');
+  const f = state.figure, p = panel(), edge = edgeSelected();
+  const area = edge ? edgeBox(f, p, edge) : contentBox(f, p, nodes().map((n) => n.id));
+  const page = layout(f, focus).boxes.find((b) => b.p.id === p.id);
+  if (!area || !page) return;
+  priorView = { zoom, focus, active, left: canvas.scrollLeft, top: canvas.scrollTop };
+  const target = Math.min((canvas.clientWidth - 76) / (area.w * page.k),
+    (canvas.clientHeight - 76) / (area.h * page.k));
+  zoom = Math.max(0.25, Math.min(40, zoom * target / scale));
+  fit();
+  const paper = sheet.getBoundingClientRect(), viewport = canvas.getBoundingClientRect();
+  canvas.scrollBy(paper.left + (page.x + area.cx * page.k) * scale - viewport.left - canvas.clientWidth / 2,
+    paper.top + (page.y + area.cy * page.k) * scale - viewport.top - canvas.clientHeight / 2);
+  updateTools();
+}
+function restoreView() {
+  if (!priorView) return;
+  const position = priorView;
+  priorView = null;
+  zoom = position.zoom;
+  focus = state.figure.panels.some((p) => p.id === position.focus) ? position.focus : null;
+  if (focus && active !== position.active) choose([], get(state.figure.panels, focus), false);
+  draw();
+  sidebar();
+  canvas.scrollTo(position.left, position.top);
+}
+click('restoreView', restoreView);
+click('dismissTip', () => { showTips = false; updateTools(); });
 function zoomAt(factor, point) {
   const box = sheet.getBoundingClientRect(),
     cb = canvas.getBoundingClientRect();
@@ -850,7 +893,7 @@ function zoomAt(factor, point) {
     y = point?.clientY ?? cb.top + cb.height / 2;
   const px = (x - box.left) / scale,
     py = (y - box.top) / scale;
-  zoom = Math.max(0.25, Math.min(12, zoom * factor));
+  zoom = Math.max(0.25, Math.min(40, zoom * factor));
   fit();
   const after = sheet.getBoundingClientRect();
   canvas.scrollBy(after.left + px * scale - x, after.top + py * scale - y);
@@ -931,6 +974,7 @@ for (const key of ['assistant', 'aiTab', 'inspect', 'layers'])
     if (preview) return;
     mode = ['assistant', 'aiTab'].includes(key) ? 'assistant' : key;
     showRight();
+    updateTools();
     sidebar();
     side.scrollTop = 0;
   });
@@ -962,10 +1006,10 @@ function newFigure(key) {
 function help() {
   modal(
     'Motif',
-    `<p>Search Assets with /. Drag an illustration onto the page. Under Templates, sketch a pathway with arrows, add an assembly or open a starting figure. Use Shift + ⌘G to ungroup a placed assembly.</p>
- <p>Drag a blue dot onto another object to connect them or into empty space to add the next molecule. Drag the middle handle of an arrow to bend it. Double-click an object to edit its label. Option-drag its text to reposition just the label.</p>
+    `<p>Search Assets with /. Drag an illustration onto the page. Under Templates, sketch a pathway with arrows, add an assembly or open a starting figure. Use ${modifiers('⇧⌘G', mac)} to ungroup a placed assembly.</p>
+ <p>Drag a blue dot onto another object to connect them or into empty space to add the next molecule. Drag the middle handle of an arrow to bend it. Double-click an object to edit its label. ${mac ? 'Option' : 'Alt'}-drag its text to reposition just the label.</p>
  <p>With snapping enabled, drop a receptor, channel or transporter on a bilayer. Move or resize the membrane and its attachments follow. Drag an attachment away to detach it. Drop a phosphate or other mark directly onto a protein. Select Add state to create a linked copy and a transition.</p>
- <p>Shift-click to select several objects, or drag over an empty area. Use ⌘G to group, ⌘D to duplicate and arrow keys to nudge. Hold Space to pan, and use ⌘ + scroll to zoom.</p>
+ <p>Shift-click to select several objects, or drag over an empty area. Use ${modifiers('⌘G', mac)} to group, ${modifiers('⌘D', mac)} to duplicate and arrow keys to nudge. Hold Space to pan and use ${mac ? 'Command' : 'Ctrl'} + scroll to zoom. Press ? for all shortcuts.</p>
  <p>Save copy keeps editable project JSON, including evidence notes and imported images. Save a selection from File, then insert it in another figure with Insert → Saved assembly. SVG and PNG export only the artwork. The assistant tab includes scripted examples. MCP lets a connected assistant see the figure and notes and propose or apply changes. Imported images appear as placeholders through MCP. A hosted model may receive your data.</p>
  <p>Includes original symbols and local CC0 artwork from Bioicons. View asset details under File. Diagrams are schematic. Review the biology before use.</p>`,
   );
@@ -1661,18 +1705,39 @@ function alignSelected(key) {
             ? (lo + hi) / 2
             : pos + half,
     );
-    if (value !== n[axis]) ops.push(changeNode(n, { [axis]: value }));
+    const fixed = n.locked || n.dock || p.nodes.some((t) => t.dock === n.id && t.locked);
+    if (!fixed && value !== n[axis]) ops.push(changeNode(n, { [axis]: value }));
     pos += gap + b[size];
   }
   if (ops.length) return edit(ops);
 }
-const alignment = () =>
-  ['left', 'center', 'right', 'top', 'middle', 'bottom', 'horizontal', 'vertical'].map((v, i) => [
+function setSpacing() {
+  const base = state.revision;
+  return spacingDialog({ f: state.figure, p: panel(), nodes: nodes(), modal, select, number, checkbox, apply,
+    save: (ops) => edit(ops, base) });
+}
+function copyFormat() {
+  const item = edgeSelected() || (nodes().length === 1 && nodes()[0]);
+  if (!item) return toast('Select one object or arrow to copy its formatting.');
+  formatSample = sampleStyle(state.figure, item);
+  toast('Formatting copied · Choose targets and use Edit → Paste formatting');
+}
+async function pasteFormat() {
+  const targets = edgeSelected() ? [edgeSelected()] : nodes();
+  const changes = pasteStyle(state.figure, panel(), targets, formatSample);
+  if (!changes.length) return toast('The formatting already matches.');
+  await edit(changes);
+  toast('Applied formatting to ' + changes.length + (changes.length === 1 ? ' item' : ' items'));
+}
+const alignment = () => [
+  ['Spacing and alignment…', setSpacing, '', nodes().length < 2],
+  ...['left', 'center', 'right', 'top', 'middle', 'bottom', 'horizontal', 'vertical'].map((v, i) => [
     (i < 6 ? 'Align ' : 'Distribute ') + v,
     () => alignSelected(v),
     '',
     nodes().length < (i < 6 ? 1 : 3),
-  ]);
+  ]),
+];
 click('duplicate', () => {
   copySelection();
   return paste();
@@ -1702,6 +1767,10 @@ function editing() {
     ['Paste', paste, '⌘V', !clipboard],
     ['Duplicate', () => el('duplicate').click(), '⌘D', none],
     ['Delete', removeSelection, '⌫', !ids().length],
+    null,
+    ['Copy formatting', copyFormat, '⌥⌘C', ids().length !== 1],
+    ['Paste formatting', pasteFormat, '⌥⌘V', !formatSample ||
+      (formatSample.type === 'node' ? none : !edgeSelected())],
     null,
     ['Select all', () => choose(panel().nodes.map((n) => n.id)), '⌘A'],
     null,
@@ -1751,6 +1820,8 @@ const menus = {
   ],
   view: () => [
     ['Compare panels…', compare, '', state.figure.panels.length < 2],
+    ['Zoom to selection', zoomToSelection, 'Z', !ids().length],
+    ['Previous view', restoreView, 'Shift+Z', !priorView],
     ['Fit to window', () => el('fit').click(), '0'],
     ['Fit panel to contents', fitContents, '', !panel().nodes.length],
     ['Zoom in', () => zoomAt(1.2), '+'],
@@ -1765,6 +1836,12 @@ const menus = {
   ],
   help: () => [
     ['About Motif', aboutMotif],
+    ['Keyboard shortcuts…', showShortcuts, '?'],
+    [showTips ? 'Hide editing tips' : 'Show editing tips', () => {
+      showTips = !showTips;
+      if (showTips && ids().length) showRight();
+      updateTools();
+    }],
     ['Editing guide', help],
     ['Artwork sources', credits],
     ['Assistant', () => el('assistant').click()],
@@ -2051,7 +2128,7 @@ function inspector() {
     <div class="section">${title('Panel contents')}<div class="row between"><small>${p.nodes.length} objects</small><small>${p.edges.length} connections</small></div></div>
     ${button('layersBtn', 'Show layers')}
     ${f.panels.length > 1 ? button('removePage', 'Delete panel') : ''}
-    <div class="section">${title('Quick tips')}<small>Drag an asset to place it. Drag a blue dot on the selection to another object or into empty space. Double-click to edit a label.</small></div>${button('sketchNow', 'Sketch a pathway…')}`,
+    ${button('sketchNow', 'Sketch a pathway…')}`,
       );
     click('sketchNow', sketchDialog);
     if (el('fitContents')) click('fitContents', fitContents);
@@ -2605,6 +2682,10 @@ document.addEventListener(
       return;
     }
     if (preview || busy || drag) return;
+    if (command && event.altKey && ['KeyC', 'KeyV'].includes(event.code)) {
+      event.preventDefault();
+      return event.code === 'KeyC' ? copyFormat() : pasteFormat();
+    }
     const m = {
       z: () => el(event.shiftKey ? 'redo' : 'undo').click(),
       y: () => el('redo').click(),
@@ -2650,6 +2731,8 @@ document.addEventListener(
       c: () => setTool('connect'),
       t: () => setTool('text'),
       h: () => setTool('pan'),
+      z: event.shiftKey ? restoreView : zoomToSelection,
+      '?': showShortcuts,
       0: () => el('fit').click(),
       '+': () => zoomAt(1.2),
       '=': () => zoomAt(1.2),

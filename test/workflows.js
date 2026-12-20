@@ -575,6 +575,77 @@ async function checkHandoff(page) {
   console.log('Verified source review, CSV and private-note-free package with the selected evidence and offline reopen.');
 }
 
+async function chooseMenu(page, name, item) {
+  await page.click('[data-menu=' + name + ']');
+  await page.locator('#popover button').filter({ hasText: item }).click();
+}
+async function checkEditingTools(page) {
+  const f = apply(blank('Editing tools'), [
+    ...['One', 'Two', 'Three'].map((label, i) => ({
+      op: 'placeAsset', panel: 'A', id: 'n' + i, x: 200 + i * 220, y: 245 + i * 80, w: 100, h: 60,
+      asset: 'protein', label,
+    })),
+    { op: 'editNode', panel: 'A', id: 'n0', changes: { fill: '#123abc', fontSize: 23 } },
+    { op: 'editNode', panel: 'A', id: 'n1', changes: { locked: true, phosphorylated: true } },
+  ]);
+  await openProject(page, f);
+  const node = (id) => page.locator('#sheet [data-node=' + id + ']');
+  const saved = async () => JSON.parse((await download(page, page.locator('#save'))).text);
+  const original = await saved();
+  await node('n0').click();
+  await page.click('#dismissTip');
+  assert.equal(await page.isVisible('#editTip'), false);
+  await chooseMenu(page, 'help', 'Show editing tips');
+  assert.equal(await page.isVisible('#editTip'), true);
+  await page.keyboard.press('?');
+  await page.fill('#keySearch', 'formatting');
+  assert.equal(await page.locator('#keyList > div:visible').count(), 2);
+  assert.match(await page.innerText('#keyList'), /Command \+ Option|Ctrl \+ Alt/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#keySearch'), '');
+  await page.keyboard.press('Escape');
+  await chooseMenu(page, 'edit', 'Copy formatting');
+  await node('n1').click();
+  assert.match(await page.innerText('#editTip'), /locked/);
+  await node('n2').click({ modifiers: ['Shift'] });
+  await page.keyboard.press('Control+Alt+v');
+  const updated = await saved();
+  assert.deepEqual(updated.entities, original.entities);
+  for (const [i, n] of updated.panels[0].nodes.entries()) {
+    assert.equal(n.fill, '#123abc');
+    assert.equal(n.fontSize, 23);
+    for (const prop of ['x', 'y', 'w', 'h', 'locked', 'phosphorylated'])
+      assert.equal(n[prop], original.panels[0].nodes[i][prop]);
+  }
+  await page.click('#undo');
+  assert.deepEqual(await saved(), original);
+  await page.keyboard.press('Control+a');
+  await chooseMenu(page, 'arrange', 'Spacing and alignment');
+  assert.equal(await page.inputValue('#modal [name=reference]'), 'n1');
+  await page.fill('#modal [name=gap]', '500');
+  assert.ok(await page.isDisabled('#modal .primary'));
+  await page.fill('#modal [name=gap]', '32');
+  await page.screenshot({ path: 'artifacts/qa/spacing.png' });
+  await page.click('#modal .primary');
+  assert.deepEqual((await saved()).panels[0].nodes.map((n) => [n.x, n.y]), [[288, 325], [420, 325], [552, 325]]);
+  await page.click('#undo');
+  assert.deepEqual(await saved(), original);
+  await node('n1').click();
+  await page.click('#plus');
+  const position = () => page.locator('#canvas').evaluate((e) =>
+    [e.scrollLeft, e.scrollTop, document.getElementById('sheet').offsetWidth]);
+  const previous = await position();
+  await page.keyboard.press('z');
+  assert.ok((await position())[2] > previous[2]);
+  const box = await node('n1').boundingBox(), area = await page.locator('#canvas').boundingBox();
+  assert.ok(box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width &&
+    box.y + box.height <= area.y + area.height);
+  await page.keyboard.press('Shift+z');
+  assert.deepEqual(await position(), previous);
+  assert.deepEqual(await saved(), original);
+  console.log('Verified searchable help, contextual tips, format transfer, locked reference, layout undo and view return.');
+}
+
 async function checkPlot(page) {
   const plot = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 240">
     <metadata>Private source filename</metadata>
@@ -930,6 +1001,7 @@ export async function checkWorkflows(browser) {
     await checkPlacement(page);
     await checkPanels(page);
     await checkHandoff(page);
+    await checkEditingTools(page);
     await checkPlot(page);
     await checkImages(page);
     await checkSizes(page);

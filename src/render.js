@@ -415,7 +415,8 @@ export function render(f, select = null, options = {}) {
         )
       : '';
   const H = h + (legend ? 54 : 0);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" font-family="${f.typography?.font || 'Arial, Helvetica, sans-serif'}" stroke-linecap="round" stroke-linejoin="round"><title>${esc(f.title)}</title>${boxes.length > 1 || legend ? '<rect width="100%" height="100%" fill="white"/>' : ''}${panels}${legend}</svg>`;
+  const view = options.frame || { x: 0, y: 0, w, h: H };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${view.w}" height="${view.h}" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" font-family="${f.typography?.font || 'Arial, Helvetica, sans-serif'}" stroke-linecap="round" stroke-linejoin="round"><title>${esc(f.title)}</title>${boxes.length > 1 || legend ? '<rect width="100%" height="100%" fill="white"/>' : ''}${panels}${legend}</svg>`;
 }
 export function warnings(f) {
   const issues = [];

@@ -51,7 +51,7 @@
  </div>
  <div id="canvas"><div id="sheet"></div></div>
  <div id="hint"></div>
- <div id="bottom"><button id="panel" data-icon="plus" title="Add panel"></button><div id="pages"></div><button id="overview" data-icon="tiles" title="All panels"></button><b></b>
+ <div id="bottom"><button id="panel" data-icon="plus" title="Add panel"></button><div id="pages"></div><button id="restoreView" title="Restore previous view (Shift+Z)" hidden>Back</button><button id="overview" data-icon="tiles" title="All panels"></button><b></b>
  <div class="row zoom"><button id="minus" data-icon="minus" title="Zoom out"></button><button id="fit" title="Fit to window">Fit</button><button id="plus" data-icon="plus" title="Zoom in"></button></div>
  </div>
 </section>
@@ -59,6 +59,7 @@
  <div class="tabs"><button id="inspect">Format</button><button id="layers">Layers</button><button id="aiTab">AI edits</button></div>
  <div id="pending" hidden></div>
  <div id="sidebar"></div>
+ <div id="editTip" hidden><small></small><button id="dismissTip" title="Dismiss editing tips" aria-label="Dismiss editing tips">×</button></div>
  <div id="status"><span id="revision"></span><button id="check"></button></div>
 </aside>
 </main>
