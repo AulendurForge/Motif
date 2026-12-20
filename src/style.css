@@ -842,6 +842,46 @@ hr {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+#palettePicker {
+  width: 40px;
+  flex: none;
+}
+#palettes input[name=hex] {
+  font-family: ui-monospace, monospace;
+}
+#palettes input[aria-invalid=true] { border-color: #ae4938; }
+#palettes .chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#paletteChips {
+  min-height: 58px;
+  padding: 12px;
+  background: var(--muted);
+  border-radius: 8px;
+}
+#palettes .chips button {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #25314733;
+}
+#palettes .chips button[aria-pressed=true] {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+#palettes .row { margin-top: 0; }
+#palettes .row.between { justify-content: space-between; flex-wrap: wrap; }
+#palettes hr { margin-block: 4px; }
+#palettes .availableColors { display: flex; gap: 16px; }
+#palettes .availableColors > div { display: grid; gap: 7px; align-content: start; }
+#targetColor { flex: none; }
+#palettes strong { margin-right: auto; }
+#paletteNote { color: #246256; }
+#paletteNote:empty { display: none; }
 .layer {
   width: 100%;
   padding: 6px 4px;

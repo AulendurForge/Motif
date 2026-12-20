@@ -2,6 +2,8 @@ import { creditRecord } from './credits.js';
 import { exportHandoff, sourceEditor } from './source-tools.js';
 import { sampleStyle, pasteStyle, spacingDialog } from './arrange.js';
 import { editingTip, shortcutDialog, modifiers } from './guidance.js';
+import { colorTargets, recentColors, recolorDetail } from './palettes.js';
+import { paletteDialog } from './palette-tools.js';
 import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
 import { pngDensity } from './publication.js';
 import { tiffRGB } from './tiff.js';
@@ -1716,6 +1718,19 @@ function setSpacing() {
   return spacingDialog({ f: state.figure, p: panel(), nodes: nodes(), modal, select, number, checkbox, apply,
     save: (ops) => edit(ops, base) });
 }
+let recent = [];
+function labPalettes() {
+  const revision = state.revision, selectedNodes = nodes();
+  const targets = colorTargets(state.figure, panel(), selectedNodes, edgeSelected());
+  paletteDialog({ modal, select, recent, targets, download,
+    sync: selectedNodes.some((n) => n.syncStyle),
+    apply: async (key, color) => {
+      const target = targets.find((t) => t.key === key);
+      await edit(target.operations(color), revision);
+      recent = recentColors(recent, color);
+    },
+  });
+}
 function copyFormat() {
   const item = edgeSelected() || (nodes().length === 1 && nodes()[0]);
   if (!item) return toast('Select one object or arrow to copy its formatting.');
@@ -1774,6 +1789,7 @@ function editing() {
     null,
     ['Select all', () => choose(panel().nodes.map((n) => n.id)), '⌘A'],
     null,
+    ['Lab palettes…', labPalettes],
     ['Figure text styles…', () => figureStyles()],
   ];
 }
@@ -1906,6 +1922,7 @@ function inspector() {
     <div class="pair">${select('route', 'Route', ['curve', 'elbow', 'straight'], edge.route)}${number('bend', 'Bend', edge.bend, -4000, 4000)}</div>
     ${button('reroute', 'Route around objects')}
     <div class="pair">${colorInput('stroke', 'Line color', edge.stroke || glyphs(edge.relation)[2] || '#385167')}${number('lineWidth', 'Weight', edge.lineWidth, 0.5, 20)}</div>
+    ${button('labPalettes', 'Lab palettes…')}
     ${button('editSources', 'Sources' + (edge.sources?.length ? ' (' + edge.sources.length + ')' : '') + '…')}
     <label>Working note<textarea name="note" rows="3" maxlength="240">${esc(edge.note)}</textarea></label>
     <small>Notes stay in your working project and can be read via MCP. Reference exports and packages exclude them.</small>
@@ -1994,6 +2011,7 @@ function inspector() {
           (a.collection && !multi
             ? `<small>${esc(a.description)}</small>` + vectorColors(a, n, detailColors(e, n))
             : '') +
+          button('labPalettes', 'Lab palettes…') +
           (!multi
             ? `<div class="row between">${check('locked', 'Lock position', n.locked)}${n.dock ? button('detach', 'Detach') : ''}</div>`
             : '') +
@@ -2015,6 +2033,7 @@ function inspector() {
         }));
         if (!linkedView) for (const o of list) if (o.fill || o.stroke) ops.push(changeNode(o, { fill: '', stroke: '' }));
         await edit(ops);
+        recent = recentColors(recent, palette[b.dataset.color][0]);
       });
     if (linkedView) {
       const sharedControls = el('linkedGroup');
@@ -2121,6 +2140,7 @@ function inspector() {
           `<div class="pair">${number('width', 'Width', p.width, 180, 5000)}${number('height', 'Height', p.height, 180, 5000)}</div>
     ${p.nodes.length ? button('fitContents', 'Fit panel to contents') : ''}
     <div class="pair">${colorInput('background', 'Page color', p.background)}${select('backdrop', 'Backdrop', ['plain', 'cell'], p.backdrop)}</div>
+    ${button('labPalettes', 'Lab palettes…')}
     ${check('header', 'Show panel heading', p.header)}${check('legend', 'Automatic figure legend', f.legend)}
     ${button('editLegend', 'Edit figure legend…')}
     ${f.panels.length > 1 ? `<div class="pair">${button('panelLayout', 'Layout…')}${button('comparePanels', 'Compare…')}</div>` : ''}
@@ -2157,6 +2177,7 @@ function inspector() {
       return edit([changePanel({ [k]: v })]);
     };
   }
+  click('labPalettes', labPalettes);
   if (el('formatLabel')) click('formatLabel', () => rename(edge || n));
   if (el('textStyles')) click('textStyles', () => figureStyles());
   if (el('resetOffset'))
@@ -2185,13 +2206,9 @@ function inspector() {
           : field.value;
     const scroll = side.scrollTop;
     try {
-      if (k === 'tint') {
-        const map = colorMap(n.recolor),
-          key = field.dataset.key;
-        if (value === key) map.delete(key);
-        else map.set(key, value);
-        await setNodes({ recolor: [...map].map((row) => row.join(':')).join(',') });
-      } else await handle(k, value);
+      if (k === 'tint') await setNodes({ recolor: recolorDetail(n, field.dataset.key, value) });
+      else await handle(k, value);
+      if (field.type === 'color') recent = recentColors(recent, value);
     } catch (e) {
       sidebar();
       throw e;

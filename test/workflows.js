@@ -646,6 +646,64 @@ async function checkEditingTools(page) {
   console.log('Verified searchable help, contextual tips, format transfer, locked reference, layout undo and view return.');
 }
 
+async function checkPalettes(page) {
+  await openProject(page, { ...signaling(), title: 'Private title' });
+  const color = '#ae14cc';
+  await page.locator('#sheet [data-node=erk]').first().click();
+  await page.locator('#properties [name=fill]').fill(color);
+  await page.click('#labPalettes');
+  await page.click('#recentColors [data-hex="' + color + '"]');
+  await page.click('#addColor');
+  await page.fill('#palettes [name=hex]', '#334455');
+  await page.click('#addColor');
+  await page.fill('#palettes [name=paletteName]', 'Conditions');
+  await page.click('#savePalette');
+  assert.match(await page.innerText('#paletteNote'), /Saved/);
+  const file = await download(page, page.locator('#downloadPalette'));
+  assert.equal(file.name, 'Conditions.motif-palette.json');
+  assert.deepEqual(JSON.parse(file.text), { version: 1, name: 'Conditions', colors: [color, '#334455'] });
+  await page.screenshot({ path: 'artifacts/qa/palette.png' });
+  await page.click('#cancel');
+  await download(page, page.locator('#save'));
+  await page.reload();
+  const figure = apply(blank('Separate figure'), planSketch(blank(), { panel: 'A', source: 'X -> Y' }).operations);
+  await openProject(page, figure);
+  await page.keyboard.press('Control+a');
+  await chooseMenu(page, 'edit', 'Lab palettes');
+  assert.equal(await page.inputValue('#savedPalettes'), 'Conditions');
+  assert.equal(await page.locator('#recentColors').count(), 0);
+  await page.click('#paletteChips [data-hex="' + color + '"]');
+  await page.click('#modal .primary');
+  const changed = JSON.parse((await download(page, page.locator('#save'))).text);
+  assert.deepEqual(changed.panels[0].nodes.map((n) => n.fill), [color, color]);
+  await page.click('#undo');
+  assert.deepEqual(JSON.parse((await download(page, page.locator('#save'))).text).panels, figure.panels);
+  await page.click('#labPalettes');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.click('#removePalette');
+  assert.equal(await page.locator('#savedPalettes option').count(), 1);
+  await page.setInputFiles('#paletteFile', { name: 'project.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(figure)) });
+  await page.locator('#modal .error').filter({ hasText: /Motif palette/ }).waitFor();
+  await page.setInputFiles('#paletteFile', { name: file.name, mimeType: 'application/json', buffer: file.data });
+  await page.locator('#paletteChips [data-hex="#334455"]').waitFor();
+  assert.equal(await page.inputValue('#palettes [name=paletteName]'), 'Conditions');
+  assert.equal(await page.locator('#savedPalettes option').count(), 1);
+  await page.click('#cancel');
+  await page.evaluate(() => Object.defineProperty(window, 'localStorage', {
+    get() { throw new DOMException('Storage denied', 'SecurityError'); },
+  }));
+  await page.click('#labPalettes');
+  assert.match(await page.innerText('#paletteNote'), /Cannot open/);
+  await page.setInputFiles('#paletteFile', { name: file.name, mimeType: 'application/json', buffer: file.data });
+  await page.locator('#paletteChips [data-hex="#334455"]').waitFor();
+  assert.ok(await page.isDisabled('#savePalette'));
+  assert.deepEqual((await download(page, page.locator('#downloadPalette'))).text, file.text);
+  await page.click('#cancel');
+  await page.reload();
+  console.log('Verified tab-only recent colors, named palette persistence, portable import, rejection, deletion and Undo.');
+}
+
 async function checkPlot(page) {
   const plot = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 240">
     <metadata>Private source filename</metadata>
@@ -1002,6 +1060,7 @@ export async function checkWorkflows(browser) {
     await checkPanels(page);
     await checkHandoff(page);
     await checkEditingTools(page);
+    await checkPalettes(page);
     await checkPlot(page);
     await checkImages(page);
     await checkSizes(page);

@@ -65,6 +65,12 @@ Choose **Arrange → Spacing and alignment** to preview a horizontal or vertical
 
 Press **Z** to zoom in on the selection and **Shift + Z** or **Back** to restore your previous view. Press **?** or choose **Help → Keyboard shortcuts** to search by action or key. Dismiss a tip with **×** and choose **Help → Show editing tips** to bring tips back.
 
+### Reuse colors across figures
+
+Choose **Lab palettes** in Format or Edit. Pick a target, then select a current, recent or saved color, use the color picker or enter a six-digit hex value. **Apply color** changes the selected objects together. With nothing selected, the target is the current page background.
+
+Choose **New palette** in the browser list. Name it and choose **Add color** for each of up to 24 colors. **Save in browser** keeps this palette on your device until you delete it or clear browser data. Recent colors last for this tab only. **Download** creates a separate `.motif-palette.json` file containing only the name, color values and format version. **Import** opens one in the dialog. Save it there to keep it in this browser.
+
 ## Work with images
 
 Select a PNG or JPEG and change its width or height. **Keep proportions** is on by default, including when resizing a group. **Crop** lets you drag on the source image or enter pixel coordinates. Use **Restore full image** to undo a crop later. Project and SVG files include the complete source, even outside the crop. Remove sensitive pixels and metadata before import.

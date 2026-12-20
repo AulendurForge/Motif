@@ -15,6 +15,7 @@
 - Import a supported SVG plot with a preview, edit plain text labels and retain vector artwork in SVG and browser PDF. The print page uses its own clipping paths.
 - Keep interaction sources separate from working notes. Review DOI, PMID and URL entries for a CSV or a ZIP with editable project, SVG, credits and chosen references. A source-linked teaching example is ready for independent review.
 - Copy formatting, preview exact gaps around a reference, zoom to the selection and return to the previous view. Search keyboard shortcuts with **?** and toggle editing tips in Help.
+- Reuse recent colors in this tab. Save lab palettes in the browser or exchange named color sets as standalone JSON files.
 
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 
