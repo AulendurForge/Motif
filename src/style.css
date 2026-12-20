@@ -335,8 +335,58 @@ main.noRight #right {
 #category {
   flex: 1;
 }
-#starred {
+#starred, #recentAssets {
   border-color: var(--line);
+}
+#projectHits {
+  padding-top: 9px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+#projectHits button, .namedProtein {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 12px;
+}
+#projectHits b {
+  background: var(--soft);
+  color: var(--blue);
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+#projectHits span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.namedProtein {
+  border: 1px solid #d3e3ff;
+  color: #2458b5;
+  padding: 9px;
+  background: #f6f9ff;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin: 8px 0 4px;
+}
+.namedProtein small {
+  font-size: 11px;
+  font-weight: 400;
+}
+#layerRows {
+  margin-top: 10px;
+}
+#sheet .upstream {
+  filter: drop-shadow(0 0 3px #047f74);
+}
+#sheet .downstream {
+  filter: drop-shadow(0 0 3px #265edb);
+}
+#sheet .endpoint {
+  outline: 1.5px dashed #678bbc;
+  outline-offset: 3px;
 }
 #starred.active svg,
 .favorite.on svg {

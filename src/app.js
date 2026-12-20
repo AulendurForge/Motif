@@ -54,6 +54,9 @@ import {
   assets,
   categoriesList,
   searchAssets,
+  normalize,
+  matchesLabel,
+  offerProtein,
   backShape,
   canDock,
   acceptsMark,
@@ -75,6 +78,7 @@ let focus = null,
   clipboard = null,
   lastClick,
   tab = 'assets',
+  layerFilter = '',
   favorites = new Set();
 const narrow = () => innerWidth <= 980,
   small = () => innerWidth <= 720;
@@ -251,6 +255,7 @@ async function commit(request, source = 'new', restored) {
     if (tool === 'connect') tool = 'select';
     if (request.action === 'load') {
       session = documentState(next.figure, source, restored);
+      layerFilter = '';
       selected = null;
       mode = 'inspect';
       focus = null;
@@ -608,6 +613,7 @@ function refresh(next) {
   exportSettings = session.settings;
   session.changed = !live && changed(session, next.figure);
   state = next;
+  if (el('projectHits')) projectHits();
   active = panel().id;
   if (!state.figure.panels.some((p) => p.id === focus)) focus = null;
   choose(ids(), panel(), false);
@@ -1070,7 +1076,41 @@ el('category').innerHTML = options(
   ],
   '',
 );
-let starred = false;
+let starred = false, showRecent = false;
+const recentAssets = [];
+function usedAsset(id) {
+  if (!assets.includes(byId.get(id)) || byId.get(id).category === 'Shapes') return;
+  const previous = recentAssets.indexOf(id);
+  if (previous >= 0) recentAssets.splice(previous, 1);
+  recentAssets.unshift(id);
+  recentAssets.length = Math.min(recentAssets.length, 18);
+  if (showRecent) reloadLibrary();
+}
+function projectHits() {
+  const box = el('projectHits');
+  const term = normalize(el('search').value);
+  const matches = [];
+  for (const [i, p] of state.figure.panels.entries()) {
+    for (const n of p.nodes) {
+      const label = selectedEntity(n).label;
+      if (matchesLabel(label, term)) matches.push({ p, n, label, i, exact: normalize(label) === term });
+    }
+  }
+  box.hidden = !matches.length;
+  box.innerHTML = '<div class="caption">In this figure · ' + matches.length + '</div>' +
+    matches.sort((a, b) => Number(b.exact) - Number(a.exact)).map(({ label, i }, j) =>
+      `<button data-found="${j}" title="Find ${esc(label)} on the canvas"><b>${panelLetter(state.figure, i) || i + 1}</b><span>${esc(label)}</span>${icon('right', 14)}</button>`
+    ).join('');
+  for (const b of box.querySelectorAll('button')) b.onclick = () => {
+    const { p, n } = matches[b.dataset.found];
+    focus = p.id;
+    zoom = 1;
+    choose([n.id], p);
+    showRight();
+  };
+}
+const proteinButton = (query, id = 'namedProtein') =>
+  `<button id="${id}" class="namedProtein">${icon('plus', 16)}<span>Add protein “${esc(query)}”<small>Generic shape · exact label</small></span></button>`;
 const collapsed = new Set();
 function listLibrary() {
   const root = el('assets');
@@ -1078,11 +1118,14 @@ function listLibrary() {
   for (const btn of document.querySelectorAll('[data-tab]'))
     btn.classList.toggle('active', btn.dataset.tab === tab);
   el('starred').classList.toggle('active', starred);
+  el('starred').setAttribute('aria-pressed', starred);
+  el('recentAssets').classList.toggle('active', showRecent);
+  el('recentAssets').setAttribute('aria-pressed', showRecent);
   const featured = tab === 'assets' && el('category').value === collection;
   el('libFoot').innerHTML =
     `<span>${assets.length} local assets</span><button id="showCollection" title="Browse the cell biology collection" aria-pressed="${featured}">${featured ? 'Show all' : cellBiology.length + ' new'}</button><button id="artInfo">Sources</button>`;
   click('showCollection', () => {
-    starred = false;
+    starred = showRecent = false;
     el('search').value = '';
     el('category').value = featured ? '' : collection;
     collapsed.delete(collection);
@@ -1105,18 +1148,30 @@ function listLibrary() {
   root.style.paddingTop = '';
   const q = tab === 'assets' ? el('search').value.trim() : '';
   const results = searchAssets(q, tab === 'shapes' ? 'Shapes' : el('category').value).filter(
-    (a) => tab === 'shapes' || (a.category !== 'Shapes' && (!starred || favorites.has(a.id))),
+    (a) => tab === 'shapes' || (a.category !== 'Shapes' && (!starred || favorites.has(a.id)) &&
+      (!showRecent || recentAssets.includes(a.id))),
   );
-  if (!results.length)
-    root.innerHTML =
-      '<p style="margin-top:16px">' +
-      (starred
+  const recent = showRecent && tab === 'assets';
+  if (recent) results.sort((a, b) => recentAssets.indexOf(a.id) - recentAssets.indexOf(b.id));
+  if (q && !starred && !recent && !el('category').value) {
+    root.innerHTML = '<div id="projectHits"></div>';
+    projectHits();
+    if (offerProtein(q, results)) {
+      root.insertAdjacentHTML('beforeend', proteinButton(q));
+      click('namedProtein', () => addAsset('protein', null, panel(), q));
+    }
+  }
+  if (!results.length && !el('namedProtein'))
+    root.insertAdjacentHTML('beforeend',
+      '<p style="margin-top:16px">' + (recent
+        ? 'Add artwork to see recent assets in this tab.'
+        : starred
         ? 'Click a star on an asset to save it here.'
         : 'No assets match. Try another term or category.') +
-      '</p>';
+      '</p>');
   const groups =
-    q || featured
-      ? [[q ? 'Search results' : collection, results]]
+    q || featured || recent
+      ? results.length ? [[recent ? 'Recently used' : q ? 'Search results' : collection, results]] : []
       : [...new Set(results.map((a) => a.category))].map((c) => [
           c,
           results.filter((a) => a.category === c),
@@ -1173,9 +1228,19 @@ function libraryTab(name) {
 for (const btn of document.querySelectorAll('[data-tab]'))
   btn.onclick = () => libraryTab(btn.dataset.tab);
 el('search').oninput = reloadLibrary;
-el('category').onchange = reloadLibrary;
+el('category').onchange = () => { showRecent = false; reloadLibrary(); };
+click('recentAssets', () => {
+  showRecent = !showRecent;
+  starred = false;
+  el('category').value = '';
+  el('search').value = '';
+  reloadLibrary();
+});
 click('starred', () => {
   starred = !starred;
+  showRecent = false;
+  el('search').value = '';
+  el('category').value = '';
   reloadLibrary();
 });
 click('shapes', () => libraryTab('shapes'));
@@ -1246,6 +1311,7 @@ canvas.ondrop = run(async (event) => {
       n = get(p.nodes, target.dataset.node);
     if (acceptsMark(selectedEntity(n).shape)) {
       await edit([changeNode(n, mark === 'P' ? { phosphorylated: true } : { mark }, p)]);
+      usedAsset(id);
       choose([n.id], get(state.figure.panels, p.id));
       toast('Attached ' + mark + ' to ' + selectedEntity(n).label);
       return;
@@ -1284,7 +1350,8 @@ async function addAsset(shape, point, p = panel(), label = '', reuse = null, lin
   const entity = reuse || nextId(state.figure.entities, shape),
     id = nextId(allItems(p), entity);
   const ratio = Math.min(1, (p.width * 0.78) / a.w, (p.height * 0.8) / a.h);
-  const w = Math.round(a.w * ratio),
+  const w = shape === 'protein' && label
+      ? Math.min(Math.floor(p.width * 0.9), Math.max(a.w, 22 + [...label].length * 10)) : Math.round(a.w * ratio),
     h = Math.round(a.h * ratio);
   if (!point) {
     const x = p.width / 2,
@@ -1341,6 +1408,7 @@ async function addAsset(shape, point, p = panel(), label = '', reuse = null, lin
       edge: { id: nextId([...allItems(p), n], 'link'), to: id, ...link },
     });
   await edit(ops);
+  usedAsset(shape);
   choose([id], get(state.figure.panels, p.id));
   setTool('select');
   if (small()) main.classList.add('noLib');
@@ -1392,26 +1460,74 @@ function figureStyles(focused = focus, back) {
     focus: focused, settings: exportSettings, edit, back });
 }
 function layers() {
-  const p = panel();
-  side.innerHTML =
-    `<div class="row between"><h3>${esc(p.title)}</h3><small>${p.nodes.length} objects</small></div>` +
-    [...sorted(p).reverse(), ...p.edges]
-      .map(
-        (x) =>
-          `<button data-layer="${x.id}" class="layer ${ids().includes(x.id) ? 'active' : ''}" title="${esc(x.id)}">${x.entity ? `<img alt="" src="${thumbnail(byId.get(selectedEntity(x).shape))}">` : edgeIcon(x.relation)}<span>${esc(x.entity ? selectedEntity(x).label : typeNames[x.relation] + ' · ' + x.from + ' → ' + x.to)}</span>${x.locked ? icon('lock', 14) : x.group ? icon('group', 14) : ''}</button>`,
-      )
-      .join('') +
-    '<hr><small>Shift-click to select multiple objects. Use the toolbar to move a layer forward or back.</small>';
-  for (const b of side.querySelectorAll('[data-layer]'))
+  const p = panel(), items = [...sorted(p).reverse(), ...p.edges];
+  const label = (x) => x.entity ? selectedEntity(x).label
+    : typeNames[x.relation] + ' · ' + selectedEntity(get(p.nodes, x.from)).label +
+      ' → ' + selectedEntity(get(p.nodes, x.to)).label + (x.label && !x.hideLabel ? ' · ' + x.label : '');
+  side.innerHTML = `<div class="row between"><h3>${esc(p.title)}</h3><small id="layerCount"></small></div>
+    <div class="search">${icon('search', 16)}<input type="search" id="layerSearch" placeholder="Labels or connections" aria-label="Search layers" value="${esc(layerFilter)}"></div>
+    <div id="layerRows">${items.map((x) =>
+      `<button data-layer="${x.id}" class="layer ${ids().includes(x.id) ? 'active' : ''}" title="${esc(label(x))}">
+        ${x.entity ? `<img alt="" src="${thumbnail(byId.get(selectedEntity(x).shape))}">` : edgeIcon(x.relation)}
+        <span>${esc(label(x))}</span>${x.locked ? icon('lock', 14) : x.group ? icon('group', 14) : ''}
+      </button>`).join('')}</div>
+    <small id="emptyLayers" hidden>No matching layers in this panel.</small>
+    <hr><small>Shift-click to select several objects. Use the toolbar to move a layer forward or back.</small>`;
+  const rows = [...side.querySelectorAll('[data-layer]')];
+  const filter = () => {
+    layerFilter = el('layerSearch').value;
+    const term = normalize(layerFilter);
+    let count = 0;
+    for (const [i, row] of rows.entries()) {
+      row.hidden = !matchesLabel(row.title + ' ' + (items[i].relation || ''), term);
+      if (!row.hidden) count++;
+    }
+    el('layerCount').textContent = count + ' of ' + items.length;
+    el('emptyLayers').hidden = !!count;
+  };
+  el('layerSearch').oninput = filter;
+  filter();
+  for (const b of rows) {
+    b.onpointerenter = () => highlightNeighbors(p.id, b.dataset.layer);
+    b.onpointerleave = clearNeighbors;
     b.onclick = (event) => {
-      const id = b.dataset.layer;
-      choose(
-        event.shiftKey && p.nodes.some((n) => n.id === id) ? [...nodes().map((n) => n.id), id] : [id],
-      );
+      const id = b.dataset.layer, scroll = side.scrollTop;
+      choose(event.shiftKey && p.nodes.some((n) => n.id === id)
+        ? [...new Set([...nodes().map((n) => n.id), id])] : [id]);
       mode = 'layers';
       sidebar();
+      side.scrollTop = scroll;
+      sheet.querySelector(`[data-panel="${p.id}"] :is([data-node="${id}"], [data-edge="${id}"])`)
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
+  }
 }
+
+function clearNeighbors() {
+  for (const item of sheet.querySelectorAll('.upstream,.downstream,.endpoint'))
+    item.classList.remove('upstream', 'downstream', 'endpoint');
+}
+function highlightNeighbors(panelId, id) {
+  clearNeighbors();
+  if (!id || drag || preview || tool !== 'select') return;
+  const p = state.figure.panels.find((p) => p.id === panelId);
+  const group = sheet.querySelector(`[data-panel="${panelId}"]`);
+  if (!p || !group) return;
+  for (const e of p.edges) {
+    if (e.id !== id && e.from !== id && e.to !== id) continue;
+    const edge = group.querySelector(`[data-edge="${e.id}"]`);
+    edge?.classList.add(e.to === id ? 'upstream' : 'downstream');
+    for (const end of [e.from, e.to])
+      if (end !== id) group.querySelector(`[data-node="${end}"]`)?.classList.add('endpoint');
+  }
+}
+sheet.addEventListener('pointerover', (event) => {
+  const item = event.target.closest('[data-node],[data-edge]');
+  if (item?.contains(event.relatedTarget)) return;
+  if (!item) return clearNeighbors();
+  highlightNeighbors(item.closest('[data-panel]').dataset.panel, item.dataset.node || item.dataset.edge);
+});
+sheet.addEventListener('pointerleave', clearNeighbors);
 function copySelection() {
   if (!nodes().length) return;
   clipboard = selectionProject(state.figure, panel(), ids());
@@ -2549,8 +2665,16 @@ function addConnection(p, n, port, position, drop) {
     list = el('extendList');
   const populate = () => {
     list.innerHTML = '';
-    const matches = searchAssets(search.value).slice(0, 12);
-    if (!matches.length) list.innerHTML = '<small>No matching asset</small>';
+    const label = search.value.trim();
+    const matches = searchAssets(label).slice(0, 12);
+    if (offerProtein(label, matches)) {
+      list.innerHTML = proteinButton(label, 'extendProtein');
+      click('extendProtein', async () => {
+        relation = $('[name=connectType]').value;
+        closeMenu();
+        await addAsset('protein', pt, p, label, null, { from: n.id, start: port, relation });
+      });
+    } else if (!matches.length) list.innerHTML = '<small>No matching asset</small>';
     for (const a of matches) {
       const b = document.createElement('button');
       b.dataset.extend = a.id;

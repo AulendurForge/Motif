@@ -312,6 +312,62 @@ async function checkProof(page) {
   console.log('Verified 18 small labels and marks, clip warning, arrow collision, undo and export limits.');
 }
 
+async function checkSearch(page) {
+  await openProject(page, { ...signaling(), title: 'Find objects' });
+  const query = page.locator('#search');
+  const assets = () => page.locator('#assets [data-asset]').evaluateAll((rows) => rows.map((b) => b.dataset.asset));
+  await query.fill('RAS');
+  assert.deepEqual(await assets(), ['protein']);
+  await page.locator('#projectHits button').filter({ hasText: 'RAS' }).first().click();
+  await page.locator('#sheet [data-controls=ras]').waitFor();
+  await query.fill('ERK1/2');
+  await page.click('#namedProtein');
+  assert.equal(await page.locator('#sheet [data-node=protein] [data-caption]').textContent(), 'ERK1/2');
+  await page.click('#recentAssets');
+  assert.equal((await assets())[0], 'protein');
+  await page.hover('[data-asset=protein]');
+  await page.click('[data-fav=protein]');
+  await page.click('#starred');
+  assert.ok((await assets()).includes('protein'));
+  await page.click('#starred');
+  await query.fill('RAF');
+  assert.deepEqual(await assets(), ['kinase']);
+  await page.click('#layers');
+  const layers = () => page.locator('#layerRows [data-layer]:visible').evaluateAll((rows) => rows.map((b) => b.dataset.layer));
+  const before = await layers();
+  await page.fill('#layerSearch', 'activates');
+  assert.equal((await layers()).length, 5);
+  await page.click('#layerRows [data-layer=raf-mek]');
+  await page.fill('#layerSearch', '');
+  assert.deepEqual(await layers(), before);
+  assert.equal(await page.locator('#layerRows [data-layer=raf-mek].active').count(), 1);
+  await page.fill('#layerSearch', 'MEK');
+  assert.deepEqual(await layers(), ['mek', 'raf-mek', 'mek-erk']);
+  await page.hover('#sheet [data-node=mek]');
+  assert.equal(await page.locator('#sheet [data-edge=raf-mek].upstream').count(), 1);
+  assert.equal(await page.locator('#sheet [data-edge=mek-erk].downstream').count(), 1);
+  assert.equal(await page.locator('#sheet .endpoint').count(), 2);
+  await page.screenshot({ path: 'artifacts/qa/search.png' });
+  // Activate export without moving the pointer off the highlighted molecule.
+  const received = page.waitForEvent('download');
+  await page.evaluate(() => {
+    document.getElementById('export').click();
+    [...document.querySelectorAll('#popover button')].find((b) => b.textContent.includes('Editable SVG')).click();
+  });
+  const svg = readFileSync(await (await received).path(), 'utf8');
+  assert.doesNotMatch(svg, /class="[^"]*(?:upstream|downstream|endpoint)|drop-shadow/);
+  await page.mouse.move(5, 5);
+  assert.equal(await page.locator('#sheet :is(.endpoint,.upstream,.downstream)').count(), 0);
+  await page.click('#layerRows [data-layer=mek]');
+  await page.locator('#sheet [data-controls=mek]').waitFor();
+  await page.click('#inspect');
+  await query.fill('');
+  const saved = await download(page, page.locator('#save'));
+  assert.doesNotMatch(saved.text, /"(upstream|downstream|endpoint)":/);
+  assert.equal(JSON.parse(saved.text).entities.find((a) => a.id === 'protein').label, 'ERK1/2');
+  console.log('Verified project and asset search, labeled protein, favorites, recent, filtered layers and temporary link highlights.');
+}
+
 async function checkPanels(page) {
   await openProject(page, { ...signaling(), title: 'Compare conditions' });
   await page.click('#panel');
@@ -549,6 +605,7 @@ export async function checkWorkflows(browser) {
     await checkRecovery(page);
     await checkWelcome(page);
     await checkProof(page);
+    await checkSearch(page);
     await checkPanels(page);
     await checkSizes(page);
     await checkInline(page);

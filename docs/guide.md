@@ -43,7 +43,9 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 
 ## Build and reuse figures
 
-- **Assets** offers search, categories and favorites. Click to place an object in available space or drag to a precise location. **Shapes** contains geometry, text, lines, braces and callouts. Press **P** for a freehand path.
+- **Assets** searches the current figure and the catalog. Choose a panel match to jump to an existing copy. For a name such as `ERK1/2`, choose **Add protein** to place a generic shape with your exact label. The same option appears when extending a connector. The clock shows artwork added in this tab. The star opens favorites saved in this browser.
+- Click to place an object or drag to a precise location. **Shapes** contains geometry, text, lines, braces and callouts. Press **P** for a freehand path.
+- **Layers** filters by visible label, interaction type or endpoint. Click a row to select the item. Hover over a molecule to trace incoming and outgoing connections and their other endpoints. These highlights stay in the editor.
 - **Templates** offers 12 editable assemblies. Drag a receptor with ligand or a kinase cascade onto the canvas. Ungroup to select individual parts, or Option-click one member. The starting figures lower in the list open a new document after confirmation. **File → New figure** also offers a blank canvas.
 - **Membranes** accept the built-in receptor, ion channel, GPCR, transporter, transferrin receptor and LAMP1. Enable the magnet and drop one on a straight or curved bilayer. Moving, resizing or rotating the membrane carries the attachment along. Drag it off to detach. Locking an attached object's position prevents the membrane from moving it.
 - **Molecular states** stay with an individual copy. Drop a phosphate, Ub, Ac, Me, GTP or GDP on a protein to add a mark. Hold Option or Alt to place a separate mark. **Add state** creates a linked copy with a transition.

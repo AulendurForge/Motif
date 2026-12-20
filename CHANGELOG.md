@@ -9,6 +9,7 @@
 - The offline editor offers optional browser drafts, named checkpoints, recent project thumbnails and warnings before replacing unsaved work. Session-only mode remains the default.
 - Choose a sketch, blank canvas, template or existing project above the starter figure. A first sketch creates a clean one-panel project with its own title.
 - Compare panels by linked identity, reset overrides, unlink copies or synchronize selected positions and styles. Reorder tabs, adjust the panel grid and edit a shared legend.
+- Find molecules in the open figure, search by common abbreviations and Greek names, or insert a generic protein with an exact label. Reuse recent assets, filter layers by label or relationship and hover to trace connections.
 
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 

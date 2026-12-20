@@ -7,7 +7,7 @@ function group(category, rows) {
     assets.push({ id, name, category, w, h, color, keywords, placement, label });
 }
 group('Proteins & signaling', [
-  ['protein', 'Protein', 94, 56, 'blue', 'enzyme molecule substrate', 'center'],
+  ['protein', 'Protein', 94, 56, 'blue', 'enzyme molecule substrate RAS', 'center'],
   ['kinase', 'Kinase', 94, 56, 'violet', 'RAF MEK ERK MAPK phosphorylation enzyme', 'center'],
   ['receptor', 'Receptor', 72, 122, 'teal', 'membrane RTK receptor tyrosine kinase', 'right', 'RTK'],
   ['ligand', 'Ligand', 56, 44, 'gold', 'growth factor EGF hormone'],
@@ -48,7 +48,7 @@ group('DNA & RNA', [
 group('Cells & organelles', [
   ['cell', 'Animal cell', 168, 140, 'teal', 'eukaryote mammalian nucleus'],
   ['mito', 'Mitochondrion', 156, 90, 'coral', 'mitochondria cristae'],
-  ['nucleus', 'Nucleus', 190, 148, 'violet', 'nuclear envelope'],
+  ['nucleus', 'Nucleus', 190, 148, 'violet', 'nuclei nuclear envelope'],
   ['ribosome', 'Ribosome', 105, 82, 'blue', 'RNA translation 60S 40S'],
   ['golgi', 'Golgi apparatus', 135, 108, 'teal', 'organelle'],
   ['er', 'Rough ER', 167, 116, 'violet', 'endoplasmic reticulum'],
@@ -135,9 +135,14 @@ byId.set('ink', {
 });
 // A collection spans several categories without duplicating any catalog records.
 export const categoriesList = [collection, ...new Set(assets.map((a) => a.category))];
-const normalize = (v) =>
+const greek = new Map(Array.from('αβγδεζηθικλμνξοπρστυφχψω', (letter, i) => [
+  letter, 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega'.split(' ')[i],
+]));
+export const normalize = (v) =>
   v
+    .normalize('NFKC')
     .toLowerCase()
+    .replace(/[α-ω]/g, (letter) => ' ' + (greek.get(letter) || 'sigma') + ' ')
     .replace(/[\s_\u2010-\u2015\u2212-]+/g, ' ')
     .trim();
 // Sketches require exact names. Search keywords such as "actin" describe
@@ -161,37 +166,75 @@ for (const [name, id] of Object.entries({
 }))
   sketchNames.set(name, byId.get(id));
 export const sketchIllustration = (name) => sketchNames.get(normalize(name));
+const aliases = {
+  'bio-a3b0c11b92': 'red blood cell erythrocyte RBC',
+  kinase: 'MAP kinase ERK1/2',
+  receptor: 'RTK',
+  antibody: 'IgG',
+};
+// Match whole words or the beginning of a word. In particular, short names
+// such as RAS and RAF must not match polymerase or trafficking.
+const singular = (word) => {
+  if (word === 'helices') return 'helix';
+  if (word === 'nuclei') return 'nucleus';
+  if (word.length < 5 || word === 'scissors' || /(?:ss|us|is|as)$/.test(word)) return word;
+  if (word.endsWith('ies')) return word.slice(0, -3) + 'y';
+  if (word.endsWith('xes')) return word.slice(0, -2);
+  return word.replace(/s$/, '');
+};
+const words = (v) => v.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(singular);
+export function matchesLabel(label, query) {
+  const name = normalize(label), term = normalize(query);
+  if (!term || name === term) return true;
+  const parts = words(term);
+  if (!parts.length) return name.includes(term);
+  const tokens = words(name);
+  return parts.every((q) => tokens.some((s) => s.startsWith(q)));
+}
 const index = new Map(
-  assets.map((a) => [
-    a.id,
-    {
-      name: normalize(a.name),
-      text: normalize([a.name, a.id, a.keywords, a.category, a.collection].join(' ')),
-    },
-  ]),
+  assets.map((a) => {
+    const name = normalize(a.name), id = normalize(a.id), label = normalize(a.label);
+    const text = normalize([name, id, label, aliases[a.id], a.keywords, a.category, a.collection].join(' '));
+    return [a.id, { name, id, label, text, tokens: words(text), title: words(name) }];
+  }),
 );
+
 export function searchAssets(query = '', category = '') {
   const term = normalize(query);
   const subset = assets.filter((a) => !category || a.category === category || a.collection === category);
   if (!term) return subset;
-  const words = term.split(' ');
-  // A single-letter qualifier changes the molecule (F-actin vs G-actin).
-  // Match short pairs together, including aliases such as "Rab8".
-  const qualified = words.length === 2 && words.some((word) => word.length === 1);
+  const keys = words(term);
+  if (!keys.length) return subset.filter((a) => index.get(a.id).name.includes(term));
+  const exact = sketchIllustration(term);
+  const qualified = keys.length === 2 && keys.some((key) => key.length === 1);
   const rank = (a) => {
-    const { name } = index.get(a.id);
-    if (name === term || normalize(a.id) === term) return 4;
-    if (name.includes(term)) return 2;
-    return Number(name.includes(words[0]));
+    const { name, id, label, text, tokens, title } = index.get(a.id);
+    if (name === term || id === term) return 100;
+    if (exact === a || label === term) return 90;
+    if (title.join(' ') === keys.join(' ')) return 85;
+    const compact = keys.join('');
+    if (qualified && !(' ' + text + ' ').includes(' ' + term + ' ') && !tokens.includes(compact))
+      return 0;
+    if (keys.length === 1 && title.includes(term)) return 75;
+    if (name.startsWith(term) || title.join('') === compact) return keys.length === 1 ? 75 : 80;
+    if (title.includes(keys[0]) && keys.every((k) => title.includes(k))) return 65;
+    if (tokens.includes(compact) || keys.every((k) => tokens.includes(k))) return 50;
+    if (keys.every((k) => tokens.some((s) => s === k || (k.length >= 3 && s.startsWith(k))))) return 25;
+    return 0;
   };
-  return subset
-    .filter((a) => {
-      const { text } = index.get(a.id);
-      if (qualified)
-        return (' ' + text).includes(' ' + term) || (' ' + text).includes(' ' + words.join(''));
-      return words.every((q) => text.includes(q));
-    })
-    .sort((a, b) => rank(b) - rank(a));
+  return subset.map((asset) => ({ asset, score: rank(asset) })).filter((r) => r.score)
+    .sort((a, b) => b.score - a.score).map((r) => r.asset);
+}
+
+export function offerProtein(query, results) {
+  const term = normalize(query);
+  const phrase = words(term).join(' ');
+  return query.length <= 80 && /[\p{L}\p{N}]/u.test(term) &&
+    !results.some((a) => {
+      const entry = index.get(a.id);
+      return [entry.name, entry.id, entry.label].includes(term) || sketchIllustration(term) === a ||
+        entry.title.join(' ') === phrase || (a.id === 'bio-a3b0c11b92' && term === 'rbc');
+    });
 }
 export const canDock = (shape) =>
   ['gpcr', 'channel', 'receptor', 'pump', 'transferrin-receptor', 'lamp1'].includes(shape);
