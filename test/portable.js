@@ -73,6 +73,8 @@ async function checkCollection(page) {
   );
   await page.click('#undo');
   await page.setInputFiles('#file', file);
+  await page.locator('#replaceWarning').waitFor();
+  await page.click('#modal .primary');
   await page.locator('[data-node=scissors]').waitFor();
   assert.equal(await page.locator('#sheet [data-node]').count(), 5);
   assert.ok((await protein.textContent()).includes('MICAL-L1 copy'));

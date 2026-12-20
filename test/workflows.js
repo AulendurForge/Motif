@@ -55,6 +55,135 @@ async function proof(page) {
   await page.locator('#proofGraphic svg').first().waitFor();
 }
 
+async function checkRecovery(page) {
+  const work = withImage();
+  work.title = 'Two-panel recovery';
+  const status = page.locator('#sync');
+  const renameInput = page.locator('#properties [name=label]');
+  const editLabel = async (label) => {
+    await page.locator('#sheet [data-panel=A] [data-node=InternalDraft42]').click();
+    await renameInput.fill(label);
+    await renameInput.press('Tab');
+    await page.waitForFunction((label) => [...document.querySelectorAll('#sheet [data-node=InternalDraft42] text')]
+      .every((t) => t.textContent === label), label);
+  };
+  const save = async () => JSON.parse((await download(page, page.locator('#save'))).text);
+  const waitDraft = () => page.waitForFunction(() => document.getElementById('sync').innerText.startsWith('Draft saved'));
+  const draft = page.locator('.recentCopy[data-kind=draft]');
+  const point = page.locator('.recentCopy[data-kind=checkpoint]');
+  const storageCount = () => page.evaluate(async () => {
+    const db = (await indexedDB.databases()).find((d) => d.name.startsWith('motif-recovery-v1:'));
+    if (!db) return [0, 0];
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(db.name);
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const tx = req.result.transaction(['recent', 'projects']);
+        const sizes = ['recent', 'projects'].map((n) => tx.objectStore(n).count());
+        tx.oncomplete = () => {
+          resolve(sizes.map((count) => count.result));
+          req.result.close();
+        };
+      };
+    });
+  });
+  await openProject(page, work);
+  assert.match(await status.innerText(), /Session only/);
+  await editLabel('Temporary change');
+  assert.match(await status.innerText(), /Unsaved changes/);
+  assert.deepEqual(await storageCount(), [0, 0]);
+  await page.setInputFiles('#file', resolve(process.argv[2] || '.', 'examples', 'mapk.motif.json'));
+  await page.locator('#replaceWarning').waitFor();
+  await page.click('#cancel');
+  assert.equal(await renameInput.inputValue(), 'Temporary change');
+  await page.click('#undo');
+  assert.doesNotMatch(await status.innerText(), /Unsaved changes/);
+  assert.deepEqual(await save(), work);
+  await status.click();
+  assert.match(await page.textContent('#lastDownload'), /Last download requested/);
+  await page.click('#enableRecovery');
+  await draft.waitFor();
+  await page.fill('#checkpoint', 'Before revision');
+  await page.click('#checkpointSave');
+  await point.waitFor();
+  await page.click('#cancel');
+  await editLabel('Latest revision');
+  await waitDraft();
+  assert.match(await status.innerText(), /File unsaved/);
+  assert.deepEqual(await storageCount(), [2, 2]);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.reload();
+  await page.waitForFunction(() => document.getElementById('sync').innerText.includes('Recovery on'));
+  await status.click();
+  await point.waitFor();
+  assert.match(await point.textContent(), /Before revision/);
+  assert.match(await draft.textContent(), /File requested/);
+  await page.waitForFunction(() => {
+    const all = document.querySelectorAll('.recentCopy img');
+    return all.length === 2 && [...all].every((img) => img.naturalWidth);
+  });
+  await page.screenshot({ path: 'artifacts/qa/recovery.png' });
+  await draft.locator('.restore').click();
+  await page.locator('#sheet [data-panel=HiddenPanel] image').waitFor();
+  assert.equal(await page.locator('#sheet [data-node=InternalDraft42] text').first().textContent(), 'Latest revision');
+  const expected = apply((({ images, ...f }) => f)(work), [
+    { op: 'editEntity', id: 'InternalDraft42', changes: { label: 'Latest revision' } },
+  ]);
+  assert.deepEqual(await save(), { ...expected, images: work.images });
+  await waitDraft();
+  await editLabel('After the checkpoint');
+  await waitDraft();
+  await status.click();
+  await point.locator('.restore').click();
+  await page.locator('#replaceWarning').waitFor();
+  await page.click('#modal .primary');
+  assert.deepEqual(await save(), work);
+  await waitDraft();
+  assert.deepEqual(await storageCount(), [3, 3]);
+  await status.click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await point.locator('.forget').click();
+  await point.waitFor({ state: 'detached' });
+  assert.deepEqual(await storageCount(), [2, 2]);
+  await page.click('#cancel');
+
+  // Simulate an interrupted storage transaction. The open project and the
+  // previous draft must both remain usable, with a direct download fallback.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const req = put.apply(this, args);
+      if (this.name === 'projects') this.transaction.abort();
+      return req;
+    };
+  });
+  await editLabel('Keep this even on failure');
+  await page.waitForFunction(() => document.getElementById('sync').innerText.includes('Draft failed'));
+  await status.click();
+  assert.match(await page.textContent('#recoveryMessage'), /Save copy/);
+  const fallback = JSON.parse((await download(page, page.locator('#saveNow'))).text);
+  assert.equal(fallback.entities[0].label, 'Keep this even on failure');
+  assert.deepEqual(fallback.images, work.images);
+  await page.locator('#disableRecovery').waitFor();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.click('#disableRecovery');
+  await page.locator('#enableRecovery').waitFor();
+  assert.deepEqual(await storageCount(), [0, 0]);
+  await page.click('#cancel');
+  await page.reload();
+  assert.match(await status.innerText(), /Session only/);
+  await page.evaluate(() => Object.defineProperty(window, 'indexedDB', {
+    get() { throw new DOMException('Storage denied', 'SecurityError'); },
+  }));
+  await status.click();
+  await page.click('#enableRecovery');
+  await page.waitForFunction(() => document.getElementById('recoveryMessage').textContent.includes('Save copy'));
+  await page.click('#cancel');
+  assert.ok((await save()).entities.length > 1);
+  await page.reload();
+  console.log('Verified session-only privacy, reload and checkpoint recovery, image and note parity, forget, unsaved warnings, and blocked storage.');
+}
+
 async function checkProof(page) {
   await proof(page);
   await page.click('[data-mm="89"]');
@@ -296,6 +425,7 @@ export async function checkWorkflows(browser) {
   try {
     await page.context().setOffline(true);
     await page.goto(html);
+    await checkRecovery(page);
     await checkProof(page);
     await checkSizes(page);
     await checkInline(page);

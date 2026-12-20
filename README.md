@@ -46,6 +46,8 @@ Both lines refer to the same MEK object. The second line adds an inhibitory conn
 > [!IMPORTANT]
 > **Save copy** downloads your full editable `.motif.json` project. Save before closing the standalone editor. To pick up where you left off, choose **File → Open project**. For a collaborator, use [**Export → Share a clean copy**](docs/guide.md#share-an-editable-figure) to review the title, notes and imported images first.
 
+On a trusted device, use **File → Recovery & recent projects** for [automatic local drafts and named checkpoints](docs/guide.md#recover-an-offline-project). The offline editor defaults to **Session only** for shared computers.
+
 ## What you can draw
 
 | In the lab | In Motif |

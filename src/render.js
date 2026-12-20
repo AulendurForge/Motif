@@ -238,7 +238,7 @@ export function lettering(e, n, w, h) {
     })
     .join('');
 }
-export function nodeSVG(n, e, uid, interactive = false, markSize = 14) {
+export function nodeSVG(n, e, uid, interactive = false, markSize = 14, images) {
   const [w, h] = dimensions(e, n),
     k = markSize / 14,
     mark = (x, v) =>
@@ -246,7 +246,7 @@ export function nodeSVG(n, e, uid, interactive = false, markSize = 14) {
       txt(x * k, -h / 2 + 2 * k, v, markSize, '#66470c', 700);
   const badges =
     (n.phosphorylated ? mark(0, 'P') : '') + (n.mark ? mark(n.phosphorylated ? 30 : 0, n.mark) : '');
-  const content = artwork(e, n, uid);
+  const content = artwork(e, n, uid, images);
   const hit = interactive
     ? `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="transparent"/>`
     : '';
@@ -323,11 +323,11 @@ function guides(n, e, scale) {
 export function sorted(p) {
   return [...p.nodes].sort((a, b) => a.z - b.z);
 }
-function drawPanel(p, f, index, select, scale, interactive) {
+function drawPanel(p, f, index, select, scale, interactive, images) {
   const ids = select?.panel === p.id ? select.ids || [select.id] : [];
   const ns = sorted(p),
     renderNode = (n) =>
-      nodeSVG(n, displayed(f.entities, n), 'v' + index + 'n' + p.nodes.indexOf(n) + 's', interactive, f.typography?.marks);
+      nodeSVG(n, displayed(f.entities, n), 'v' + index + 'n' + p.nodes.indexOf(n) + 's', interactive, f.typography?.marks, images);
   const picked = ns.filter((n) => ids.includes(n.id));
   const handles =
     picked.length > 1
@@ -374,7 +374,7 @@ export function render(f, select = null, options = {}) {
     .map(({ x, y, p, index }) =>
       transform(
         `translate(${x} ${y})`,
-        drawPanel(p, f, index, select, options.scale || 1, options.interactive),
+        drawPanel(p, f, index, select, options.scale || 1, options.interactive, options.images),
       ),
     )
     .join('');

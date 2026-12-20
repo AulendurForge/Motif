@@ -96,14 +96,14 @@ function helix(w, h, fill, line, sw, mode) {
     }),
   );
 }
-export function artwork(e, n, uid) {
+export function artwork(e, n, uid, images = media) {
   const [fill, line, fg] = theme(e, n),
     [w, h] = dimensions(e, n),
     sw = n.lineWidth ?? 2;
   const shape = e.shape,
     a = byId.get(shape);
   if (shape === 'image') {
-    const src = media.get(e.media);
+    const src = images.get(e.media);
     if (src)
       return `<image x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" preserveAspectRatio="none" href="${src}"/>`;
     return (

@@ -5,6 +5,8 @@ import { proofDialog } from './proof.js';
 import { measureText } from './preflight.js';
 import { labelEditor, textStyles } from './text-tools.js';
 import { reflowStyles } from './lettering.js';
+import { changed, documentState, Recovery } from './recovery.js';
+import { recoveryDialog, when } from './recovery-dialog.js';
 import { planSketch } from './sketch.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
@@ -103,13 +105,14 @@ let local = initial(signaling()),
   connect = null,
   zoom = 1;
 let focusQueue = Promise.resolve();
-let exportSettings = {};
-const settingsByFigure = new WeakMap();
+const recovery = live ? null : new Recovery();
+const sessions = new WeakMap();
+let session = documentState(state.figure);
+let exportSettings = session.settings;
 let busy = false,
   offline = false,
   timer,
   dirty = false,
-  saved = 1,
   active = 'A';
 const sheet = el('sheet'),
   side = el('sidebar'),
@@ -138,7 +141,7 @@ const select = (name, title, values, value) =>
 const checkbox = (name, title, value) =>
   `<label><input type="checkbox" name="${name}" ${value ? 'checked' : ''}>${title}</label>`;
 const number = (name, title, value, min, max) =>
-  `<label>${title}<input name="${name}" type="number" min="${min}" max="${max}" value="${value}" required></label>`;
+  `<label>${title}<input name="${name}" type="number" min="${min}" max="${max}" value="${esc(value)}" required></label>`;
 function modal(title, body, submit, fn) {
   closeMenu();
   el('modal').innerHTML =
@@ -222,7 +225,7 @@ async function poll(first = false) {
     status();
   }
 }
-async function commit(request) {
+async function commit(request, source = 'new', restored) {
   if (busy) throw Error('Another change is saving. Try again.');
   busy = true;
   try {
@@ -244,7 +247,7 @@ async function commit(request) {
     connect = null;
     if (tool === 'connect') tool = 'select';
     if (request.action === 'load') {
-      exportSettings = {};
+      session = documentState(next.figure, source, restored);
       selected = null;
       mode = 'inspect';
       focus = null;
@@ -253,6 +256,7 @@ async function commit(request) {
     }
     if (request.action === 'load') clipboard = null;
     refresh(next);
+    if (!live && source !== 'restore') captureDraft();
     shareSelection();
     if (next.summary.endsWith('merged')) toast('Merged with a newer edit.');
   } finally {
@@ -281,11 +285,45 @@ function download(suffix, type, content, title = state.figure.title) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-click('save', () => {
+function saveFile() {
   download('.motif.json', 'application/json', JSON.stringify(projectData(), null, 2));
-  saved = state.revision;
+  session.saved = state.figure;
+  session.changed = false;
+  session.downloaded = Date.now();
   status();
-});
+  return captureDraft();
+}
+click('save', saveFile);
+
+async function captureDraft(name) {
+  if (!recovery?.enabled || (session.sample && !session.changed && !session.token && !session.pending && !name)) return;
+  const doc = session;
+  doc.pending = (doc.pending || 0) + 1;
+  status();
+  try {
+    await recovery.write(doc, projectData(), name);
+  } catch (error) {
+    if (name) throw error;
+    toast(error.message);
+  } finally {
+    doc.pending--;
+    status();
+  }
+}
+function showRecovery() {
+  recoveryDialog({
+    modal, storage: recovery, session, unpack, saveFile, capture: captureDraft,
+    restore: (project, entry) => openDocument(project, state.revision, entry),
+    changed: status,
+  });
+}
+if (live) {
+  el('sync').disabled = true;
+  el('sync').title = 'This local workspace saves edits to its database.';
+} else {
+  click('sync', showRecovery);
+  recovery.watch(status);
+}
 
 function shareCopy() {
   const f = state.figure;
@@ -341,21 +379,44 @@ function shareCopy() {
   preview();
 }
 
-async function readProject(file) {
-  if (file.size > 40000000) throw Error('Choose a project under 40 MB.');
-  const { images = {}, ...doc } = JSON.parse(await file.text());
+function unpack({ images = {}, ...doc }) {
   const figure = validate(doc);
   return { figure, images: verifyImages(figure, (key) => images[key]) };
+}
+async function readProject(file) {
+  if (file.size > 40000000) throw Error('Choose a project under 40 MB.');
+  return unpack(JSON.parse(await file.text()));
+}
+const replaceWarning = () =>
+  `<div class="replaceWarning" id="replaceWarning"><strong>Unsaved changes in “${esc(state.figure.title)}”</strong>
+  <small>Save a project file before replacing the canvas. You can undo the switch in this tab.</small>
+  <button type="button" id="saveBefore" class="outline">Save a copy first</button></div>`;
+function offerDownload() {
+  if (el('saveBefore')) click('saveBefore', async () => {
+    const notice = el('replaceWarning');
+    await saveFile();
+    notice.textContent = 'Download requested. Check your files before continuing.';
+  });
+}
+async function openDocument({ figure, images }, baseRevision, restored) {
+  const open = () => commit({ action: 'load', baseRevision, figure, images },
+    restored ? 'restore' : 'file', restored);
+  if (!live && session.changed) {
+    modal('Replace the current figure?', replaceWarning() +
+      `<p>Open “${esc(restored?.name || figure.title)}” in this tab?</p>`,
+      restored ? 'Restore' : 'Open project', open);
+    offerDownload();
+    return;
+  }
+  await open();
+  if (dialog.open) dialog.close();
 }
 el('file').onchange = run(async () => {
   const file = el('file').files[0];
   el('file').value = '';
   if (!file) return;
   const baseRevision = state.revision;
-  const { figure, images } = await readProject(file);
-  await commit({ action: 'load', baseRevision, figure, images });
-  saved = state.revision;
-  status();
+  await openDocument(await readProject(file), baseRevision);
 });
 click('title', () =>
   modal(
@@ -538,8 +599,10 @@ function refresh(next) {
     checkImage(k, value);
     media.set(k, value);
   }
-  exportSettings = settingsByFigure.get(next.figure) || exportSettings;
-  settingsByFigure.set(next.figure, exportSettings);
+  session = sessions.get(next.figure) || session;
+  sessions.set(next.figure, session);
+  exportSettings = session.settings;
+  session.changed = !live && changed(session, next.figure);
   state = next;
   active = panel().id;
   if (!state.figure.panels.some((p) => p.id === focus)) focus = null;
@@ -549,15 +612,25 @@ function refresh(next) {
   sidebar();
 }
 function status() {
+  const draft = recovery?.enabled;
+  const fileState = session.changed ? 'Unsaved changes' : 'Offline';
+  if (!live) {
+    const last = session.downloaded ? 'Last project download requested ' + when(session.downloaded) + '. ' : '';
+    el('sync').title = last + (recovery.problem || (draft && session.savedAt
+      ? 'Draft saved in this browser ' + when(session.savedAt) + '. '
+      : draft ? 'Recovery enabled. ' : 'Session only. ')) + 'Open recovery & recent projects.';
+    el('save').title = last + 'Download an editable project file.';
+  }
   el('sync').innerHTML =
     icon(live && !offline ? 'check' : 'local', 15) +
     (live
       ? offline
         ? 'Disconnected'
         : 'Saved locally'
-      : state.revision === saved
-        ? 'Offline'
-        : 'Unsaved changes');
+      : draft && recovery.problem ? 'Draft failed · Save copy'
+      : draft && session.pending ? 'Saving draft…'
+      : draft && session.savedAt ? 'Draft saved' + (session.changed ? ' · File unsaved' : '')
+      : fileState + (draft ? ' · Recovery on' : ' · Session only'));
   el('revision').textContent = 'Revision ' + state.revision;
   el('revision').title = state.source + ' · ' + state.summary;
 }
@@ -770,7 +843,8 @@ function newFigure(key) {
   const def = templates.find((t) => t[0] === key);
   modal(
     'New figure',
-    '<p>Start from a template or a blank canvas. You can undo this change.</p>' +
+    (!live && session.changed ? replaceWarning() :
+      '<p>Start from a template or a blank canvas. You can undo this change.</p>') +
       select(
         'backdrop',
         'Start with',
@@ -788,6 +862,7 @@ function newFigure(key) {
       if (small()) main.classList.add('noLib');
     },
   );
+  offerDownload();
 }
 function help() {
   modal(
@@ -1448,6 +1523,7 @@ const menus = {
   file: () => [
     ['New figure', () => newFigure(), ''],
     ['Open project…', () => el('file').click(), '⌘O'],
+    ...(!live ? [['Recovery & recent projects…', showRecovery]] : []),
     ['Save copy', () => el('save').click(), '⌘S'],
     ['Save selection', saveSelection, '', !nodes().length],
     ['Rename', () => el('title').click()],
@@ -2293,7 +2369,7 @@ window.addEventListener('blur', () => {
   updateTools();
 });
 window.addEventListener('beforeunload', (e) => {
-  if (dirty || (!live && state.revision !== saved)) {
+  if (dirty || (!live && session.changed)) {
     e.preventDefault();
     e.returnValue = true;
   }

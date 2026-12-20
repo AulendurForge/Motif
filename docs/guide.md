@@ -6,7 +6,7 @@ A local figure editor for molecular mechanisms and pathways. A researcher and a 
 
 ## Try the editor
 
-Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) in a desktop browser. The latest [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes editable examples. Extract it before opening the editor. The whole editor and its illustration library work offline. Use **Save copy** before closing the tab. The downloaded `.motif.json` project contains your editable figure. **File → Open project** brings it back. The standalone file keeps unsaved work in memory.
+Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) in a desktop browser. The latest [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes editable examples. Extract it before opening the editor. The whole editor and its illustration library work offline. Use **Save copy** before closing the tab. The downloaded `.motif.json` project contains your editable figure. **File → Open project** brings it back. The standalone file defaults to [session-only storage](#recover-an-offline-project).
 
 1. Choose **Insert → Sketch a pathway**. Try the example below. Change the direction and watch the preview. Choose **New panel** to keep the original drawing.
 2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.
@@ -51,6 +51,16 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Save selection** in File creates a reusable project with only those objects and their internal interactions. Choose **Insert → Saved assembly** or drop the project file on a panel to insert an independent group. A multi-panel file lets you choose one source panel. Increase the destination page size if the group is too large.
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
+
+## Recover an offline project
+
+On a shared computer, leave **Session only** on. This keeps your work in the current tab. **Save copy** downloads a project. The time shown is when Motif requested the download. Check your download folder before closing the tab.
+
+On a trusted device, select **File → Recovery & recent projects → Turn on recovery**. You can also click the status beside the figure title. After an edit, wait for **Draft saved**. Text still being typed into an open form is saved only after you apply it. Before a major revision, give it a name and choose **Save checkpoint**.
+
+To resume, open the same editor at the same address in the same browser profile. Under **Recovery & recent projects**, check the thumbnail and timestamp and select **Restore**. A checkpoint stays intact when you edit the restored copy. **Forget** removes one local copy. **Forget all and switch to session only** clears drafts and checkpoints for this editor. These actions leave the current canvas and downloaded files in place.
+
+Browser storage can be unavailable, full or cleared. Moving or renaming the HTML file can also change which drafts you see. Keep separate project files for important work. The live Node workspace continues to save to its own local database.
 
 ## Format scientific labels
 

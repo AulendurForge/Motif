@@ -180,6 +180,13 @@ header {
   margin-left: 5px;
   font-size: 12px;
   white-space: nowrap;
+  font-weight: 400;
+  min-height: 23px;
+  padding: 2px 4px;
+}
+#sync:disabled {
+  cursor: default;
+  opacity: 1;
 }
 #menus {
   display: flex;
@@ -1011,6 +1018,75 @@ dialog .row {
   }
 }
 
+dialog:has(#recovery) {
+  width: min(590px, 94vw);
+}
+.recoveryMode, .replaceWarning {
+  padding: 14px;
+  background: var(--muted);
+  border-radius: 9px;
+}
+.replaceWarning {
+  display: grid;
+  gap: 8px;
+  color: #804817;
+  background: #fff6e8;
+  overflow-wrap: anywhere;
+}
+.replaceWarning button {
+  background: white;
+}
+.fileSummary, .checkpoint, .recentCopy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.fileSummary, .recoveryMode {
+  margin-bottom: 3px;
+}
+#recoveryMessage:empty {
+  display: none;
+}
+#recentProjects {
+  max-height: clamp(130px, 35vh, 390px);
+  overflow-y: auto;
+}
+.recentCopy {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.recentCopy img {
+  object-fit: contain;
+  border-radius: 6px;
+  width: 102px;
+  height: 70px;
+  background: var(--muted);
+  border: 1px solid var(--line);
+}
+.copyDetails {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.copyActions {
+  display: grid;
+  gap: 3px;
+}
+#disableRecovery {
+  justify-self: start;
+  white-space: normal;
+}
+@media (max-width: 550px) {
+  .fileSummary, .checkpoint {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .recentCopy img {
+    width: 56px;
+    height: 46px;
+  }
+}
 dialog:has(.inlineLabel) {
   position: fixed;
   margin: 0;

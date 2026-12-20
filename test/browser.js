@@ -90,6 +90,10 @@ try {
   };
   await page.goto(url);
   await waitRevision(1);
+  assert.equal(await page.innerText('#sync'), 'Saved locally');
+  await click('[data-menu=file]');
+  assert.doesNotMatch(await page.innerText('#popover'), /Recovery/);
+  await page.keyboard.press('Escape');
   const publication = async (format) => {
     await click('#export');
     await page.locator('#popover button').filter({ hasText: 'Publication export' }).click();
@@ -386,6 +390,8 @@ try {
     'State transitions, extension, replacement, pen, recolor, multi-object transforms, and drag-on phosphorylation passed.',
   );
   await page.setInputFiles('#file', included);
+  await page.locator('#replaceWarning').waitFor();
+  await click('#modal .primary');
   await waitRevision(31);
   const art = page.locator('[data-node=image] image');
   assert.equal(await art.count(), 1);
