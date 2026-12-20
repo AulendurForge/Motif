@@ -321,8 +321,11 @@ export function sorted(p) {
 function drawPanel(p, f, index, select, scale, interactive, images) {
   const ids = select?.panel === p.id ? select.ids || [select.id] : [];
   const ns = sorted(p),
+    // The editor and print page coexist. Hidden editor definitions cannot
+    // supply the print page's clip paths, gradients or masks.
     renderNode = (n) =>
-      nodeSVG(n, displayed(f.entities, n), 'v' + index + 'n' + p.nodes.indexOf(n) + 's', interactive, f.typography?.marks, images);
+      nodeSVG(n, displayed(f.entities, n), (interactive ? 'editor' : '') + 'v' + index + 'n' +
+        p.nodes.indexOf(n) + 's', interactive, f.typography?.marks, images);
   const picked = ns.filter((n) => ids.includes(n.id));
   const handles =
     picked.length > 1

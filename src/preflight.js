@@ -56,7 +56,8 @@ function owner(el, panels) {
   if (!panel) return { role: 'Legend' };
   const node = el.closest('[data-node]'), edge = el.closest('[data-edge]');
   const id = node?.dataset.node || edge?.dataset.edge;
-  const role = el.closest('[data-scale-bar]') ? 'Scale bar' : el.localName === 'image' ? 'Image'
+  const role = el.hasAttribute('data-plot-row') ? 'Plot label'
+    : el.closest('[data-scale-bar]') ? 'Scale bar' : el.localName === 'image' ? 'Image'
     : node ? (el.hasAttribute('data-caption') ? 'Label' : 'Mark')
     : edge ? 'Arrow' : el.closest('[data-title]') ? 'Heading' : 'Backdrop';
   return { panel: panel.p.id, letter: panel.letter, page: panel.page,
@@ -108,7 +109,7 @@ export function labelOverlaps(texts) {
     for (let j = index + 1; j < ordered.length; j++) {
       const b = ordered[j];
       if (b.box.x >= a.box.r) break;
-      if (a.panel !== b.panel || (a.id && a.id === b.id && a.role === b.role)) continue;
+      if (a.panel !== b.panel || (a.id && a.id === b.id && a.role === b.role && a.role !== 'Plot label')) continue;
       const overlap = Math.min(a.units, b.units) * 0.14;
       if (!overlaps(a.box, b.box, -overlap)) continue;
       const key = [a.panel, ...[a, b].map((t) => (t.id || t.name) + '-' + t.role).sort()].join('/');

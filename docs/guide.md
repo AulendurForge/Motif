@@ -65,6 +65,14 @@ For an image with square pixels, choose **Scale bar** and enter the known physic
 
 The print preview reports effective resolution using the visible pixels at the chosen physical width. A 240-pixel image spanning 120 mm has 50.8 effective ppi at any export resolution.
 
+### Bring in a vector plot
+
+Choose **Insert → Image or SVG plot** or drop an SVG on the page. Check the preview against your source, including fonts and clipping. Double-click a text element or choose **Edit plot text** to revise a label. Individual curves remain vector paths in the exported SVG. Change data and axes in the source plotting program, then use **Replace image**.
+
+The importer accepts a subset of SVG, including solid-color paths and basic shapes, transforms, simple rectangular clips, local point symbols and single-line text. Export labels as plain SVG text and use inline styling. Text converted to outlines remains paths. External resources, scripts, embedded images, complex stylesheets, nested text spans and filters are unsupported. Use PNG when the drawing needs an unsupported feature. The import limit is 2 MB and 4,000 visible elements.
+
+Motif stores typed drawing elements and text. The XML file and its metadata are excluded. Review the visible and clipped plot content before sharing. A clean editable copy replaces imported plots with placeholders unless you include the images.
+
 ## Compare experimental conditions
 
 Duplicate a panel with **+**. The new copies share their molecular identity. Hover over **All linked copies** to locate them on the canvas and in the panel tabs. A shared label or palette change applies across copies. Individual label overrides and custom fills take priority. **Reset** clears the local name and color overrides. **Unlink** preserves what you see and makes that object independent.

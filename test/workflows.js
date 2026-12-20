@@ -513,6 +513,78 @@ async function checkPanels(page) {
   console.log('Verified linked scopes, sync, local states, compare, unlink, draggable panel order and a single custom legend.');
 }
 
+async function checkPlot(page) {
+  const plot = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 240">
+    <metadata>Private source filename</metadata>
+    <defs>
+      <clipPath id="private-plot"><rect x="0" y="0" width="320" height="150"/></clipPath>
+      <circle id="point" cx="0" cy="0" r="5" fill="#257b81"/>
+    </defs>
+    <rect width="400" height="240" fill="white"/>
+    <g transform="translate(45 32)" font-family="Arial" font-size="16">
+      <path d="M0 0V150H320" stroke="#233746" fill="none" stroke-width="2"/>
+      <g clip-path="url(#private-plot)">
+        <polyline points="0,130 85,95 185,120 240,53 380,22" style="fill:none;stroke:#24727c;stroke-width:4"/>
+        <use x="240" y="53" xlink:href="#point"/>
+      </g>
+      <text x="150" y="185" text-anchor="middle">Time</text>
+      <text transform="translate(-14 75) rotate(-90)" text-anchor="middle">Signal</text>
+    </g>
+  </svg>`;
+  const file = (s) => ({ name: 'plot.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(s) });
+  const save = async () => JSON.parse((await download(page, page.locator('#save'))).text);
+  await openProject(page, blank('Vector plot'));
+  await page.setInputFiles('#photo', file(plot.replace('</svg>', '<foreignObject/></svg>')));
+  await page.waitForFunction(() => document.getElementById('toast').innerText.includes('embedded'));
+  assert.equal(await page.locator('#sheet [data-node]').count(), 0);
+  await page.setInputFiles('#photo', file(plot));
+  await page.locator('#modal .plotPreview').waitFor();
+  assert.match(await page.textContent('#modal'), /2 editable text elements/);
+  await page.screenshot({ path: 'artifacts/qa/plot-import.png' });
+  await page.click('#modal .primary');
+  const node = page.locator('#sheet [data-node=image]');
+  assert.equal(await node.locator('text').count(), 2);
+  await node.locator('text').filter({ hasText: 'Time' }).dblclick();
+  assert.equal(await page.inputValue('#plotText'), 'Time');
+  await page.fill('#plotText', 'Elapsed time (min)');
+  await page.click('#modal .primary');
+  assert.match(await node.textContent(), /Elapsed time/);
+  const saved = await save();
+  assert.doesNotMatch(JSON.stringify(saved), /Private source|private-plot|<svg/);
+  await page.click('#undo');
+  assert.doesNotMatch(await node.textContent(), /Elapsed/);
+  await page.click('#redo');
+  assert.deepEqual(await save(), saved);
+  saved.title = 'Reopened vector plot';
+  await openProject(page, saved);
+  assert.match(await node.textContent(), /Elapsed time/);
+  await node.click();
+  await page.click('#editPlot');
+  await page.screenshot({ path: 'artifacts/qa/plot-edit.png' });
+  await page.click('#cancel');
+  const svg = await download(page, await exported(page, 'Editable SVG'));
+  assert.match(svg.text, /Elapsed time \(min\)<\/text>/);
+  assert.doesNotMatch(svg.text, /data-plot|<image|Private source|private-plot/);
+  writeFileSync('artifacts/qa/plot.svg', svg.data);
+  await proof(page);
+  await page.click('[data-mm="89"]');
+  await page.selectOption('#modal [name=format]', 'pdf');
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.click('#modal .primary');
+  assert.ok(await page.evaluate(() => {
+    const clips = [...document.querySelectorAll('#printPage [clip-path]')];
+    return clips.length >= 4 && clips.every((el) => {
+      const id = el.getAttribute('clip-path').slice(5, -1);
+      return document.getElementById(id)?.closest('#printPage');
+    });
+  }), 'Every print clip path resolves within the print page');
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  writeFileSync('artifacts/qa/plot-89.pdf', pdf);
+  assert.doesNotMatch(pdf.toString('latin1'), /\/Subtype\s*\/Image\b/);
+  await page.evaluate(() => { delete window.print; });
+  console.log('Verified SVG plot import, editable text, Undo, reopening, metadata removal and vector PDF.');
+}
+
 async function checkImages(page) {
   const initial = apply(blank('Image editing', 480, 300), [{
     op: 'placeAsset', panel: 'A', id: 'title', asset: 'text', label: 'Signal', x: 75, y: 20, w: 100, h: 25,
@@ -795,6 +867,7 @@ export async function checkWorkflows(browser) {
     await checkSearch(page);
     await checkPlacement(page);
     await checkPanels(page);
+    await checkPlot(page);
     await checkImages(page);
     await checkSizes(page);
     await checkClipboard(page);

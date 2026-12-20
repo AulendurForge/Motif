@@ -55,7 +55,8 @@ const pixel = z.number().int().positive().max(1000000);
 const pixels = z.strictObject({ w: pixel, h: pixel });
 const entity = z.strictObject({
   id,
-  pixels: pixels.optional(),
+  pixels: pixels.nullish(),
+  plotSize: z.strictObject({ w: z.number().positive().max(1e7), h: z.number().positive().max(1e7) }).nullish(),
   media: z
     .string()
     .regex(/^[0-9a-f]{32}$/)
@@ -273,7 +274,10 @@ export function validate(input) {
   for (const e of f.entities) {
     checkStyles(e, e.label);
     if (e.shape === 'image' && !e.media) throw Error('Local images must be inserted from the editor.');
-    if (e.pixels && e.shape !== 'image') throw Error('Only images have source pixels.');
+    if (!e.pixels) delete e.pixels;
+    if (!e.plotSize) delete e.plotSize;
+    if ((e.pixels || e.plotSize) && e.shape !== 'image') throw Error('Only images have source dimensions.');
+    if (e.pixels && e.plotSize) throw Error('Choose a vector plot or a raster image.');
     if (e.shape === 'ink' && !e.trace) throw Error('Missing freehand path.');
   }
   unique(f.panels);
@@ -460,8 +464,8 @@ export function apply(input, raw) {
       case 'editNode': {
         const n = get(p.nodes, id);
         const entity = get(f.entities, changes.entity || n.entity);
-        if (entity.pixels && (changes.keepRatio ?? n.keepRatio) !== false) {
-          const ratio = ('crop' in changes ? changes.crop : n.crop) || entity.pixels;
+        if ((entity.pixels || entity.plotSize) && (changes.keepRatio ?? n.keepRatio) !== false) {
+          const ratio = ('crop' in changes ? changes.crop : n.crop) || entity.pixels || entity.plotSize;
           if (('w' in changes) !== ('h' in changes) || (changes.keepRatio && n.keepRatio === false && !changes.h)) {
             const axis = 'h' in changes ? 'h' : 'w';
             Object.assign(changes, proportional(ratio, axis, changes[axis] || n[axis]));

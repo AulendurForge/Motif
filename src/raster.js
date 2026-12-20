@@ -26,8 +26,8 @@ export function validateRaster(n, e) {
       if (scaledLength(n, e.pixels) < 0.01) throw Error('The scale bar is too short to display.');
     }
   }
-  if (e.shape === 'image' && e.pixels && n.keepRatio !== false && n.w && n.h) {
-    const { w, h } = cropArea(e.pixels, n.crop);
+  if (e.shape === 'image' && (e.pixels || e.plotSize) && n.keepRatio !== false && n.w && n.h) {
+    const { w, h } = cropArea(e.pixels || e.plotSize, n.crop);
     // Both dimensions are rounded to integer drawing units.
     const tolerance = Math.max(h, w) * (Math.min(n.w, n.h) === 1 ? 1 : 0.5) + Math.min(h, w) * 0.5;
     if (Math.abs(n.w * h - n.h * w) > tolerance)

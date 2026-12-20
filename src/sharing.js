@@ -7,7 +7,7 @@ import { legendTypes } from './render.js';
 // Only for Motif-generated SVG. Object IDs can originate in a private sketch.
 // Keep real SVG ids, clip paths, gradients, editable text and image hrefs intact.
 export function artworkSVG(svg) {
-  return svg.replace(/ data-(?:node|edge|panel|title|caption|scale-bar)="[^"]*"/g, '');
+  return svg.replace(/ data-(?:node|edge|panel|title|caption|scale-bar|plot-row)="[^"]*"/g, '');
 }
 
 export function sharingSummary(f) {
@@ -102,6 +102,7 @@ export function sharedProject(input, options = {}, readImage = () => null) {
       }
       delete e.media;
       delete e.pixels;
+      delete e.plotSize;
     }
     if (e.shape !== 'ink') delete e.trace;
   }

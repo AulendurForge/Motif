@@ -19,6 +19,8 @@ import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
 import { proportional } from './raster.js';
 import { cropDialog, barDialog } from './image-tools.js';
+import { importPlot } from './plot-import.js';
+import { isPlot, readPlot, encodePlot, plotPreview } from './plot.js';
 import { motifs, expandMotif, motifFigure } from './motifs.js';
 import { cellBiology, collection } from './illustrations/catalog.js';
 import {
@@ -157,6 +159,7 @@ const number = (name, title, value, min, max) =>
   `<label>${title}<input name="${name}" type="number" min="${min}" max="${max}" value="${esc(value)}" required></label>`;
 function modal(title, body, submit, fn) {
   closeMenu();
+  el('toast').hidden = true;
   el('modal').innerHTML =
     `<h2>${esc(title)}</h2><form class="stack">${body}<div class="error" role="alert"></div><div class="row"><button type="button" id="cancel">${fn ? 'Cancel' : 'Close'}</button>${fn ? `<button class="primary">${esc(submit)}</button>` : ''}</div></form>`;
   el('cancel').onclick = () => dialog.close();
@@ -384,7 +387,8 @@ function shareCopy() {
   if (images.length) {
     for (const [i, key] of images.entries()) {
       const img = new Image();
-      img.src = media.get(key);
+      const src = media.get(key);
+      img.src = isPlot(src) ? plotPreview(src) : src;
       img.alt = 'Original image ' + (i + 1);
       el('shareImages').append(img);
     }
@@ -401,6 +405,7 @@ async function readProject(file) {
   if (file.size > 40000000) throw Error('Choose a project under 40 MB.');
   const doc = unpack(JSON.parse(await file.text()));
   for (const [key, src] of Object.entries(doc.images)) {
+    if (isPlot(src)) continue;
     const pixels = await sourceSize(src);
     for (const e of doc.figure.entities.filter((e) => e.media === key))
       if (e.pixels && (e.pixels.w !== pixels.w || e.pixels.h !== pixels.h))
@@ -1732,7 +1737,7 @@ const menus = {
     ['Biological asset', () => libraryTab('assets')],
     ['Linked copy', reuseMolecule],
     ['Saved assembly…', () => el('insertProject').click()],
-    ['Local image…', () => el('photo').click()],
+    ['Image or SVG plot…', () => el('photo').click()],
     ['Freehand drawing', () => setTool('pen'), 'P'],
     ['Text box', () => setTool('text'), 'T'],
     ['Basic shape', () => libraryTab('shapes')],
@@ -1884,7 +1889,10 @@ function inspector() {
     ` : ''}
     ${linkedView || n.labelOverride ? `<label>Label on this copy<textarea rows="${n.labelOverride.includes('\n') ? 3 : 1}" name="labelOverride" maxlength="240" placeholder="Use shared label">${esc(n.labelOverride)}</textarea></label>` : ''}`) +
           (linkedView && n.syncStyle ? '<small class="syncNote">Style changes affect synchronized copies.</small>' : '') +
-          (e.shape === 'image' && !multi
+          (e.plotSize && !multi
+            ? `<small>Vector plot · paths and text</small>${check('keepRatio', 'Keep proportions', n.keepRatio !== false)}
+              ${button('editPlot', 'Edit plot text…')}<small>Double-click a plot label to edit its text. The project and SVG include the plot data.</small>`
+            : e.shape === 'image' && !multi
             ? `<small id="imageInfo">${e.pixels ? e.pixels.w + ' × ' + e.pixels.h + ' source px' : 'Local image'}${n.crop ? ' · ' + n.crop.w + ' × ' + n.crop.h + ' visible' : ''}</small>
               ${check('keepRatio', 'Keep proportions', n.keepRatio !== false)}
               <div class="row equal">${button('cropPhoto', 'Crop…')}${button('scaleBar', 'Scale bar…')}</div>
@@ -1967,8 +1975,11 @@ function inspector() {
             changeNode(n, changes),
           ], base) });
         };
-        click('cropPhoto', () => editImage(cropDialog));
-        click('scaleBar', () => editImage(barDialog));
+        if (e.plotSize) click('editPlot', () => editPlot(n));
+        else {
+          click('cropPhoto', () => editImage(cropDialog));
+          click('scaleBar', () => editImage(barDialog));
+        }
       } else click('replaceArt', () => replaceArt(n));
       if (el('chainState')) click('chainState', () => chainCopy(n));
     }
@@ -1996,7 +2007,7 @@ function inspector() {
       if (k === 'noLine') return setNodes({ stroke: v ? 'none' : '' });
       if (!multi && e.shape === 'image' &&
           ((['w', 'h'].includes(k) && n.keepRatio !== false) || (k === 'keepRatio' && v))) {
-        const original = n.crop || e.pixels || { w, h };
+        const original = n.crop || e.pixels || e.plotSize || { w, h };
         return setNodes({ ...proportional(original, k === 'h' ? 'h' : 'w', k === 'keepRatio' ? w : v), keepRatio: true });
       }
       return setNodes({ [k]: v });
@@ -2217,7 +2228,8 @@ function moving(d, point, event) {
     H = clamp(Math.round(H), 8, 5000);
     if (selectedEntity(n).shape === 'image' && n.keepRatio !== false) {
       const axis = !sx || (sy && Math.abs(delta.y / h) > Math.abs(delta.x / w)) ? 'h' : 'w';
-      ({ w: W, h: H } = proportional(n.crop || selectedEntity(n).pixels || { w, h }, axis, axis === 'w' ? W : H));
+      const e = selectedEntity(n);
+      ({ w: W, h: H } = proportional(n.crop || e.pixels || e.plotSize || { w, h }, axis, axis === 'w' ? W : H));
     }
     const offset = rotate((sx * (W - w)) / 2, (sy * (H - h)) / 2, n.rotation);
     const pos = n.dock
@@ -2388,6 +2400,7 @@ canvas.addEventListener(
       ) {
         lastClick = null;
         choose([id], p);
+        if (selectedEntity(n).plotSize) return editPlot(n, target.closest('[data-plot-row]')?.dataset.plotRow);
         rename(n);
         return;
       }
@@ -2922,11 +2935,53 @@ async function sourceSize(src) {
   catch { throw Error('This image could not be decoded. Check the original file.'); }
   return { w: img.naturalWidth, h: img.naturalHeight };
 }
+function editPlot(n, row) {
+  const f = state.figure, p = panel(), revision = state.revision;
+  const e = get(f.entities, n.entity);
+  const src = media.get(e.media), plot = structuredClone(readPlot(src));
+  const labels = plot.items.flatMap((item, i) => item.type === 'text' ? [[String(i), item.text]] : []);
+  if (!labels.length) return toast('No plain text in this plot. Export text as text from the source application.');
+  const local = linkedCopies(f, n).length > 1;
+  modal('Edit plot text',
+    `<img class="plotPreview" id="plotPreview" alt="Edited vector plot" src="${plotPreview(src)}">
+    ${select('plotIndex', 'Text element', labels, row || labels[0][0])}
+    <label>Text<input id="plotText" maxlength="500" required></label>
+    <small>Check the label width against the other elements. ${local ? 'Editing makes this plot independent of its linked copies.' : 'The plot remains vector artwork.'}</small>`,
+    'Apply text', async () => {
+      const data = encodePlot(plot);
+      if (data === src) return;
+      const key = crypto.randomUUID().replaceAll('-', '');
+      const id = nextId(f.entities, 'plot');
+      const operations = local ? [
+        { op: 'addEntity', entity: { ...e, id, media: key } }, changeNode(n, { entity: id }, p),
+      ] : [{ op: 'editEntity', id: e.id, changes: { media: key } }];
+      await commit({ action: 'apply', baseRevision: revision, operations, images: { [key]: data } });
+    });
+  const picker = $('#modal [name=plotIndex]'), text = el('plotText');
+  picker.onchange = () => {
+    text.setCustomValidity('');
+    text.value = plot.items[picker.value].text;
+    text.focus();
+    text.select();
+  };
+  text.oninput = () => {
+    if (!text.value.trim()) {
+      text.setCustomValidity('Enter a label.');
+      return;
+    }
+    text.setCustomValidity('');
+    plot.items[picker.value].text = text.value;
+    picker.selectedOptions[0].textContent = text.value;
+    el('plotPreview').src = plotPreview(encodePlot(plot));
+  };
+  picker.onchange();
+}
 async function addImage(file, p = panel(), point, replace, baseRevision = state.revision) {
-  if (!file || !['image/png', 'image/jpeg'].includes(file.type))
-    throw Error('Choose a PNG or JPEG file.');
+  const vector = file && (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name));
+  if (!file || !(vector || ['image/png', 'image/jpeg'].includes(file.type)))
+    throw Error('Choose a PNG, JPEG or SVG plot.');
   if (file.size > 18 * 1024 * 1024) throw Error('Choose an image under 18 MB.');
-  const src = await new Promise((resolve, reject) => {
+  const src = vector ? importPlot(await file.text()) : await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(Error('Cannot read the file.'));
     reader.onload = () => resolve(reader.result);
@@ -2934,34 +2989,39 @@ async function addImage(file, p = panel(), point, replace, baseRevision = state.
   });
   const key = crypto.randomUUID().replaceAll('-', '');
   checkImage(key, src);
-  const pixels = await sourceSize(src);
+  const plot = vector && readPlot(src);
+  const pixels = vector ? { w: plot.view[2], h: plot.view[3] } : await sourceSize(src);
+  const metadata = { media: key, pixels: vector ? null : pixels, plotSize: vector ? pixels : null };
+  const preview = vector ? `<img class="plotPreview" alt="Imported plot" src="${plotPreview(src)}">
+    <small>${plot.items.filter((i) => i.type === 'text').length} editable text elements. Check the plot geometry and fonts against the original.</small>` : '';
   if (state.revision !== baseRevision) throw Error('The figure changed. Please insert again.');
   const { w, h } = pixels;
   const id = nextId([...state.figure.entities, ...allItems(p)], 'image');
-  const entity = { id, label: 'Image', shape: 'image', color: 'slate', media: key, pixels };
+  const entity = { id, label: vector ? 'Vector plot' : 'Image', shape: 'image', color: 'slate', ...metadata };
   const operations = [];
   const place = async () => {
     await commit({ action: 'apply', operations, baseRevision, images: { [key]: src } });
     choose([replace?.id || id], get(state.figure.panels, p.id));
     setTool('select');
-    toast(replace ? 'Replaced this image · Check the alignment of annotations' :
+    toast(replace ? 'Replaced this image · Check the alignment of annotations' : vector ?
+      'Vector plot added · Double-click plot text to edit' :
       'Image added locally. Exported SVG includes the original image.');
   };
   if (replace) {
     const old = get(state.figure.entities, replace.entity);
     const changes = { crop: null, bar: null, keepRatio: true, ...proportional(pixels, 'w', replace.w) };
     if (linkedCopies(state.figure, replace).length > 1) {
-      operations.push({ op: 'addEntity', entity: { ...old, id, media: key, pixels } });
+      operations.push({ op: 'addEntity', entity: { ...old, id, ...metadata } });
       changes.entity = id;
-    } else operations.push({ op: 'editEntity', id: old.id, changes: { media: key, pixels } });
+    } else operations.push({ op: 'editEntity', id: old.id, changes: metadata });
     operations.push(changeNode(replace, changes, p));
-    if (replace.crop || replace.bar || changes.h !== replace.h || changes.entity)
+    if (vector || old.plotSize || replace.crop || replace.bar || changes.h !== replace.h || changes.entity)
       return modal('Replace this image?',
-        `<p>Keep the center and the annotations. The new image will be ${changes.w} × ${changes.h} drawing units.</p>
+        preview + `<p>Keep the center and the annotations. The new image will be ${changes.w} × ${changes.h} drawing units.</p>
         <small>The new file starts uncropped and uncalibrated. Linked copies keep their existing image. Check the alignment and scale after replacing.</small>`, 'Replace image', place);
     return place();
   }
-  const s = Math.min(1, (p.width * 0.55) / w, (p.height * 0.62) / h);
+  const s = Math.min(vector ? Infinity : 1, (p.width * 0.55) / w, (p.height * 0.62) / h);
   const size = proportional(pixels, 'w', s * w);
   point ??= findSpace(state.figure, p, size.w, size.h);
   const node = {
@@ -2972,6 +3032,7 @@ async function addImage(file, p = panel(), point, replace, baseRevision = state.
     placement: 'hidden',
   };
   operations.push({ op: 'addEntity', entity }, { op: 'addNode', panel: p.id, node });
+  if (vector) return modal('Insert SVG plot', preview, 'Insert plot', place);
   await place();
 }
 el('photo').onchange = run(async () => {
@@ -3077,7 +3138,7 @@ function transformSelection(d, pt, event) {
       changes.w = clamp(Math.round(w * sx), 8, 5000);
       changes.h = clamp(Math.round(h * sy), 8, 5000);
       if (selectedEntity(n).shape === 'image' && n.keepRatio !== false)
-        Object.assign(changes, proportional(n.crop || selectedEntity(n).pixels || { w, h }, 'w', changes.w));
+        Object.assign(changes, proportional(n.crop || selectedEntity(n).pixels || selectedEntity(n).plotSize || { w, h }, 'w', changes.w));
       changes.fontSize = clamp(Math.round(n.fontSize * Math.min(sx, sy)), 5, 200);
     }
     if (Object.keys(changes).length) ops.push(changeNode(n, changes));

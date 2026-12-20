@@ -16,6 +16,10 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/illustrations/` | The cell biology index, native drawing functions, repeat geometry, and detail colors |
 | `src/render.js` | Panel layout, geometry, shape and text rendering, arrowheads, SVG, approximate bounds and collision checks |
 | `src/publication.js` | Millimeter dimensions, label-size estimates and PNG print density |
+| `src/raster.js`, `src/image-tools.js` | Source pixel geometry, cropping, proportional resizing and calibrated scale bars |
+| `src/plot-import.js`, `src/plot.js` | Detached SVG import, typed plot validation and local vector rendering |
+| `src/tiff.js` | [TIFF 6.0](https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf) uncompressed RGB output with resolution tags |
+| `src/placement.js` | Free-space search, connector bends, placement previews and fitting |
 | `src/preflight.js`, `src/proof.js` | Browser text and stroke measurements, advisory checks and export preview |
 | `src/lettering.js`, `src/text-tools.js` | Plain-text labels with optional character ranges, inline editing and figure-wide type |
 | `src/panels.js`, `src/comparison.js`, `src/panel-tools.js` | Shared geometry, optional bidirectional position and style links, condition comparison, layout and legend editing |
@@ -98,7 +102,9 @@ The bundle contains original programmatic drawings and a curated [Bioicons CC0 s
 
 To reproduce the bundled catalog, run `python3 scripts/catalog.py /path/to/bioicons` against a checkout at `30f1dd71314bf99d22668318769e5f91834660ee` with `static/icons/icons.json` and `static/icons/cc-0` present. Building the app from the archive needs only the included catalog. Recheck metadata, visual fidelity and saved document compatibility before replacing it.
 
-Imported PNG and JPEG data lives separately in the local image table. Browser requests can omit previously loaded image bytes. The portable project file embeds its placed images. The MCP renderer has no populated image cache and emits placeholders. A hosted model can still receive the structured figure, text, notes and vector previews. Agents with other filesystem tools may have separate access. The database retains recent history and can retain unreferenced images. Store the workspace in a suitable local folder.
+Imported PNG and JPEG data and typed vector plots live separately in the local image table. Browser requests can omit previously loaded image bytes. The portable project file embeds its placed images. The MCP renderer has no populated image cache and emits placeholders. A hosted model can still receive the structured figure, text, notes and vector previews. Agents with other filesystem tools may have separate access. The database retains recent history and can retain unreferenced images. Store the workspace in a suitable local folder.
+
+The SVG importer reads a detached document. A plot stores a list of typed paths, transforms, paint values, clipping rectangles and text, checked again when loading a file. The renderer generates fresh markup and escapes text. Raw XML, resource URLs and CSS are excluded. Cropped raster objects preserve the original image data in an editable project and SVG. Only the browser hydrates these media records.
 
 ## Current limits
 

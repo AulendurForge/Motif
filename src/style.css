@@ -1607,6 +1607,15 @@ dialog:has(#comparison) {
   cursor: crosshair;
   touch-action: none;
 }
+.plotPreview {
+  display: block;
+  width: 100%;
+  height: min(300px, 37vh);
+  object-fit: contain;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: white;
+}
 
 dialog:has(#sketchPreview) {
   width: min(610px, 94vw);

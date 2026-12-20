@@ -56,7 +56,7 @@ On a trusted device, use **File → Recovery & recent projects** for [automatic 
 | A signaling cascade | Choose among 16 connection types, including activation, inhibition, binding, phosphorylation, and translocation. Drag endpoints, bend an arrow, or mark a proposed interaction. |
 | Two experimental conditions | Duplicate a panel, change one molecular state, and keep shared labels consistent across the figure. |
 | A recurring complex | Start with one of 12 [editable assemblies](docs/media/assemblies.png) or save a selection and reuse it in another project. |
-| A composite figure | Combine diagrams with your own PNG or JPEG panels. Arrange layers, align objects, and adjust labels independently. |
+| A composite figure | Combine diagrams with [SVG plots, PNGs or JPEGs](docs/guide.md#work-with-images). Edit supported plot text, crop images, add a calibrated scale bar and check source detail at print size. |
 
 The [searchable library](docs/media/library.png) has **410 local assets**. It includes 117 Motif symbols and shapes plus 293 illustrations from [Bioicons](https://github.com/duerrsimon/bioicons). [Browse the examples](examples/README.md) for membrane proteins, gene expression, cell anatomy, and signaling.
 
@@ -72,7 +72,7 @@ For a [sketch with named proteins](docs/media/illustrated-sketch.png), paste `EH
 
 ## Preparing a manuscript
 
-**Export → Publication export** previews the figure at your chosen width. Review clipped labels, text sizes, stroke weights, image resolution, contrast and arrow overlaps. Choose a warning to edit the item. Try **Figure text styles** to enlarge small text across the figure in one undoable edit. Choose SVG for vector editing, PNG for a specified resolution, or Print / PDF for a PDF through your browser.
+**Export → Publication export** previews the figure at your chosen width. Review clipped labels, text sizes, stroke weights, image resolution, contrast and arrow overlaps. Choose a warning to edit the item. Try **Figure text styles** to enlarge small text across the figure in one undoable edit. Choose SVG for vector editing, PNG or TIFF for a specified resolution, or Print / PDF for a PDF through your browser.
 
 [Inspect an example PDF at 180 mm](examples/mapk.pdf) · [See the export settings](docs/media/publication.png) · [Read the publication checklist](docs/publication.md)
 
