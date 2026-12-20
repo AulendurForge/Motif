@@ -26,6 +26,7 @@ export function recoveryDialog({ modal, storage, session, unpack, saveFile, capt
           `<div class="checkpoint"><input id="checkpoint" aria-label="Checkpoint name" placeholder="Name this revision" maxlength="64">${button('checkpointSave', 'Save checkpoint')}</div>` :
           button('enableRecovery', 'Turn on recovery')}
       </div>
+      <small>Named palettes and saved assemblies have their own storage. Manage them in Edit → Lab palettes and Templates → My assemblies.</small>
       <div id="recoveryMessage" role="status" class="caution">${esc(storage.problem || '')}</div>
       ${enabled ?
         `<strong>Recent projects & checkpoints</strong><div id="recentProjects">Loading…</div>
@@ -118,7 +119,7 @@ export function recoveryDialog({ modal, storage, session, unpack, saveFile, capt
         </div>`;
       action(row.querySelector('.restore'), async () => {
         const copy = await storage.read(entry.id);
-        if (root.isConnected) await restore(unpack(copy.data), copy);
+        if (root.isConnected) await restore(copy.data, copy);
       });
       action(row.querySelector('.forget'), async () => {
         if (!confirm('Remove “' + (entry.name || entry.title) + '” from this browser? Your open figure and downloads stay intact.')) return;

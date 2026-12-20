@@ -27,6 +27,9 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/panels.js`, `src/comparison.js`, `src/panel-tools.js` | Shared geometry, optional bidirectional position and style links, condition comparison, layout and legend editing |
 | `src/sketch.js`, `src/motifs.js` | Author-supplied paths and reusable assemblies expanded to ordinary operations |
 | `src/fragments.js` | Selection projects and ID remapping when copying a subgraph |
+| `src/arrange.js`, `src/guidance.js` | Format sampling, spacing relative to a fixed reference, selection previews, platform shortcuts and editing tips |
+| `src/palettes.js`, `src/palette-tools.js` | In-memory recent colors, strict palette files and optional named palettes in local storage |
+| `src/local-records.js`, `src/shelf.js`, `src/shelf-tools.js` | Transactional local index and payload storage, thumbnail generation and personal assembly reuse |
 | `src/app.js` | Browser gestures, inspector, menus, review, files and export |
 | `src/sharing.js` | Strip editor identifiers from exported SVG and build editable coauthor copies with remapped links |
 | `src/recovery.js`, `src/recovery-dialog.js` | Opt-in IndexedDB drafts and checkpoints, per-project file status and isolated previews |
@@ -36,6 +39,8 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 ## Local recovery
 
 The standalone and static editors default to in-memory work. Only after opt-in does Motif write an IndexedDB recovery record at this editor path. A small index and the complete project are committed in one transaction. The index includes a revision token, so editing a draft that another tab changed creates a distinct copy. Previews use an isolated image map. Restoring uses the same validation as opening a file. The live SQLite workspace does not initialize browser recovery.
+
+Named assemblies use a separate IndexedDB database at this address. A shelf write includes a thumbnail and a clean single-panel selection with opt-in references and selected image originals. Each insertion remaps graph identities and uses the destination project's placement and undo logic. Turning off recovery removes only drafts and checkpoints. Palettes use a separate browser preference containing names and hex values.
 
 ## Publication preview
 

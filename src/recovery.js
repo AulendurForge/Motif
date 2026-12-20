@@ -1,6 +1,6 @@
 // No project bytes are written until the author opts in. Keep the index small
 // so opening Recent projects doesn't load every full-resolution image.
-const stores = ['recent', 'projects'];
+import { LocalRecords } from './local-records.js';
 const address = () => 'motif-recovery-v1:' + location.pathname;
 export const newKey = () => [...crypto.getRandomValues(new Uint8Array(16))]
   .map((n) => n.toString(16).padStart(2, '0')).join('');
@@ -24,27 +24,12 @@ export function changed(project, f) {
     JSON.stringify(project.saved) !== JSON.stringify(f));
 }
 
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(address(), 1);
-    request.onupgradeneeded = () => {
-      for (const store of stores) request.result.createObjectStore(store);
-    };
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(Error('Close other copies of Motif and try again.'));
-    request.onsuccess = () => {
-      const db = request.result;
-      db.onversionchange = () => db.close();
-      resolve(db);
-    };
-  });
-}
 const failure = (message) => new Error(message + ' Use Save copy to download your project.');
 
-export class Recovery {
+export class Recovery extends LocalRecords {
   constructor() {
+    super(address(), ['recent', 'projects']);
     this.enabled = false;
-    this.pending = Promise.resolve();
     try {
       this.enabled = localStorage.getItem(address()) === 'on';
     } catch {
@@ -52,33 +37,11 @@ export class Recovery {
     }
   }
 
-  async database() {
-    if (!this.db) {
-      this.db = openDatabase();
-      this.db.catch(() => { this.db = null; });
-    }
-    return this.db;
-  }
-
-  // All mutations run in order, including Forget after a pending draft write.
-  transaction(write, use) {
-    const execute = async () => {
-      const db = await this.database();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(stores, write ? 'readwrite' : 'readonly');
-        const result = use(tx.objectStore('recent'), tx.objectStore('projects'));
-        tx.oncomplete = () => resolve(result?.());
-        tx.onabort = () => reject(tx.error || Error('Recovery update interrupted.'));
-      });
-    };
-    const next = this.pending.then(execute).catch((error) => {
-      this.problem = failure(error?.name === 'QuotaExceededError'
-        ? 'Browser storage is full. Your newest changes may be missing from recovery.'
-        : 'Recovery storage is unavailable in this browser.').message;
-      throw Error(this.problem);
-    });
-    this.pending = next.catch(() => {});
-    return next;
+  storageError(error) {
+    this.problem = failure(error?.name === 'QuotaExceededError'
+      ? 'Browser storage is full. Your newest changes may be missing from recovery.'
+      : 'Recovery storage is unavailable in this browser.').message;
+    return Error(this.problem);
   }
 
   async enable() {
@@ -123,20 +86,7 @@ export class Recovery {
 
   async list() {
     if (!this.enabled) return [];
-    const entries = await this.transaction(false, (recent) => {
-      const request = recent.getAll();
-      return () => request.result;
-    });
-    return entries.sort((a, b) => b.updated - a.updated);
-  }
-
-  async read(id) {
-    const data = await this.transaction(false, (recent, projects) => {
-      const record = recent.get(id), payload = projects.get(id);
-      return () => record.result && { ...record.result, ...payload.result };
-    });
-    if (!data) throw Error('This local copy has already been removed.');
-    return data;
+    return super.list();
   }
 
   async write(project, data, name) {
@@ -177,12 +127,5 @@ export class Recovery {
     });
     if (saved) this.problem = '';
     return saved;
-  }
-
-  async forget(id) {
-    await this.transaction(true, (recent, projects) => {
-      recent.delete(id);
-      projects.delete(id);
-    });
   }
 }

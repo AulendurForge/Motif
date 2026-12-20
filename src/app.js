@@ -21,6 +21,8 @@ import {
   placementChoices, findSpace, fitPanel, contentBox, edgeBox, clearBend, routeNewEdges, extent,
 } from './placement.js';
 import { selectionProject, placement } from './fragments.js';
+import { AssemblyShelf } from './shelf.js';
+import { shelfDialog, saveAssemblyDialog } from './shelf-tools.js';
 import { media, checkImage, verifyImages } from './media.js';
 import { proportional } from './raster.js';
 import { cropDialog, barDialog } from './image-tools.js';
@@ -342,7 +344,11 @@ async function captureDraft(name) {
 function showRecovery() {
   recoveryDialog({
     modal, storage: recovery, session, unpack, saveFile, capture: captureDraft,
-    restore: (project, entry) => openDocument(project, state.revision, entry),
+    restore: async (data, entry) => {
+      const revision = state.revision, control = el('recovery');
+      const project = await checkedDocument(data);
+      if (control.isConnected) await openDocument(project, revision, entry);
+    },
     changed: status,
   });
 }
@@ -416,7 +422,10 @@ function unpack({ images = {}, ...doc }) {
 }
 async function readProject(file) {
   if (file.size > 40000000) throw Error('Choose a project under 40 MB.');
-  const doc = unpack(JSON.parse(await file.text()));
+  return checkedDocument(JSON.parse(await file.text()));
+}
+async function checkedDocument(data) {
+  const doc = unpack(data);
   for (const [key, src] of Object.entries(doc.images)) {
     if (isPlot(src)) continue;
     const pixels = await sourceSize(src);
@@ -1624,6 +1633,18 @@ function saveSelection() {
   );
   toast('Selection saved · Insert it in another project with Insert → Saved assembly.');
 }
+const assemblyShelf = new AssemblyShelf();
+function saveToShelf() {
+  const part = selectionProject(state.figure, panel(), ids());
+  saveAssemblyDialog({ part, images: media, storage: assemblyShelf, modal, checkbox, browse: showShelf });
+}
+function showShelf(saved) {
+  const p = panel(), revision = state.revision;
+  shelfDialog({ modal, storage: assemblyShelf, saved, read: checkedDocument, download,
+    save: nodes().length ? saveToShelf : null,
+    insert: ({ figure, images }) => insertPart(figure, images, p, null, revision),
+  });
+}
 async function insertProject(file, p = panel(), point) {
   const baseRevision = state.revision;
   const { figure, images } = await readProject(file);
@@ -1815,6 +1836,7 @@ const menus = {
     ...(!live ? [['Recovery & recent projects…', showRecovery]] : []),
     ['Save copy', () => el('save').click(), '⌘S'],
     ['Save selection', saveSelection, '', !nodes().length],
+    ['Save to my assemblies…', saveToShelf, '', !nodes().length],
     ['Rename', () => el('title').click()],
     null,
     ...exportMenu().filter((row) => row?.[0] !== 'Project JSON'),
@@ -1825,7 +1847,8 @@ const menus = {
     ['Sketch a pathway…', sketchDialog],
     ['Biological asset', () => libraryTab('assets')],
     ['Linked copy', reuseMolecule],
-    ['Saved assembly…', () => el('insertProject').click()],
+    ['My assemblies…', () => showShelf()],
+    ['Saved assembly from file…', () => el('insertProject').click()],
     ['Image or SVG plot…', () => el('photo').click()],
     ['Freehand drawing', () => setTool('pen'), 'P'],
     ['Text box', () => setTool('text'), 'T'],
@@ -2861,10 +2884,16 @@ function addAssemblyCards(root) {
   quick.className = 'outline full sketchButton';
   quick.onclick = sketchDialog;
   root.append(quick);
+  const shelf = document.createElement('button');
+  shelf.id = 'myAssemblies';
+  shelf.className = 'outline full sketchButton';
+  shelf.innerHTML = icon('library', 16) + ' My assemblies…';
+  shelf.onclick = () => showShelf();
+  root.append(shelf);
   const reuse = document.createElement('button');
   reuse.className = 'outline full sketchButton';
   reuse.title = 'Insert an editable .motif.json file';
-  reuse.innerHTML = icon('plus', 16) + ' Saved assembly…';
+  reuse.innerHTML = icon('plus', 16) + ' Assembly from file…';
   reuse.onclick = () => el('insertProject').click();
   root.append(reuse);
   for (const m of motifs) {

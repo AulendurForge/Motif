@@ -704,6 +704,72 @@ async function checkPalettes(page) {
   console.log('Verified tab-only recent colors, named palette persistence, portable import, rejection, deletion and Undo.');
 }
 
+async function checkAssemblyShelf(page) {
+  const project = withImage();
+  project.panels[0].edges[0].sources = [{ ref: 'PMID: 8413257', description: 'Source text' }];
+  await openProject(page, project);
+  await page.locator('#sheet [data-panel=A] [data-node=Photo]').click();
+  await page.keyboard.press('Control+a');
+  await chooseMenu(page, 'file', 'Save to my assemblies');
+  assert.match(await page.innerText('#modal'), /Includes original images/);
+  assert.ok(!await page.isChecked('#modal [name=includeSources]'));
+  await page.fill('[name=assemblyName]', 'Example group');
+  await page.click('#modal .primary');
+  await page.locator('#shelfList .recentCopy').waitFor();
+  assert.match(await page.innerText('#shelfNotice'), /Saved/);
+  assert.ok(await page.locator('#shelfList img').evaluate((img) => img.decode().then(() => img.naturalWidth === 300)));
+  const file = await download(page, page.locator('.shelfDownload'));
+  assert.equal(file.name, 'Example-group.motif.json');
+  assert.doesNotMatch(file.text, /Private note|Working title|InternalDraft42|Source text|8413257|HiddenPanel/);
+  assert.deepEqual(Object.values(JSON.parse(file.text).images), Object.values(project.images));
+  await page.click('#cancel');
+  await page.reload();
+  await openProject(page, { ...blank('New destination'), panels: [{ ...blank().panels[0], width: 1800, height: 1100 }] });
+  await page.click('[data-tab=templates]');
+  await page.click('#myAssemblies');
+  await page.locator('.shelfInsert').waitFor();
+  await page.fill('#shelfSearch', 'missing');
+  assert.match(await page.innerText('#shelfList'), /No assemblies/);
+  await page.fill('#shelfSearch', 'public group');
+  await page.screenshot({ path: 'artifacts/qa/shelf.png' });
+  await page.click('.shelfInsert');
+  await chooseMenu(page, 'insert', 'My assemblies');
+  await page.click('.shelfInsert');
+  const save = async () => JSON.parse((await download(page, page.locator('#save'))).text);
+  const saved = await save(), { nodes, edges } = saved.panels[0];
+  assert.equal(nodes.length, 6);
+  assert.equal(edges.length, 2);
+  assert.equal(new Set(nodes.map((n) => n.entity)).size, 6);
+  assert.equal(new Set(nodes.map((n) => n.group)).size, 2);
+  assert.deepEqual(Object.values(saved.images), Object.values(project.images));
+  for (const [i, edge] of edges.entries()) {
+    const group = nodes.slice(3 * i, 3 * i + 3);
+    assert.equal(edge.from, group[0].id);
+    assert.equal(edge.to, group[1].id);
+    assert.equal(edge.note, '');
+    assert.equal(edge.sources, undefined);
+    assert.equal(new Set(group.map((n) => n.group)).size, 1);
+  }
+  await page.click('#undo');
+  assert.deepEqual((await save()).panels[0].nodes, nodes.slice(0, 3));
+  await page.click('#redo');
+  await chooseMenu(page, 'insert', 'My assemblies');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.click('.shelfRemove');
+  await page.locator('#shelfList').filter({ hasText: /No saved assemblies/ }).waitFor();
+  await page.click('#cancel');
+  assert.deepEqual(await save(), saved);
+  await page.reload();
+  await page.evaluate(() => Object.defineProperty(window, 'indexedDB', {
+    get() { throw new DOMException('Storage denied', 'SecurityError'); },
+  }));
+  await chooseMenu(page, 'insert', 'My assemblies');
+  await page.locator('#modal .error').filter({ hasText: /Save selection/ }).waitFor();
+  await page.click('#cancel');
+  await page.reload();
+  console.log('Verified private shelf, image thumbnail, search by label, cross-project insertion, independent groups and deletion.');
+}
+
 async function checkPlot(page) {
   const plot = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 240">
     <metadata>Private source filename</metadata>
@@ -1061,6 +1127,7 @@ export async function checkWorkflows(browser) {
     await checkHandoff(page);
     await checkEditingTools(page);
     await checkPalettes(page);
+    await checkAssemblyShelf(page);
     await checkPlot(page);
     await checkImages(page);
     await checkSizes(page);

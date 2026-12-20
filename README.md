@@ -55,7 +55,8 @@ On a trusted device, use **File → Recovery & recent projects** for [automatic 
 | A receptor in a membrane | Drop a receptor, GPCR, channel, or transporter onto a lipid bilayer. Move or resize the membrane and its attachments follow. |
 | A signaling cascade | Choose among 16 connection types, including activation, inhibition, binding, phosphorylation, and translocation. Drag endpoints, bend an arrow, or mark a proposed interaction. |
 | Two experimental conditions | Duplicate a panel, change one molecular state, and keep shared labels consistent across the figure. |
-| A recurring complex | Start with one of 12 [editable assemblies](docs/media/assemblies.png) or save a selection and reuse it in another project. |
+| A recurring complex | Start with one of 12 [editable assemblies](docs/media/assemblies.png) or save a selection to [My assemblies](docs/guide.md#keep-a-personal-assembly-shelf) for other figures. |
+| Consistent colors | [Exchange a lab palette](docs/guide.md#reuse-colors-across-figures) as a small file or copy formatting across a selection. |
 | A composite figure | Combine diagrams with [SVG plots, PNGs or JPEGs](docs/guide.md#work-with-images). Edit supported plot text, crop images, add a calibrated scale bar and check source detail at print size. |
 
 The [searchable library](docs/media/library.png) has **410 local assets**. It includes 117 Motif symbols and shapes plus 293 illustrations from [Bioicons](https://github.com/duerrsimon/bioicons). [Browse the examples](examples/README.md) for membrane proteins, gene expression, cell anatomy, and signaling.

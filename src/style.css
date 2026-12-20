@@ -1248,7 +1248,7 @@ dialog .row {
   }
 }
 
-dialog:has(#recovery) {
+dialog:has(#recovery), dialog:has(#assemblyShelf) {
   width: min(590px, 94vw);
 }
 .recoveryMode, .replaceWarning {
@@ -1282,6 +1282,18 @@ dialog:has(#recovery) {
   max-height: clamp(130px, 35vh, 390px);
   overflow-y: auto;
 }
+#shelfList {
+  max-height: 48vh;
+  overflow-y: auto;
+}
+#shelfList img { width: 126px; height: 79px; }
+#shelfNotice { color: #246256; overflow-wrap: anywhere; }
+#shelfNotice:empty { display: none; }
+#shelfList .copyDetails button {
+  font-size: 12px;
+  padding: 4px 5px 4px 0;
+}
+#shelfList .shelfDownload { color: var(--blue); }
 .recentCopy {
   border-top: 1px solid var(--line);
   padding: 10px 0;
@@ -1312,7 +1324,7 @@ dialog:has(#recovery) {
     flex-direction: column;
     gap: 5px;
   }
-  .recentCopy img {
+  .recentCopy img, #shelfList img {
     width: 56px;
     height: 46px;
   }

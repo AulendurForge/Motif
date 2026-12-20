@@ -57,6 +57,14 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
 
+### Keep a personal assembly shelf
+
+Select objects on one panel and choose **File → Save to my assemblies**. Review the thumbnail and give the group a name. Motif keeps connections between selected objects and drops working notes. You can include references. If you select images, the shelf stores the originals, including cropped areas and embedded metadata.
+
+Choose **Templates → My assemblies** to find a saved group by name or visible label. **Insert** creates an independent group in the active figure. Ungroup it to edit individual parts. **Download** saves an editable project for use elsewhere. **Remove** deletes the browser copy and leaves inserted groups and downloads intact.
+
+Use this feature on a trusted device. The shelf is stored separately from automatic drafts. It remains available at the same editor address in the same browser profile even when project recovery is off. If the browser blocks storage, choose **File → Save selection** for a full selection file including working notes.
+
 ### Arrange and inspect a selection
 
 Select a reference object and choose **Edit → Copy formatting**. Shift-click the objects to restyle, then choose **Paste formatting**. You can also transfer formatting from one arrow to another. This preserves names, position, size, state marks and interaction details. Shared styles still follow the link settings for each copy. Use Undo once to restore every target.
@@ -97,7 +105,7 @@ Drag the tabs to reorder panels or choose **Arrange → Panel layout**. Set a ro
 
 ## Recover an offline project
 
-On a shared computer, leave **Session only** on. This keeps your work in the current tab. **Save copy** downloads a project. The time shown is when Motif requested the download. Check your download folder before closing the tab.
+On a shared computer, leave **Session only** on and avoid saving assemblies or named palettes to the browser. **Save copy** downloads a project. The time shown is when Motif requested the download. Check your download folder before closing the tab.
 
 On a trusted device, select **File → Recovery & recent projects → Turn on recovery**. You can also click the status beside the figure title. After an edit, wait for **Draft saved**. Text still being typed into an open form is saved only after you apply it. Before a major revision, give it a name and choose **Save checkpoint**.
 
