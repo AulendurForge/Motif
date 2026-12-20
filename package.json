@@ -27,6 +27,7 @@
     "examples": "node scripts/examples.js",
     "check:examples": "npm run build && node --test test/distribution.test.js test/handoff.test.js test/examples.test.js",
     "screenshots": "node test/look.js",
+    "preview:kit": "npm run build && python3 scripts/package.py --preview",
     "release": "npm test && python3 scripts/package.py",
     "encode-demo": "ffmpeg -y -loglevel error -framerate 14 -i artifacts/demo/%04d.png -filter_complex \"scale=1080:-2:flags=lanczos,split[v1][v2];[v1]palettegen=stats_mode=full[pal];[v2][pal]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle\" -loop 0 docs/media/demo.gif"
   },

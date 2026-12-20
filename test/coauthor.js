@@ -1,8 +1,8 @@
 // Synthetic two-profile regression. Independent scientific review and
 // observation of actual researchers remain separate release activities.
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
-import { Resvg } from '@resvg/resvg-js';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { practiceFiles, practiceImage } from '../scripts/practice.js';
 import { chooseMenu, download, exported, html, proof } from './browser-actions.js';
 
 const save = async (page) => JSON.parse((await download(page, page.locator('#save'))).text);
@@ -29,9 +29,7 @@ async function author(page) {
   await page.click('[data-layer=link]');
   await page.click('#inspect');
   await setField(page, 'note', 'Draft comment');
-  const pixels = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">' +
-    '<rect width="240" height="120" fill="#ecf3fb"/><path d="M30 96 L90 58 L152 74 L210 24" fill="none" stroke="#267774" stroke-width="6"/></svg>')
-    .render().asPng();
+  const pixels = practiceImage();
   await page.setInputFiles('#photo', { name: 'sample.png', mimeType: 'image/png', buffer: pixels });
   await page.locator('#imageInfo').waitFor();
   await page.click('#panel');
@@ -148,6 +146,27 @@ export async function checkCoauthor(browser) {
   }
   const file = await offline(author);
   await offline((page) => recipient(page, file));
+  await offline(async (page) => {
+    const kit = practiceFiles();
+    const sample = new URL('./practice/two-conditions.motif.json', html);
+    const packaged = process.argv[2] && existsSync(sample);
+    if (packaged) {
+      assert.equal(readFileSync(sample, 'utf8'), kit.project);
+      assert.equal(readFileSync(new URL('trace.png', sample), 'base64'), kit.png);
+      assert.equal(readFileSync(new URL('proof-89mm.svg', sample), 'utf8'), kit.proof);
+    }
+    await page.setInputFiles('#file', {
+      name: 'two-conditions.motif.json', mimeType: 'application/json',
+      buffer: packaged ? readFileSync(sample) : Buffer.from(kit.project),
+    });
+    await page.locator('#title').filter({ hasText: 'Two conditions' }).waitFor();
+    await proof(page);
+    await page.click('[data-mm="89"]');
+    await ready(page);
+    assert.equal(await page.innerText('#proofTotal'), '0 warnings');
+    const svg = await download(page, page.locator('#modal .primary'));
+    assert.equal(svg.text.trim(), kit.proof.trim());
+  });
   assert.deepEqual(errors, []);
   console.log('Verified two fresh offline profiles, 89 mm handoff, linked edits, independent state and clean image round trip.');
 }

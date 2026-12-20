@@ -21,7 +21,7 @@ export function recoveryDialog({ modal, storage, session, unpack, saveFile, capt
         <strong>${enabled ? 'Keep drafts in this browser' : 'Session only'}</strong>
         <small>${enabled ?
           'Edits are saved at this address on this device. Other users of this browser profile may see your projects. Keep a separate file in case browser data is cleared.' :
-          'Motif keeps this session in memory. Save a file before closing. Turn on recovery only on a trusted device. Drafts include evidence notes and original images.'}</small>
+          'Motif keeps this session in memory. Save a file before closing. Turn on recovery only on a trusted device. Drafts include working notes and original images.'}</small>
         ${enabled ?
           `<div class="checkpoint"><input id="checkpoint" aria-label="Checkpoint name" placeholder="Name this revision" maxlength="64">${button('checkpointSave', 'Save checkpoint')}</div>` :
           button('enableRecovery', 'Turn on recovery')}

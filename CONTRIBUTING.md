@@ -4,6 +4,10 @@ Students, researchers, illustrators, teachers, and developers are welcome. A cle
 
 ## Try a lab exercise
 
+For a [two-person review](docs/coauthor-review.md) of the development build, run `npm run preview:kit`. The ZIP includes a synthetic image, a worked example, an 89 mm proof and an observation sheet. The two-profile Chrome test covers the file transfer. Observing people use the editor is still important for finding unclear choices.
+
+To demo the kit locally, run `python3 -m http.server 43129 --bind 127.0.0.1 --directory artifacts/preview` from the checkout and open [the local preview](http://127.0.0.1:43129/). This serves the standalone editor and ZIP. The live SQLite workspace stays separate. Press Control-C to stop serving.
+
 1. Download the [kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip), open `Motif.html`, and pick an [example](examples/README.md).
 2. Duplicate a panel and change one protein’s label in only the new panel. Add a branch. Move the branch, then export at a width you use in a paper.
 3. [Tell us about the first step that was unclear](https://github.com/AulendurForge/Motif/issues/new?template=feedback.yml). Mention the browser, the action you expected, and what you tried instead.
@@ -41,6 +45,7 @@ Open the local URL printed in the terminal. Stop the service with Control-C. To 
 | `npm run smoke` | Real Chrome interactions and MCP requests using a temporary workspace. Requires installed Google Chrome. |
 | `npm run examples` | Regenerate the project examples, SVG index and source-linked handoff from source |
 | `npm run check:examples` | Check generated figures, references, editable assemblies, print dimensions and privacy for a pull request |
+| `npm run preview:kit` | Build `artifacts/preview/Motif-Preview.zip` for local review with Python 3. Leaves release files untouched. |
 | `npm run screenshots` | Regenerate screenshots and the two example PDFs in offline Chrome |
 | `npm run release` | Assemble the offline kit, individual SVG pack, and checksums locally. Requires Python 3. |
 

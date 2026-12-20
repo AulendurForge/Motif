@@ -373,7 +373,7 @@ function shareCopy() {
     <div class="shareContents">
       <strong>${f.panels.length} panel${f.panels.length === 1 ? '' : 's'} · Editable links and artwork</strong>
       <small>Replaces internal IDs and hidden panel names. Removes hidden labels and ${unused} unused record${unused === 1 ? '' : 's'}.</small>
-      ${notes ? checkbox('includeNotes', 'Include evidence notes (' + notes + ')', false) : ''}
+      ${notes ? checkbox('includeNotes', 'Include working notes (' + notes + ')', false) : ''}
       ${images.length ? checkbox('includeImages', 'Include original image files (' + images.length + ')', false) +
         '<div id="shareImages"></div><small id="imageMessage"></small>' : ''}
     </div>
@@ -1021,7 +1021,7 @@ function help() {
  <p>Drag a blue dot onto another object to connect them or into empty space to add the next molecule. Drag the middle handle of an arrow to bend it. Double-click an object to edit its label. ${mac ? 'Option' : 'Alt'}-drag its text to reposition just the label.</p>
  <p>With snapping enabled, drop a receptor, channel or transporter on a bilayer. Move or resize the membrane and its attachments follow. Drag an attachment away to detach it. Drop a phosphate or other mark directly onto a protein. Select Add state to create a linked copy and a transition.</p>
  <p>Shift-click to select several objects, or drag over an empty area. Use ${modifiers('⌘G', mac)} to group, ${modifiers('⌘D', mac)} to duplicate and arrow keys to nudge. Hold Space to pan and use ${mac ? 'Command' : 'Ctrl'} + scroll to zoom. Press ? for all shortcuts.</p>
- <p>Save copy keeps editable project JSON, including evidence notes and imported images. Save a selection from File, then insert it in another figure with Insert → Saved assembly. SVG and PNG export only the artwork. The assistant tab includes scripted examples. MCP lets a connected assistant see the figure and notes and propose or apply changes. Imported images appear as placeholders through MCP. A hosted model may receive your data.</p>
+ <p>Save copy keeps editable project JSON, including working notes and imported images. Save a selection from File, then insert it in another figure with Insert → Saved assembly. SVG embeds original images, including cropped areas. Use Export → Share a clean copy to review the editable handoff. The assistant tab includes scripted examples. MCP lets a connected assistant see the figure and notes and propose or apply changes. Imported images appear as placeholders through MCP. A hosted model may receive your data.</p>
  <p>Includes original symbols and local CC0 artwork from Bioicons. View asset details under File. Diagrams are schematic. Review the biology before use.</p>`,
   );
 }
@@ -1130,7 +1130,7 @@ function credits() {
     `<p>Motif’s original artwork and examples are CC0. Bioicons sources and creators are listed for each illustration used in this figure.</p>
    ${record.imported ? '<p class="error">Check permissions for ' + record.imported + ' imported image placement' + (record.imported === 1 ? '' : 's') + '.</p>' : ''}
    <pre>${esc(record.text)}</pre>
-   <small>Optional credits cover the current project. They exclude evidence notes and image pixels.</small>`,
+   <small>Optional credits cover the current project. They exclude working notes and image pixels.</small>`,
     'Save credits',
     () => download('-credits.txt', 'text/plain', record.text),
   );

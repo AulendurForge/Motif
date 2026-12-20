@@ -1,4 +1,6 @@
 """Assemble the portable download. Never enumerate the user's document folder."""
+import argparse
+import base64
 import hashlib
 import json
 import re
@@ -32,14 +34,16 @@ An open-source figure editor for biology
 
 1. Extract the entire ZIP. Open Motif.html in a desktop web browser.
    No installation, account or network connection is required.
-2. Start with the displayed MAPK figure, or choose File > Open project
-   and select one of the .motif.json files in the examples folder.
+2. Choose Sketch a pathway or Blank figure above the MAPK example.
+   Choose File > Open project to load a .motif.json file from examples.
 3. Drag a molecule, double-click its label, or pull one of its blue
    connection points onto another object. Try Insert > Sketch a pathway.
-4. Choose Save copy BEFORE closing the tab. The editor holds changes
-   in memory. Your downloaded .motif.json project is the editable copy.
-5. Use Export > Publication export for SVG, PNG or browser PDF.
-   Check the science, text, final dimensions and any imported images.
+4. Choose Save copy before closing. The editor starts in session-only
+   mode. On a trusted device, File > Recovery offers local drafts.
+5. Use Export > Publication export for SVG, PNG, TIFF or browser PDF.
+   Review the text, science, dimensions and images at the intended size.
+   Use Share a clean copy for a collaborator. Check notes and images
+   carefully. Cropped images still include the full source in SVG and JSON.
 
 Choose "50 new" in Assets to browse the cell biology collection. Open
 examples/cell-biology.motif.json to edit the whole sheet or print
@@ -56,8 +60,8 @@ Guide, source, feedback and updates
 """
 
 
-def bundle(name, files):
-    archive = KIT / (name + ".zip")
+def bundle(name, files, directory=KIT):
+    archive = directory / (name + ".zip")
     folder = name + "/"
     with ZipFile(archive, "w") as out:
         for path, data in files.items():
@@ -70,15 +74,50 @@ def bundle(name, files):
             raise ValueError("Incomplete release kit")
 
 
+def source_file(name):
+    src = ROOT / name
+    if not src.is_file() or src.is_symlink() or src.resolve() != src:
+        raise ValueError(f"Invalid release input: {name}")
+    return src.read_bytes()
+
+
+def preview(files):
+    directory = ROOT / "artifacts" / "preview"
+    directory.mkdir(exist_ok=True, parents=True)
+    practice = json.loads(subprocess.check_output([
+        "node", "--input-type=module", "-e",
+        "import { practiceFiles } from './scripts/practice.js';"
+        "process.stdout.write(JSON.stringify(practiceFiles()));",
+    ], cwd=ROOT))
+    files["START HERE.txt"] = (
+        "MOTIF DEVELOPMENT PREVIEW\n\n"
+        "Open Motif.html from this folder. Use this same build on both devices.\n"
+        "Files using new features may require a newer editor than version 0.4.0.\n"
+        "Keep a separate original before editing an existing project.\n\n"
+        "Try File > Open project > practice/two-conditions.motif.json.\n"
+        "For a two-person usability test, read Coauthor review.txt.\n"
+        "The trace is simulated and the diagram has no scientific meaning.\n\n"
+    ).encode() + files["START HERE.txt"]
+    files["Coauthor review.txt"] = source_file("docs/coauthor-review.md")
+    files["practice/trace.png"] = base64.b64decode(practice["png"], validate=True)
+    files["practice/two-conditions.motif.json"] = practice["project"].encode()
+    files["practice/proof-89mm.svg"] = practice["proof"].encode()
+    bundle("Motif-Preview", files, directory)
+    (directory / "index.html").write_bytes(files["Motif.html"])
+    print(f"Verified {len(files)} files in {directory.relative_to(ROOT)}/Motif-Preview.zip")
+
+
 def main():
-    KIT.mkdir(exist_ok=True, parents=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preview", action="store_true", help="Build a separate local kit for usability reviews")
+    args = parser.parse_args()
     files = {"START HERE.txt": INTRO.encode()}
     for name in FILES:
-        src = ROOT / name
-        if not src.is_file() or src.is_symlink() or src.resolve() != src:
-            raise ValueError(f"Invalid release input: {name}")
-        files[name] = src.read_bytes()
+        files[name] = source_file(name)
 
+    if args.preview:
+        return preview(files)
+    KIT.mkdir(exist_ok=True, parents=True)
     bundle("Motif", files)
     drawings = json.loads(subprocess.check_output(["node", "scripts/export-icons.js"], cwd=ROOT))
     if len(drawings) != 50 or any(not re.fullmatch(r"[a-z0-9-]+\.svg", n) for n in drawings):

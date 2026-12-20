@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { sourceExample } from '../scripts/source-example.js';
+import { practiceFiles } from '../scripts/practice.js';
 import { validate, apply } from '../src/model.js';
 import { warnings } from '../src/render.js';
 import { referenceRows } from '../src/handoff.js';
@@ -11,6 +12,21 @@ import { citation } from '../src/citations.js';
 
 const dir = 'examples/interaction-sources/';
 const read = (name) => readFileSync(dir + name, 'utf8');
+
+test('The review kit is deterministic, synthetic and keeps the two conditions linked', () => {
+  const sample = practiceFiles();
+  assert.deepEqual(sample, practiceFiles());
+  const { images, ...doc } = JSON.parse(sample.project);
+  const f = validate(doc);
+  assert.deepEqual(warnings(f), []);
+  assert.deepEqual(Object.values(images), ['data:image/png;base64,' + sample.png]);
+  assert.deepEqual(f.panels.map((p) => p.nodes.find((n) => n.id === 'Relay').phosphorylated), [false, true]);
+  assert.deepEqual(f.panels[0].nodes.map((n) => n.entity), f.panels[1].nodes.map((n) => n.entity));
+  assert.match(sample.proof, /width="89mm"/);
+  assert.doesNotMatch(sample.proof, /data-node|data-edge|data-panel|data-controls/);
+  assert.doesNotMatch(sample.project, /Draft comment|OldName|Working copy/);
+  assert.ok(f.panels.every((p) => p.edges.every((e) => !e.note && !e.sources)));
+});
 
 test('Source example, table, editable assembly and 89 mm proof match the generator and share no private fields', () => {
   const files = sourceExample();

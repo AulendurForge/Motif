@@ -32,7 +32,10 @@ The editor runs in a desktop browser from a single file. You can work offline, w
 
 ## Make your first figure
 
-1. **[Download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html)** and open it in a desktop browser. The [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes the same editor, six editable examples, and two PDFs.
+> [!NOTE]
+> This branch describes work since 0.4.0. The download links above point to the published release. Run `npm ci` and `npm run build` in the source checkout for this preview, then open `Motif.html`. Use the same build for both people in a [coauthor review](docs/coauthor-review.md). Keep original project files because earlier editors may reject new features.
+
+1. Open the preview’s **Motif.html** in a desktop browser. The published [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes six editable examples and two PDFs.
 2. Choose **Sketch a pathway** above the example. Paste the two lines below, keep **New figure** selected and choose **Create figure**. You can also reach the sketcher from **Insert**.
 3. Drag MEK, double-click a label, or pull a blue connection point into empty space to add another molecule.
 

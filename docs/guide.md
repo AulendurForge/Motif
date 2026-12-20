@@ -6,12 +6,14 @@ A local figure editor for molecular mechanisms and pathways. A researcher and a 
 
 ## Try the editor
 
+This guide covers the development build. For the [two-person exercise](coauthor-review.md), use the preview kit or build `Motif.html` from this checkout. The published 0.4.0 editor predates several controls below. Keep a backup before saving a project with new features.
+
 Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) in a desktop browser. The latest [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes editable examples. Extract it before opening the editor. The whole editor and its illustration library work offline. Use **Save copy** before closing the tab. The downloaded `.motif.json` project contains your editable figure. **File → Open project** brings it back. The standalone file defaults to [session-only storage](#recover-an-offline-project).
 
 1. Choose **Sketch a pathway** above the example. Try the example below. Change the direction and watch the preview. **New figure** starts with only your sketch and its own title. Choose **New panel** to keep the original drawing. **Insert → Sketch a pathway** reopens the sketcher later.
 2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.
 3. Drag a blue dot from MEK into empty space. Choose an interaction and search for a molecule. The editor inserts both the object and its connector. Drag to an existing object to connect it directly.
-4. Select an arrow. Drag an endpoint to reconnect it or its middle handle to bend it. **Format** lets you change the relationship, route, label and attachment points, mark it as proposed or record an evidence note.
+4. Select an arrow. Drag an endpoint to reconnect it or its middle handle to bend it. **Format** lets you change the relationship, route, label and attachment points, mark it as proposed or add a working note or a research source.
 5. Use **Save copy** to preserve the editable project. Use **Export** for SVG, PNG, TIFF or the print dialog. Export one panel or the entire figure. Look over the result at its intended size.
 
 ```text
@@ -52,7 +54,7 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Membranes** accept the built-in receptor, ion channel, GPCR, transporter, transferrin receptor and LAMP1. Enable the magnet and drop one on a straight or curved bilayer. Moving, resizing or rotating the membrane carries the attachment along. Drag it off to detach. Locking an attached object's position prevents the membrane from moving it.
 - **Molecular states** stay with an individual copy. Drop a phosphate, Ub, Ac, Me, GTP or GDP on a protein to add a mark. Hold Option or Alt to place a separate mark. **Add state** creates a linked copy with a transition.
 - **Copies** made with Duplicate have independent names. **Insert → Linked copy** and duplicated panels reuse molecular identities. A shared rename or palette change can affect every copy. Double-click and choose **Only this copy** for a local label. Clear **This copy** in Format to return to the shared name.
-- **Save selection** in File creates a reusable project with only those objects and their internal interactions. Choose **Insert → Saved assembly** or drop the project file on a panel to insert an independent group. A multi-panel file lets you choose one source panel. Clicking an assembly looks for open space. If the panel is full, preview an enlarged page, a new panel or intentional overlap where available. A drop sets the location directly.
+- **Save selection** in File creates a reusable project with only those objects and their internal interactions. Choose **Insert → Saved assembly from file** or drop the project file on a panel to insert an independent group. A multi-panel file lets you choose one source panel. Clicking an assembly looks for open space. If the panel is full, preview an enlarged page, a new panel or intentional overlap where available. A drop sets the location directly.
 - **View → Fit panel to contents** adjusts the page around the artwork with a margin. Locked or position-synchronized objects keep the origin fixed. Use **Fit to window** to change only the view. The layout and publication checks flag possible label overlaps.
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
@@ -134,9 +136,9 @@ Reopen the ZIP and check the files before sending them. Try the [source-linked d
 
 ## Share an editable figure
 
-Keep a **Save copy** download for yourself. It includes working names, unused records, evidence notes and original images. For a coauthor, choose **Export → Share a clean copy**. Edit the title and check the file name and preview. The separate project uses new internal IDs, replaces hidden panel names and drops unused objects and hidden labels. Linked copies, grouped objects, arrows and membrane attachments still work.
+Keep a **Save copy** download for yourself. It includes working names, unused records, working notes and original images. For a coauthor, choose **Export → Share a clean copy**. Edit the title and check the file name and preview. The separate project uses new internal IDs, replaces hidden panel names and drops unused objects and hidden labels. Linked copies, grouped objects, arrows and membrane attachments still work.
 
-Evidence notes and original images are excluded by default. Omitted images become labeled boxes. If you include images, the recipient gets the complete originals, including any embedded metadata. Check your visible text, figure title, drawings, covered or clipped objects and imported material before sharing. Reopen the download with **File → Open project** to review it. Creating the copy leaves the working project and its save status unchanged.
+Working notes and original images are excluded by default. Omitted images become labeled boxes. If you include images, the recipient gets the complete originals, including any embedded metadata. Check your visible text, figure title, drawings, covered or clipped objects and imported material before sharing. Reopen the download with **File → Open project** to review it. Creating the copy leaves the working project and its save status unchanged.
 
 Browser SVG downloads omit internal object identifiers and notes. They retain editable artwork, the figure title and embedded originals, including any metadata. Check these separately before sending an SVG.
 
@@ -202,7 +204,7 @@ The editor uses 117 original symbols and shapes plus 293 illustrations listed as
 
 Live mode saves the active project, recent undo history, last selection, pending proposal and imported files on disk. Old images may remain in the database after removal. Desktop sync or backups may copy these files. Use a trusted machine. There is no database encryption or per-user access control.
 
-A hosted assistant can receive figure contents, including labels, shapes and notes. The included MCP tools substitute placeholders for imported image pixels. An agent with separate file access could still read local files. For sensitive work, keep the editor offline or use a client and model that process data locally. Browser SVG exports omit evidence notes but include imported images. Project files include notes.
+A hosted assistant can receive figure contents, including labels, shapes and notes. The included MCP tools substitute placeholders for imported image pixels. An agent with separate file access could still read local files. For sensitive work, keep the editor offline or use a client and model that process data locally. Browser SVG exports omit working notes but include imported images. Project files include notes.
 
 The examples are schematic illustrations. The MAPK examples draw on Reactome’s [RAF/MAP kinase cascade](https://reactome.org/content/detail/R-HSA-5673001) and [nuclear events](https://reactome.org/content/detail/R-HSA-450282). A connection may summarize multiple steps. Review the biology, labeling, and layout before publication. Editing a relationship does not simulate downstream effects.
 
