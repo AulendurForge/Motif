@@ -114,7 +114,7 @@ async function checkRecovery(page) {
   page.once('dialog', (dialog) => dialog.accept());
   await page.reload();
   await page.waitForFunction(() => document.getElementById('sync').innerText.includes('Recovery on'));
-  await status.click();
+  await page.locator('#startRecent').click();
   await point.waitFor();
   assert.match(await point.textContent(), /Before revision/);
   assert.match(await draft.textContent(), /File requested/);
@@ -182,6 +182,50 @@ async function checkRecovery(page) {
   assert.ok((await save()).entities.length > 1);
   await page.reload();
   console.log('Verified session-only privacy, reload and checkpoint recovery, image and note parity, forget, unsaved warnings, and blocked storage.');
+}
+
+async function checkWelcome(page) {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.screenshot({ path: 'artifacts/qa/welcome.png' });
+  for (const id of ['startSketch', 'startBlank', 'startTemplates', 'startOpen', 'explore'])
+    assert.ok(await page.isVisible('#' + id));
+  await page.click('#startSketch');
+  assert.equal(await page.inputValue('#modal [name=where]'), 'figure');
+  await page.fill('#sketchLines', 'RAS -> RAF -> MEK -> ERK\nInhibitor -| MEK');
+  assert.match(await page.textContent('#sketchPreview'), /Pathway-sketch\.motif\.json/);
+  assert.ok(await page.locator('#dialog').evaluate((d) => d.scrollHeight <= d.clientHeight + 1));
+  await page.screenshot({ path: 'artifacts/qa/fresh-sketch.png' });
+  await page.click('#modal .primary');
+  assert.equal(await page.innerText('#title'), 'Pathway sketch');
+  assert.equal(await page.locator('#pages [data-page]').count(), 1);
+  assert.equal(await page.locator('#sheet [data-node]').count(), 5);
+  assert.equal(await page.locator('#sheet [data-edge]').count(), 4);
+  await proof(page);
+  assert.equal(await page.textContent('#proofLabel'), 'Pathway sketch   /   A · Pathway');
+  await page.click('#cancel');
+  await page.click('[data-menu=file]');
+  await page.locator('#popover button').filter({ hasText: 'New figure' }).click();
+  await page.locator('#replaceWarning').waitFor();
+  await page.click('#cancel');
+  const saved = await download(page, page.locator('#save'));
+  assert.equal(saved.name, 'Pathway-sketch.motif.json');
+  assert.doesNotMatch(saved.text, /Reactome|MAPK signaling|Cytosol|rtk/);
+  await page.click('#undo');
+  assert.equal(await page.locator('#sheet [data-node=rtk]').count(), 1);
+  await page.click('#startBlank');
+  assert.equal(await page.locator('#sheet [data-node]').count(), 0);
+  assert.equal(await page.textContent('#title'), 'Untitled figure');
+  await page.click('#undo');
+  await page.click('#startTemplates');
+  await page.locator('#quickSketch').waitFor();
+  await page.click('#explore');
+  assert.equal(await page.isVisible('#welcome'), false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: 'artifacts/qa/welcome-mobile.png' });
+  await page.setViewportSize({ width: 1300, height: 816 });
+  console.log('Verified laptop first sketch, standalone title, no demo material, protected new project and one-step undo.');
 }
 
 async function checkProof(page) {
@@ -426,6 +470,7 @@ export async function checkWorkflows(browser) {
     await page.context().setOffline(true);
     await page.goto(html);
     await checkRecovery(page);
+    await checkWelcome(page);
     await checkProof(page);
     await checkSizes(page);
     await checkInline(page);

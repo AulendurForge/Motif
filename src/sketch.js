@@ -1,6 +1,7 @@
 // Deterministic graph layout shared by the editor and the MCP planner.
 // Only author-specified relationships are drawn. Repeated names within a sketch are one node.
-import { relations, nextId, get } from './model.js';
+import { relations, nextId, get, apply } from './model.js';
+import { blank } from './templates.js';
 import { sketchIllustration } from './library.js';
 const arrows = new Map([
   ['->', 'activates'],
@@ -71,6 +72,16 @@ export function parseSketch(source) {
   for (const node of queue.reverse())
     if (node.children.length) node.rank = Math.min(...node.children.map((child) => child.rank)) - 1;
   return { nodes, edges };
+}
+
+// Use the same fitted page and IDs as a new-panel sketch, with an empty
+// namespace so none of the demo's artwork or data comes along for the ride.
+export function sketchFigure(options, title = 'Pathway sketch') {
+  const plan = planSketch({ entities: [], panels: [] }, { ...options, panel: undefined });
+  const [page, ...operations] = plan.operations;
+  const f = blank(title, page.width, page.height);
+  f.panels[0].title = page.title;
+  return apply(f, operations);
 }
 
 export function planSketch(figure, { source, panel, vertical = false, illustrations = false }) {

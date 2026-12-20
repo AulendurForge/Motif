@@ -33,7 +33,7 @@ The editor runs in a desktop browser from a single file. You can work offline, w
 ## Make your first figure
 
 1. **[Download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html)** and open it in a desktop browser. The [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes the same editor, six editable examples, and two PDFs.
-2. Choose **Insert → Sketch a pathway**. Paste the two lines below and select **Insert pathway**.
+2. Choose **Sketch a pathway** above the example. Paste the two lines below, keep **New figure** selected and choose **Create figure**. You can also reach the sketcher from **Insert**.
 3. Drag MEK, double-click a label, or pull a blue connection point into empty space to add another molecule.
 
 ```text

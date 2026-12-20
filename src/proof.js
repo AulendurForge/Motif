@@ -40,6 +40,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
           </select>
         </div>
         <div id="proofStage"><div id="proofGraphic"></div></div>
+        <div id="proofLabel"></div>
         <div class="proofTools">
           <strong id="proofTotal" role="status">Checks</strong>
           <select id="proofFilter" aria-label="Show checks"></select>
@@ -99,6 +100,9 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
     current = fields.scope.value;
     const focus = current === 'panel' ? active : null;
     const f = getFigure();
+    const panels = f.panels.map((p, i) => String.fromCharCode(65 + i) + ' · ' + p.title);
+    const caption = el('proofLabel');
+    caption.title = caption.textContent = f.title + '   /   ' + (focus ? panels[index] : panels.join('   /   '));
     source = render(f, null, { focus });
     shadow.innerHTML = source;
     svg = shadow.querySelector('svg');

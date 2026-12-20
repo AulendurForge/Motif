@@ -8,7 +8,7 @@ A local figure editor for molecular mechanisms and pathways. A researcher and a 
 
 Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) in a desktop browser. The latest [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes editable examples. Extract it before opening the editor. The whole editor and its illustration library work offline. Use **Save copy** before closing the tab. The downloaded `.motif.json` project contains your editable figure. **File → Open project** brings it back. The standalone file defaults to [session-only storage](#recover-an-offline-project).
 
-1. Choose **Insert → Sketch a pathway**. Try the example below. Change the direction and watch the preview. Choose **New panel** to keep the original drawing.
+1. Choose **Sketch a pathway** above the example. Try the example below. Change the direction and watch the preview. **New figure** starts with only your sketch and its own title. Choose **New panel** to keep the original drawing. **Insert → Sketch a pathway** reopens the sketcher later.
 2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.
 3. Drag a blue dot from MEK into empty space. Choose an interaction and search for a molecule. The editor inserts both the object and its connector. Drag to an existing object to connect it directly.
 4. Select an arrow. Drag an endpoint to reconnect it or its middle handle to bend it. **Format** lets you change the relationship, route, label and attachment points, mark it as proposed or record an evidence note.

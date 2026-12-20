@@ -7,7 +7,7 @@ import { labelEditor, textStyles } from './text-tools.js';
 import { reflowStyles } from './lettering.js';
 import { changed, documentState, Recovery } from './recovery.js';
 import { recoveryDialog, when } from './recovery-dialog.js';
-import { planSketch } from './sketch.js';
+import { planSketch, sketchFigure } from './sketch.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
 import { motifs, expandMotif, motifFigure } from './motifs.js';
@@ -45,7 +45,7 @@ import {
   portPoint,
 } from './render.js';
 import { initial, current, update } from './history.js';
-import { signaling, templates } from './templates.js';
+import { blank, signaling, templates } from './templates.js';
 import {
   byId,
   assets,
@@ -678,6 +678,7 @@ function updateTools() {
           : '';
   for (const key of [
     'ribbon',
+    'welcome',
     'library',
     'bottom',
     'menus',
@@ -711,8 +712,34 @@ function fit() {
   paint(shown);
 }
 new ResizeObserver(fit).observe(canvas);
+function starter() {
+  return live ? state.source === 'Example' && state.revision === 1 :
+    session.sample && !session.changed && state.figure === localStarter;
+}
+const localStarter = local.figure;
+let explored = false;
+click('startSketch', sketchDialog);
+click('startBlank', () => starter()
+  ? commit({ action: 'load', baseRevision: state.revision, figure: blank() }, 'blank')
+  : newFigure('plain'));
+click('startTemplates', () => { showLeft(); libraryTab('templates'); });
+click('startOpen', () => el('file').click());
+click('explore', () => {
+  explored = true;
+  el('welcome').hidden = true;
+  fit();
+});
+if (!live) {
+  click('startRecent', showRecovery);
+  if (recovery.enabled) recovery.list().then((items) => {
+    if (!items.length) return;
+    el('startRecent').hidden = false;
+    el('startRecent').textContent = 'Recent (' + items.length + ')';
+  }).catch(() => status());
+}
 function draw(f = preview?.figure ?? state.figure) {
   shown = f;
+  el('welcome').hidden = explored || !starter() || !!preview;
   sheet.classList.toggle('preview', !!preview);
   sheet.classList.toggle('grid', grid);
   fit();
@@ -2742,10 +2769,11 @@ Inhibitor ⊣ MEK</textarea></label>
    'where',
    'Add to',
    [
+     ['figure', 'New figure'],
      ['new', 'New panel'],
      ['here', 'Current panel'],
    ],
-   dest.nodes.length && figure.panels.length < 16 ? 'new' : 'here',
+   starter() && !explored ? 'figure' : dest.nodes.length && figure.panels.length < 16 ? 'new' : 'here',
  )}${select(
    'direction',
    'Direction',
@@ -2755,10 +2783,19 @@ Inhibitor ⊣ MEK</textarea></label>
    ],
    'horizontal',
  )}</div>
+ <div id="sketchTitle" class="stack">
+  ${fields('sketchTitle', 'Figure title', 'Pathway sketch', 64)}
+  ${session.changed ? replaceWarning() : '<small>Starts a separate figure with only this pathway. You can undo the switch.</small>'}
+ </div>
  ${checkbox('illustrations', 'Use matching cell biology drawings', false)}
  <div id="sketchPreview"></div>`,
     'Insert pathway',
     async (data) => {
+      if (data.where === 'figure') {
+        await commit({ action: 'load', baseRevision, figure: sketchFigure(settings(data), data.sketchTitle) });
+        if (small()) main.classList.add('noLib');
+        return;
+      }
       const plan = planSketch(figure, settings(data));
       await edit(plan.operations, baseRevision);
       focus = plan.panel;
@@ -2771,19 +2808,29 @@ Inhibitor ⊣ MEK</textarea></label>
     lines = el('sketchLines'),
     area = el('sketchPreview'),
     error = $('#modal .error');
+  offerDownload();
   const preview = () => {
     area.innerHTML = '';
     error.textContent = '';
     try {
-      const args = settings(Object.fromEntries(new FormData(form)));
-      const plan = planSketch(figure, args),
-        next = apply(figure, plan.operations);
+      const fresh = form.elements.where.value === 'figure';
+      el('sketchTitle').hidden = !fresh;
+      form.elements.sketchTitle.disabled = !fresh;
+      $('#modal .primary').textContent = fresh ? 'Create figure' : 'Insert pathway';
+      const data = Object.fromEntries(new FormData(form));
+      const args = settings(data);
+      const plan = fresh ? null : planSketch(figure, args);
+      const next = fresh ? sketchFigure(args, data.sketchTitle) : apply(figure, plan.operations);
       const img = document.createElement('img');
       img.src =
         'data:image/svg+xml;charset=utf-8,' +
-        encodeURIComponent(render(next, null, { focus: plan.panel }));
+        encodeURIComponent(render(next, null, { focus: plan?.panel }));
       img.alt = 'Preview of editable pathway';
       area.append(img);
+      const info = document.createElement('small');
+      info.textContent = fresh ? fileName(next.title, '.motif.json')
+        : (data.where === 'here' ? 'Current panel · ' : 'New panel · ') + next.title;
+      area.append(info);
       $('#modal .primary').disabled = false;
     } catch (e) {
       error.textContent = explain(e);

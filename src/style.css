@@ -477,6 +477,56 @@ main.noRight #right {
   position: relative;
   flex: 1;
 }
+#welcome {
+  padding: 12px 18px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfcff;
+}
+.startTitle, .startChoices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.startTitle {
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+#explore {
+  color: var(--blue);
+  min-height: 20px;
+  padding: 2px;
+  font-size: 12px;
+}
+.startChoices button {
+  font-size: 12px;
+  padding: 7px 11px;
+}
+.startChoices button.outline {
+  background: white;
+}
+.startChoices button.outline:hover {
+  background: var(--soft);
+}
+#proofLabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #475978;
+  font-size: 12px;
+}
+#sketchPreview small {
+  text-align: center;
+  padding-top: 5px;
+}
+@media (max-width: 720px) {
+  #welcome {
+    padding: 8px 12px;
+  }
+  .startChoices button {
+    padding: 6px 8px;
+  }
+}
 #canvas {
   position: relative;
   flex: 1;
@@ -1402,6 +1452,20 @@ dialog:has(#sketchPreview) {
 }
 #sketchPreview:empty {
   min-height: 0;
+}
+@media (max-height: 790px) {
+  dialog:has(#sketchPreview) {
+    padding: 16px;
+  }
+  #modal form:has(#sketchPreview) {
+    gap: 8px;
+  }
+  #sketchLines {
+    height: 84px;
+  }
+  #sketchPreview img {
+    max-height: 19vh;
+  }
 }
 
 .logo {
