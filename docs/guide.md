@@ -19,7 +19,9 @@ RAS -> RAF -> MEK -> ERK
 Inhibitor -| MEK
 ```
 
-Exact names repeated within one sketch refer to the same object. A new sketch creates separate objects, even if their labels match an existing molecule. Sketches default to generic protein symbols. Select **Replace** to swap the artwork and keep the attached arrows. The parser runs locally without a model.
+Exact names repeated within one sketch refer to the same object. When you add `B → C` to a panel containing `A → B`, choose **Current panel** and then **Continue from B** to extend the existing path. **Create another B** keeps a separate copy. If several objects have that name, use their coordinates and the preview to choose. The parser runs locally without a model.
+
+Sketches default to generic protein symbols. Select **Replace** to swap the artwork and keep the attached arrows. New connections try a clear curve around other objects. On an existing connection, **Route around objects** makes another attempt. Drag the middle handle to set a specific bend.
 
 Check **Use matching cell biology drawings** to insert named illustrations. Try [this example](media/illustrated-sketch.png) with `EHD1 -- MICAL-L1 -- Syndapin 2`. The option recognizes the [50 cell biology drawings](../artwork/cell-biology.md), selected aliases, and built-in cells, organelles and vesicles. Unmatched names keep a generic symbol. Use `F-actin` or `G-actin` to specify the state. You supply the relationships.
 
@@ -50,7 +52,8 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Membranes** accept the built-in receptor, ion channel, GPCR, transporter, transferrin receptor and LAMP1. Enable the magnet and drop one on a straight or curved bilayer. Moving, resizing or rotating the membrane carries the attachment along. Drag it off to detach. Locking an attached object's position prevents the membrane from moving it.
 - **Molecular states** stay with an individual copy. Drop a phosphate, Ub, Ac, Me, GTP or GDP on a protein to add a mark. Hold Option or Alt to place a separate mark. **Add state** creates a linked copy with a transition.
 - **Copies** made with Duplicate have independent names. **Insert → Linked copy** and duplicated panels reuse molecular identities. A shared rename or palette change can affect every copy. Double-click and choose **Only this copy** for a local label. Clear **This copy** in Format to return to the shared name.
-- **Save selection** in File creates a reusable project with only those objects and their internal interactions. Choose **Insert → Saved assembly** or drop the project file on a panel to insert an independent group. A multi-panel file lets you choose one source panel. Increase the destination page size if the group is too large.
+- **Save selection** in File creates a reusable project with only those objects and their internal interactions. Choose **Insert → Saved assembly** or drop the project file on a panel to insert an independent group. A multi-panel file lets you choose one source panel. Clicking an assembly looks for open space. If the panel is full, preview an enlarged page, a new panel or intentional overlap where available. A drop sets the location directly.
+- **View → Fit panel to contents** adjusts the page around the artwork with a margin. Locked or position-synchronized objects keep the origin fixed. Use **Fit to window** to change only the view. The layout and publication checks flag possible label overlaps.
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
 

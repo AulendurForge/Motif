@@ -174,6 +174,7 @@ export function geometry(p, e, entities) {
     end,
     d,
     mid,
+    points: straight ? [] : pts,
     horiz,
     begin: angle(straight ? end : pts[0], start),
     finish: angle(straight ? start : pts.at(-1), end),
@@ -202,10 +203,10 @@ function edgeSVG(p, e, entities, selected, interactive) {
     : '';
   return `<g data-edge="${e.id}">${selected ? path(d, '#ccdfff', sw + 8) : ''}${path(d, c, sw, 'none', e.proposed ? 'stroke-dasharray="8 7"' : e.relation === 'indirect' ? 'stroke-dasharray="2 6"' : '')}${cap(tail, start, begin)}${cap(head, end, finish)}${interactive ? path(d, 'transparent', 17, 'none', 'class="hit"') : ''}${lettering}</g>`;
 }
-export function lettering(e, n, w, h) {
+export function labelLayout(e, n, w, h) {
   const a = byId.get(e.shape),
     po = n.placement === 'auto' ? a.placement : n.placement;
-  if (po === 'hidden') return '';
+  if (po === 'hidden') return null;
   const fontSize = n.fontSize,
     lines = e.label.split('\n');
   let x = 0,
@@ -221,6 +222,12 @@ export function lettering(e, n, w, h) {
   } else if (n.align !== 'center') x = (n.align === 'left' ? -1 : 1) * (w / 2 - 4);
   x += n.labelX || 0;
   y += n.labelY || 0;
+  return { x, y, lines, lh, anchor, fontSize };
+}
+export function lettering(e, n, w, h) {
+  const config = labelLayout(e, n, w, h);
+  if (!config) return '';
+  const { x, y, lines, lh, anchor, fontSize } = config;
   let offset = 0;
   return lines
     .map((s, i) => {

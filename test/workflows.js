@@ -368,6 +368,74 @@ async function checkSearch(page) {
   console.log('Verified project and asset search, labeled protein, favorites, recent, filtered layers and temporary link highlights.');
 }
 
+async function checkPlacement(page) {
+  const save = async () => JSON.parse((await download(page, page.locator('#save'))).text);
+  const count = async (n) => assert.equal(await page.locator('#sheet [data-node]').count(), n);
+  await openProject(page, blank('Composing assemblies'));
+  await page.click('[data-tab=templates]');
+  await page.click('[data-assembly=autophagy]');
+  const a = await save();
+  await page.click('[data-assembly=cascade]');
+  await count(7);
+  assert.equal(await page.locator('#check.warn').count(), 0);
+  assert.deepEqual((await save()).panels[0].nodes.slice(0, 4), a.panels[0].nodes);
+  await page.screenshot({ path: 'artifacts/qa/assemblies.png' });
+  await page.click('#undo');
+  assert.deepEqual(await save(), a);
+  await page.click('#pages button');
+  await page.click('#fitContents');
+  const fitted = await save();
+  assert.ok(fitted.panels[0].width < 500 && fitted.panels[0].height < 360);
+  await page.click('[data-assembly=cascade]');
+  await page.locator('#assemblyPreview').waitFor();
+  assert.equal(await page.inputValue('[name=destination]'), 'grow');
+  await page.screenshot({ path: 'artifacts/qa/placement-preview.png' });
+  await page.selectOption('[name=destination]', 'new');
+  await page.click('#modal .primary');
+  const next = await save();
+  assert.deepEqual(next.panels[0], fitted.panels[0]);
+  assert.equal(next.panels[1].nodes.length, 3);
+  await page.click('#undo');
+  assert.deepEqual(await save(), fitted);
+  await page.click('#undo');
+  assert.deepEqual(await save(), a);
+
+  const start = blank('Continuation');
+  const base = apply(start, planSketch(start, { source: 'A -> B', panel: 'A' }).operations);
+  base.panels[0].nodes[1].locked = true;
+  await openProject(page, base);
+  await page.click('[data-tab=templates]');
+  for (const reuse of [true, false]) {
+    await page.click('#quickSketch');
+    await page.fill('#sketchLines', 'B -> C');
+    await page.selectOption('#modal [name=where]', 'here');
+    assert.equal(await page.inputValue('#modal [name=continueFrom]'), '');
+    if (reuse) await page.selectOption('#modal [name=continueFrom]', 'B');
+    assert.match(await page.innerText('#continueLabel'), /Starting object/);
+    if (reuse) await page.screenshot({ path: 'artifacts/qa/continuation.png' });
+    await page.click('#modal .primary');
+    await count(reuse ? 3 : 4);
+    const result = (await save()).panels[0];
+    assert.equal(result.edges.length, 2);
+    assert.deepEqual(result.nodes.slice(0, 2), base.panels[0].nodes);
+    assert.equal(result.edges.at(-1).from, reuse ? 'B' : 'B_2');
+    await page.click('#undo');
+    assert.deepEqual(await save(), base);
+  }
+  await page.click('[data-tab=assets]');
+  const overlap = apply(base, [
+    { op: 'setTitle', title: 'Overlapping labels' },
+    { op: 'editNode', panel: 'A', id: 'A', changes: { labelX: 209 } },
+  ]);
+  await openProject(page, overlap);
+  await page.click('#check');
+  assert.equal(await page.locator('[data-overlap]').count(), 1);
+  await page.click('#layoutProof');
+  await page.locator('[data-issue=labels]').first().waitFor();
+  await page.click('#cancel');
+  console.log('Verified free placement, crowded panel previews, fit, locked continuation, separate copies, overlap warnings and Undo.');
+}
+
 async function checkPanels(page) {
   await openProject(page, { ...signaling(), title: 'Compare conditions' });
   await page.click('#panel');
@@ -606,6 +674,7 @@ export async function checkWorkflows(browser) {
     await checkWelcome(page);
     await checkProof(page);
     await checkSearch(page);
+    await checkPlacement(page);
     await checkPanels(page);
     await checkSizes(page);
     await checkInline(page);

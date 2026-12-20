@@ -1,8 +1,9 @@
 // Deterministic graph layout shared by the editor and the MCP planner.
 // Only author-specified relationships are drawn. Repeated names within a sketch are one node.
-import { relations, nextId, get, apply } from './model.js';
+import { relations, nextId, get, apply, displayed } from './model.js';
 import { blank } from './templates.js';
 import { sketchIllustration } from './library.js';
+import { contentBox, findSpace, routeNewEdges } from './placement.js';
 const arrows = new Map([
   ['->', 'activates'],
   ['→', 'activates'],
@@ -84,8 +85,20 @@ export function sketchFigure(options, title = 'Pathway sketch') {
   return apply(f, operations);
 }
 
-export function planSketch(figure, { source, panel, vertical = false, illustrations = false }) {
+export function continuationOptions(f, panel, source) {
+  const { nodes } = parseSketch(source);
+  const name = nodes[0].name;
+  return nodes.length < 2 ? [] : panel.nodes
+    .filter((n) => displayed(f.entities, n).label === name)
+    .map(({ id, x, y }) => ({ id, name, x, y }));
+}
+
+export function planSketch(figure, { source, panel, vertical = false, illustrations = false, continueFrom }) {
   const { nodes, edges } = parseSketch(source);
+  const dest = panel ? get(figure.panels, panel) : null;
+  const existing = continueFrom && dest && continuationOptions(figure, dest, source)
+    .find((n) => n.id === continueFrom);
+  if (continueFrom && !existing) throw Error('Choose a matching starting object in the current panel.');
   if (illustrations)
     for (const n of nodes) {
       const a = sketchIllustration(n.name);
@@ -126,10 +139,9 @@ export function planSketch(figure, { source, panel, vertical = false, illustrati
     height = Math.max(260, requiredHeight);
   if (width > 5000 || height > 5000)
     throw Error('This drawing exceeds the page size. Split the sketch into shorter paths.');
-  const dest = panel ? get(figure.panels, panel) : null;
   if (!dest && figure.panels.length >= 16)
     throw Error('Choose an existing panel or remove a panel first.');
-  if (dest && (dest.width < requiredWidth || dest.height - (dest.header ? 46 : 0) < requiredHeight))
+  if (dest && !existing && (dest.width < requiredWidth || dest.height - (dest.header ? 46 : 0) < requiredHeight))
     throw Error('This sketch needs more space. Use a new panel or make the page larger.');
   const id =
     dest?.id || 'ABCDEFGHIJKLMNOP'.split('').find((key) => !figure.panels.some((p) => p.id === key));
@@ -145,11 +157,17 @@ export function planSketch(figure, { source, panel, vertical = false, illustrati
     return id;
   };
   const colors = ['teal', 'blue', 'violet', 'coral', 'gold', 'green'];
+  let offset = { x: 0, y: 0 };
   for (const n of nodes) {
     const primary = along * (n.rank - (cols - 1) / 2),
       secondary = n.index * across;
     const x = Math.round(cx + (vertical ? secondary : primary)),
       y = Math.round(cy + (vertical ? primary : secondary));
+    if (existing && n === nodes[0]) {
+      n.id = existing.id;
+      offset = { x: existing.x - x, y: existing.y - y };
+      continue;
+    }
     const base = n.name
       .replace(/[^a-z0-9_-]/gi, '-')
       .replace(/^[^a-z]+/i, '')
@@ -183,5 +201,25 @@ export function planSketch(figure, { source, panel, vertical = false, illustrati
       edge: { id: allocate('link'), from: from.id, to: to.id, relation: type, bend },
     });
   }
-  return { panel: id, ids: nodes.map((n) => n.id), operations };
+  const ids = nodes.slice(existing ? 1 : 0).map((n) => n.id);
+  if (dest?.nodes.length) {
+    const placements = operations.filter((op) => op.op === 'placeAsset');
+    // Measure at a temporary positive origin even when the continuation is
+    // longer than the available width. Only the new objects may translate.
+    const dx = Math.max(0, -Math.min(...placements.map((op) => op.x)));
+    const dy = Math.max(0, -Math.min(...placements.map((op) => op.y)));
+    for (const op of placements) { op.x += dx; op.y += dy; }
+    const preview = apply(figure, operations);
+    const box = contentBox(preview, get(preview.panels, id), ids);
+    const point = findSpace(figure, dest, Math.ceil(box.w) + 2, Math.ceil(box.h) + 2, {
+      x: box.cx + offset.x - dx, y: box.cy + offset.y - dy,
+    });
+    if (!point) throw Error('No open space for this path. Use a new panel or make the page larger.');
+    for (const op of placements) {
+      op.x += Math.round(point.x - box.cx);
+      op.y += Math.round(point.y - box.cy);
+    }
+    routeNewEdges(figure, operations);
+  }
+  return { panel: id, ids, operations };
 }

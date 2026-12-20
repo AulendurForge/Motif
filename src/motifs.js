@@ -1,6 +1,7 @@
 // Small, editable assemblies. They expand into the same commands as individual placements.
 import { apply, nextId } from './model.js';
 import { blank } from './templates.js';
+import { findSpace } from './placement.js';
 export const motifs = [
   {
     id: 'autophagy',
@@ -152,9 +153,13 @@ export const motifs = [
     ],
   },
 ];
-export function expandMotif(f, p, key, x = Math.round(p.width / 2), y = Math.round(p.height / 2)) {
+export function expandMotif(f, p, key, x, y) {
   const m = motifs.find((a) => a.id === key);
   if (!m) throw Error('Unknown assembly.');
+  const automatic = x == null && y == null;
+  const open = automatic && findSpace(f, p, m.w, m.h);
+  x ??= open?.x ?? Math.round(p.width / 2);
+  y ??= open?.y ?? Math.round((p.height + (p.header ? 46 : 0)) / 2);
   const pool = [...f.entities, ...p.nodes, ...p.edges],
     group = nextId(
       p.nodes.map((n) => ({ id: n.group })),
@@ -193,7 +198,7 @@ export function expandMotif(f, p, key, x = Math.round(p.width / 2), y = Math.rou
       edge: { from: ids[from], to: ids[to], id, relation, bend, ...extra },
     });
   }
-  return { ops, ids };
+  return { ops, ids, crowded: automatic && !open };
 }
 export function motifFigure(m) {
   const f = blank(m.name, Math.max(m.w, 180), Math.max(m.h, 180));

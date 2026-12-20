@@ -98,6 +98,27 @@ export function measureText(root, f, focus = null) {
   return texts;
 }
 
+export function labelOverlaps(texts) {
+  const pairs = [];
+  const seen = new Set();
+  const ordered = texts.filter((t) => t.box).sort((a, b) => a.box.x - b.box.x);
+  for (const [index, a] of ordered.entries()) {
+    for (let j = index + 1; j < ordered.length; j++) {
+      const b = ordered[j];
+      if (b.box.x >= a.box.r) break;
+      if (a.panel !== b.panel || (a.id && a.id === b.id && a.role === b.role)) continue;
+      const overlap = Math.min(a.units, b.units) * 0.14;
+      if (!overlaps(a.box, b.box, -overlap)) continue;
+      const key = [a.panel, ...[a, b].map((t) => (t.id || t.name) + '-' + t.role).sort()].join('/');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const [target, other] = a.item || !b.item ? [a, b] : [b, a];
+      pairs.push({ ...target, other: other.name });
+    }
+  }
+  return pairs;
+}
+
 // Move all lines of a caption together, converting the correction back into
 // the object's local axes. Leave too-wide labels for manual wrapping.
 export function fitCaption(entry, texts) {
@@ -188,7 +209,7 @@ export function measureArtwork(root, f, focus) {
 
 export const limits = { size: 5, line: 0.25, contrast: 3, ppi: 300 };
 export const issueNames = {
-  clip: 'Clipped text', arrow: 'Arrow overlaps', size: 'Small text',
+  clip: 'Clipped text', labels: 'Overlapping labels', arrow: 'Arrow overlaps', size: 'Small text',
   line: 'Thin strokes', image: 'Image detail', contrast: 'Low contrast',
 };
 
@@ -201,6 +222,7 @@ export function audit(measurements, mm, min = limits) {
     if (t.outside > 0.05)
       add('clip', t, (t.outside * mm / width).toFixed(2) + ' mm outside the ' +
         (t.page ? 'panel' : 'figure'), fitCaption(t, texts));
+  for (const t of labelOverlaps(texts)) add('labels', t, 'May overlap “' + t.other + '”');
   for (const t of collisions) add('arrow', t, 'An arrow may cross this text');
   for (const t of texts)
     if (t.units * pt < min.size - 1e-6) add('size', t, (t.units * pt).toFixed(2) + ' pt');

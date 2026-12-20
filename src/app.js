@@ -2,7 +2,7 @@ import { creditRecord } from './credits.js';
 import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
 import { pngDensity } from './publication.js';
 import { proofDialog } from './proof.js';
-import { measureText } from './preflight.js';
+import { measureText, labelOverlaps } from './preflight.js';
 import { labelEditor, textStyles } from './text-tools.js';
 import { reflowStyles } from './lettering.js';
 import { changed, documentState, Recovery } from './recovery.js';
@@ -10,7 +10,10 @@ import { recoveryDialog, when } from './recovery-dialog.js';
 import { panelLetter, linkedCopies, reordered } from './panels.js';
 import { unlinkCopy, starterKeys } from './comparison.js';
 import { arrangementDialog, compareDialog, linkDialog, legendDialog } from './panel-tools.js';
-import { planSketch, sketchFigure } from './sketch.js';
+import { planSketch, sketchFigure, continuationOptions } from './sketch.js';
+import {
+  placementChoices, findSpace, fitPanel, contentBox, clearBend, routeNewEdges, extent,
+} from './placement.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
 import { motifs, expandMotif, motifFigure } from './motifs.js';
@@ -158,7 +161,7 @@ function modal(title, body, submit, fn) {
     event.preventDefault();
     try {
       if (fn) await fn(Object.fromEntries(new FormData(event.target)));
-      dialog.close();
+      if (event.target.isConnected) dialog.close();
     } catch (e) {
       $('#modal .error').textContent = explain(e);
     }
@@ -703,7 +706,7 @@ function updateTools() {
 function paint(f = preview?.figure ?? state.figure) {
   sheet.innerHTML = render(f, preview ? null : selected, { focus, scale, interactive: true });
 }
-let shown = null, measured, layoutProblems = [], clipped = [];
+let shown = null, measured, layoutProblems = [], clipped = [], overlapping = [];
 function fit() {
   if (!shown || !canvas.clientWidth) return;
   const { w, h } = layout(shown, focus),
@@ -760,9 +763,11 @@ function draw(f = preview?.figure ?? state.figure) {
   if (measured?.figure !== f || measured.focus !== focus) {
     measured = { figure: f, focus };
     layoutProblems = warnings(f);
-    clipped = measureText(sheet.querySelector('svg'), f, focus).filter((t) => t.outside > 0.05);
+    const texts = measureText(sheet.querySelector('svg'), f, focus);
+    clipped = texts.filter((t) => t.outside > 0.05);
+    overlapping = labelOverlaps(texts);
   }
-  const count = layoutProblems.length + clipped.length;
+  const count = layoutProblems.length + clipped.length + overlapping.length;
   el('check').classList.toggle('warn', !!count);
   el('check').innerHTML = count
     ? count + ' warning' + (count > 1 ? 's' : '')
@@ -868,14 +873,17 @@ click('check', () => {
   modal(
     'Layout check',
     clipped.map((t, i) => `<button type="button" class="proofTarget outline" data-clip="${i}">${esc((t.letter || t.role) + ' · ' + t.name)} is clipped</button>`).join('') +
+    overlapping.map((t, i) => `<button type="button" class="proofTarget outline" data-overlap="${i}">${esc((t.letter || t.role) + ' · ' + t.name + ' may overlap ' + t.other)}</button>`).join('') +
     layoutProblems
       .map((x) => '<p>' + esc(x) + '</p>')
       .join('') +
-      '<small>Checks object bounds and approximate overlaps, plus clipped text in the current view. Check all panels at print size before submitting.</small>' +
+      '<small>Checks object bounds and possible overlaps, plus clipped or overlapping labels in the current view. Check all panels at print size before submitting.</small>' +
       '<button type="button" id="layoutProof" class="outline">Publication export…</button>',
   );
   for (const button of dialog.querySelectorAll('[data-clip]'))
     button.onclick = () => proofTarget(clipped[Number(button.dataset.clip)]);
+  for (const button of dialog.querySelectorAll('[data-overlap]'))
+    button.onclick = () => proofTarget(overlapping[Number(button.dataset.overlap)]);
   click('layoutProof', () => publicationDialog());
 });
 for (const action of ['undo', 'redo'])
@@ -1353,27 +1361,9 @@ async function addAsset(shape, point, p = panel(), label = '', reuse = null, lin
   const w = shape === 'protein' && label
       ? Math.min(Math.floor(p.width * 0.9), Math.max(a.w, 22 + [...label].length * 10)) : Math.round(a.w * ratio),
     h = Math.round(a.h * ratio);
-  if (!point) {
-    const x = p.width / 2,
-      y = p.height / 2;
-    let best = -Infinity;
-    for (let j = -4; j <= 4; j++)
-      for (let i = -4; i <= 4; i++) {
-        const cx = x + i * p.width * 0.1,
-          cy = y + j * p.height * 0.1;
-        const fits = p.nodes
-          .filter((o) => o.z >= 0)
-          .every((o) => {
-            const b = bounds(o, state.figure.entities);
-            return Math.abs(o.x - cx) > (w + b.w) / 2 + 14 || Math.abs(o.y - cy) > (h + b.h) / 2 + 14;
-          });
-        const cost = (fits ? 100 : 0) - Math.hypot(i, j);
-        if (cost > best) {
-          best = cost;
-          point = { x: cx, y: cy };
-        }
-      }
-  }
+  if (!point)
+    point = findSpace(state.figure, p, (shape === 'text' ? 180 : w) + 12, (shape === 'text' ? 36 : h) + 12)
+      || { x: p.width / 2, y: p.height / 2 };
   const n = {
     id,
     entity,
@@ -1407,7 +1397,7 @@ async function addAsset(shape, point, p = panel(), label = '', reuse = null, lin
       panel: p.id,
       edge: { id: nextId([...allItems(p), n], 'link'), to: id, ...link },
     });
-  await edit(ops);
+  await edit(link ? routeNewEdges(state.figure, ops) : ops);
   usedAsset(shape);
   choose([id], get(state.figure.panels, p.id));
   setTool('select');
@@ -1549,7 +1539,7 @@ function saveSelection() {
   );
   toast('Selection saved · Insert it in another project with Insert → Saved assembly.');
 }
-async function insertProject(file, p = panel(), point = { x: p.width / 2, y: p.height / 2 }) {
+async function insertProject(file, p = panel(), point) {
   const baseRevision = state.revision;
   const { figure, images } = await readProject(file);
   const insert = async (source) => {
@@ -1558,15 +1548,7 @@ async function insertProject(file, p = panel(), point = { x: p.width / 2, y: p.h
       source,
       source.nodes.map((n) => n.id),
     );
-    const { operations, ids: newIds } = placement(state.figure, p, part, point);
-    await commit({
-      action: 'apply',
-      baseRevision,
-      operations,
-      images: verifyImages(part, (key) => images[key]),
-    });
-    choose(newIds, get(state.figure.panels, p.id));
-    toast('Inserted ' + newIds.length + ' objects · Edit the parts with Ungroup');
+    return insertPart(part, verifyImages(part, (key) => images[key]), p, point, baseRevision);
   };
   if (figure.panels.length === 1) return insert(figure.panels[0]);
   modal(
@@ -1731,6 +1713,7 @@ const menus = {
   view: () => [
     ['Compare panels…', compare, '', state.figure.panels.length < 2],
     ['Fit to window', () => el('fit').click(), '0'],
+    ['Fit panel to contents', fitContents, '', !panel().nodes.length],
     ['Zoom in', () => zoomAt(1.2), '+'],
     ['Zoom out', () => zoomAt(1 / 1.2), '−'],
     ['All panels', () => el('overview').click()],
@@ -1805,11 +1788,18 @@ function inspector() {
     <div class="pair">${number('fontSize', 'Label size', edge.fontSize, 5, 200)}${check('hideLabel', 'Hide label', edge.hideLabel)}</div>
     ${labelControls(edge)}${check('proposed', 'Proposed interaction', edge.proposed)}
     <div class="pair">${select('route', 'Route', ['curve', 'elbow', 'straight'], edge.route)}${number('bend', 'Bend', edge.bend, -4000, 4000)}</div>
+    ${button('reroute', 'Route around objects')}
     <div class="pair">${colorInput('stroke', 'Line color', edge.stroke || glyphs(edge.relation)[2] || '#385167')}${number('lineWidth', 'Weight', edge.lineWidth, 0.5, 20)}</div>
     <label>Evidence or note<textarea name="note" rows="3" maxlength="240">${esc(edge.note)}</textarea></label>
     <small>Notes stay in project JSON and can be read via MCP.</small>
     <div class="pair">${button('reverse', 'Reverse')}${button('remove', 'Delete')}</div>`,
       );
+    click('reroute', () => {
+      const bend = clearBend(f, p, edge);
+      if (bend === null) return toast('No clear route found. Drag the middle handle to adjust the curve.');
+      if (edge.bend === bend && edge.route === 'curve') return toast('This route is already clear.');
+      return edit([changeEdge(edge, { bend, route: 'curve' })]);
+    });
     click('reverse', () =>
       edit([
         changeEdge(edge, {
@@ -1968,6 +1958,7 @@ function inspector() {
             p.width + 'x' + p.height,
           ) +
           `<div class="pair">${number('width', 'Width', p.width, 180, 5000)}${number('height', 'Height', p.height, 180, 5000)}</div>
+    ${p.nodes.length ? button('fitContents', 'Fit panel to contents') : ''}
     <div class="pair">${colorInput('background', 'Page color', p.background)}${select('backdrop', 'Backdrop', ['plain', 'cell'], p.backdrop)}</div>
     ${check('header', 'Show panel heading', p.header)}${check('legend', 'Automatic figure legend', f.legend)}
     ${button('editLegend', 'Edit figure legend…')}
@@ -1979,6 +1970,7 @@ function inspector() {
     <div class="section">${title('Quick tips')}<small>Drag an asset to place it. Drag a blue dot on the selection to another object or into empty space. Double-click to edit a label.</small></div>${button('sketchNow', 'Sketch a pathway…')}`,
       );
     click('sketchNow', sketchDialog);
+    if (el('fitContents')) click('fitContents', fitContents);
     click('editLegend', () => editLegend());
     if (el('panelLayout')) click('panelLayout', panelLayout);
     if (el('comparePanels')) click('comparePanels', compare);
@@ -2059,7 +2051,9 @@ function groupIds(n, p, individual = false) {
 async function wire(p, from, to, start = 'auto', end = 'auto') {
   if (!from || !to || from === to) throw Error('Choose two different objects.');
   const id = nextId(allItems(p), 'link');
-  await edit([{ op: 'addEdge', panel: p.id, edge: { id, from, to, relation, start, end } }]);
+  const edge = { id, from, to, relation, start, end };
+  edge.bend = clearBend(state.figure, p, edge) || 0;
+  await edit([{ op: 'addEdge', panel: p.id, edge }]);
   setTool('select');
   choose([id], get(state.figure.panels, p.id));
 }
@@ -2606,15 +2600,65 @@ if (live) {
   });
 } else refresh(state);
 
-function insertAssembly(m, p = panel(), point) {
-  if (m.w > p.width || m.h > p.height) throw Error('Increase the panel size to fit this assembly.');
-  const x = point ? Math.round(clamp(point.x, m.w / 2, p.width - m.w / 2)) : undefined;
-  const y = point ? Math.round(clamp(point.y, m.h / 2, p.height - m.h / 2)) : undefined;
-  const { ops, ids } = expandMotif(state.figure, p, m.id, x, y);
-  return edit(ops).then(() => {
-    choose(ids, get(state.figure.panels, p.id));
+async function fitContents() {
+  const p = panel(), f = state.figure;
+  const measured = measureText(sheet.querySelector('svg'), f, focus)
+    .filter((t) => t.panel === p.id && t.id)
+    .map(({ box, page }) => ({
+      x: (box.x - page.x) / page.k, y: (box.y - page.y) / page.k,
+      r: (box.r - page.x) / page.k, b: (box.b - page.y) / page.k,
+    }));
+  const ops = fitPanel(f, p, extent(measured));
+  if (!ops.length) return toast('The panel already fits its contents.');
+  zoom = 1;
+  await edit(ops);
+  const page = panel();
+  toast(`Panel fitted · ${page.width} × ${page.height}` +
+    (p.nodes.some((n) => n.locked || n.syncPosition) ? ' · Locked and linked positions kept' : ''));
+}
+
+function placeAssembly(p, point, w, h, build, images = {}, baseRevision = state.revision) {
+  if (state.revision !== baseRevision) throw Error('The figure changed. Please insert again.');
+  const f = state.figure;
+  const choices = placementChoices(f, p, w, h, point);
+  const plan = (key) => {
+    const choice = choices.find((c) => c.key === key);
+    const { ids, operations } = build(f, choice.p, choice.position);
+    return { panel: choice.p.id, ids, operations: [...choice.before, ...operations] };
+  };
+  const insert = async ({ destination }) => {
+    const next = plan(destination);
+    await commit({ action: 'apply', baseRevision, operations: next.operations, images });
+    if (next.panel !== p.id) { focus = next.panel; zoom = 1; }
+    choose(next.ids, get(state.figure.panels, next.panel));
     if (small()) main.classList.add('noLib');
-    toast('Assembly placed · Use Ungroup to edit individual parts');
+    toast('Inserted ' + next.ids.length + ' objects' + (next.ids.length > 1 ? ' · Use Ungroup to edit parts' : ''));
+  };
+  if (choices[0].key === 'here') return insert({ destination: 'here' });
+  modal('Choose a place for the assembly',
+    '<p>There isn’t enough clear space in this panel. Check the placement before inserting.</p>' +
+    select('destination', 'Placement', choices.map(({ key, name }) => [key, name]), choices[0].key) +
+    '<div id="sketchPreview"><img id="assemblyPreview" alt="Placement preview"></div>',
+    'Insert assembly', insert);
+  const picker = $('#modal [name=destination]');
+  picker.onchange = () => {
+    const next = plan(picker.value);
+    const svg = render(apply(f, next.operations), null, { focus: next.panel, images: new Map([...media, ...Object.entries(images)]) });
+    el('assemblyPreview').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  };
+  picker.onchange();
+}
+function insertPart(part, images, p = panel(), point, baseRevision = state.revision) {
+  const page = part.panels[0];
+  const shape = selectionBox(part, page.nodes);
+  const box = point ? shape : contentBox(part, page);
+  return placeAssembly(p, point, box.w, box.h, (f, dest, pos) => placement(f, dest, part,
+    point ? pos : { x: pos.x + shape.x - box.cx, y: pos.y + shape.y - box.cy }), images, baseRevision);
+}
+function insertAssembly(m, p = panel(), point) {
+  return placeAssembly(p, point, m.w, m.h, (f, dest, pos) => {
+    const { ops, ids } = expandMotif(f, dest, m.id, pos.x, pos.y);
+    return { operations: ops, ids };
   });
 }
 function addAssemblyCards(root) {
@@ -2735,10 +2779,12 @@ function chainCopy(n) {
       };
       if (node.labelStyles && node.labelOverride !== n.labelOverride)
         node.labelStyles = reflowStyles(n.labelOverride, node.labelOverride, node.labelStyles);
-      await edit([
+      const target = findSpace(state.figure, p, w + 8, dimensions(selectedEntity(n), n)[1] + 36, node);
+      if (target) Object.assign(node, target);
+      await edit(routeNewEdges(state.figure, [
         { op: 'addNode', panel: p.id, node },
         { op: 'addEdge', panel: p.id, edge: { id: edgeId, from: n.id, to: id, relation: kind } },
-      ]);
+      ]));
       choose([id]);
     },
   );
@@ -2952,9 +2998,10 @@ function sketchDialog() {
   const dest = panel(),
     baseRevision = state.revision,
     figure = state.figure;
-  const settings = ({ source, where, direction, illustrations }) => ({
+  const settings = ({ source, where, direction, illustrations, continueFrom }) => ({
     source,
     panel: where === 'here' ? dest.id : undefined,
+    continueFrom: where === 'here' ? continueFrom : undefined,
     vertical: direction === 'vertical',
     illustrations: Boolean(illustrations),
   });
@@ -2989,6 +3036,7 @@ Inhibitor ⊣ MEK</textarea></label>
    ],
    'horizontal',
  )}</div>
+ <label id="continueLabel" hidden>Starting object<select name="continueFrom" disabled></select></label>
  <div id="sketchTitle" class="stack">
   ${fields('sketchTitle', 'Figure title', 'Pathway sketch', 64)}
   ${session.changed ? replaceWarning() : '<small>Starts a separate figure with only this pathway. You can undo the switch.</small>'}
@@ -3023,6 +3071,17 @@ Inhibitor ⊣ MEK</textarea></label>
       el('sketchTitle').hidden = !fresh;
       form.elements.sketchTitle.disabled = !fresh;
       $('#modal .primary').textContent = fresh ? 'Create figure' : 'Insert pathway';
+      const choice = form.elements.continueFrom;
+      const previous = choice.value;
+      el('continueLabel').hidden = choice.disabled = true;
+      const matches = form.elements.where.value === 'here'
+        ? continuationOptions(figure, dest, lines.value) : [];
+      if (matches.length) {
+        const name = matches[0].name;
+        choice.innerHTML = options([['', 'Create another ' + name], ...matches.map(({ id, x, y }) =>
+          [id, 'Continue from ' + name + (matches.length > 1 ? ' · ' + x + ', ' + y : '')])], previous);
+        el('continueLabel').hidden = choice.disabled = false;
+      } else choice.innerHTML = '';
       const data = Object.fromEntries(new FormData(form));
       const args = settings(data);
       const plan = fresh ? null : planSketch(figure, args);

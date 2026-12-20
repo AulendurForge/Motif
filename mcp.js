@@ -93,6 +93,7 @@ tool(
   {
     source: z.string().max(5000),
     panel: z.string().optional(),
+    continueFrom: z.string().optional().describe('Reuse this node ID in the destination panel if its displayed label exactly matches the first name. Otherwise omit to create separate objects.'),
     vertical: z.boolean().optional(),
     illustrations: z.boolean().optional(),
   },
@@ -108,7 +109,7 @@ tool(
 );
 tool(
   'compose_assembly',
-  'Plan a ready-made group at center x,y in one panel. Returns an editable operations batch plus visual preview. Does not write. Use the returned baseRevision and operations with suggest_edits or apply_edits if desired.',
+  'Plan a ready-made group in one panel. Omit coordinates to find open space. Set x and y for an intentional position. Check crowded and the visual preview before using the returned operations. Does not write.',
   {
     panel: z.string(),
     assembly: z.enum(motifs.map((m) => m.id)),
@@ -119,10 +120,10 @@ tool(
     const { figure, revision } = store.current();
     const p = figure.panels.find((p) => p.id === panel);
     if (!p) throw Error('Unknown panel ID');
-    const { ops, ids } = expandMotif(figure, p, assembly, x, y);
+    const { ops, ids, crowded } = expandMotif(figure, p, assembly, x, y);
     const next = store.preview(revision, ops);
     return [
-      json({ baseRevision: revision, operations: ops, ids, warnings: warnings(next.figure) }),
+      json({ baseRevision: revision, operations: ops, ids, crowded, warnings: warnings(next.figure) }),
       png(next.figure),
     ];
   },
