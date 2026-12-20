@@ -1,6 +1,7 @@
 import { byId, backShape, canDock, isTrack, dockPoint } from './library.js';
 import { z } from 'zod';
 import { reflowStyles } from './lettering.js';
+import { mirrorEdit, validateLinks } from './panels.js';
 
 const id = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/);
 const label = (max) =>
@@ -110,6 +111,8 @@ const node = z.strictObject({
   anchor: z.number().min(0).max(1).default(0.5),
   phosphorylated: z.boolean().default(false),
   locked: z.boolean().default(false),
+  syncPosition: z.boolean().optional(),
+  syncStyle: z.boolean().optional(),
 });
 const edge = z.strictObject({
   id,
@@ -142,15 +145,24 @@ const panel = z.strictObject({
   width: canvasSize.default(width),
   height: canvasSize.default(height),
   header: z.boolean().default(true),
+  span: z.boolean().optional(),
   background: hex.default('#ffffff'),
   nodes: z.array(node).max(300),
   edges: z.array(edge).max(500),
 });
+const arrangement = z.strictObject({
+  columns: z.number().int().min(1).max(16),
+  gap: z.number().int().min(0).max(500),
+  letters: z.enum(['upper', 'lower', 'number', 'none']),
+});
+const legendLabels = z.partialRecord(z.enum([...relations, 'Proposed', 'Phosphorylated']), label(60));
 export const figure = z.strictObject({
   version: z.literal(1),
   title: label(64),
   legend: z.boolean().default(true),
   typography: typography.optional(),
+  arrangement: arrangement.optional(),
+  legendLabels: legendLabels.optional(),
   entities: z.array(entity).max(1200),
   panels: z.array(panel).min(1).max(16),
 });
@@ -171,7 +183,9 @@ const at = { panel: id };
 export const operations = z
   .array(
     z.discriminatedUnion('op', [
-      operation('setLegend', { visible: z.boolean() }),
+      operation('setLegend', { visible: z.boolean(), labels: legendLabels.optional() }),
+      operation('arrangePanels', { arrangement }),
+      operation('orderPanels', { order: z.array(id).min(1).max(16) }),
       operation('styleText', {
         ...typography.shape, labels: textSize.optional(), arrows: textSize.optional(),
         enlargeOnly: z.boolean().optional(),
@@ -261,6 +275,7 @@ export function validate(input) {
       if (e.from === e.to) throw Error('Self-loops are unsupported');
     }
   }
+  validateLinks(f);
   return f;
 }
 export const sample = () => {
@@ -357,6 +372,17 @@ export function apply(input, raw) {
         break;
       case 'setLegend':
         f.legend = action.visible;
+        if (action.labels) {
+          if (Object.keys(action.labels).length) f.legendLabels = action.labels;
+          else delete f.legendLabels;
+        }
+        break;
+      case 'arrangePanels':
+        f.arrangement = action.arrangement;
+        break;
+      case 'orderPanels':
+        if (action.order.length !== f.panels.length) throw Error('Include every panel exactly once.');
+        f.panels = action.order.map((id) => get(f.panels, id));
         break;
       case 'setTitle':
         f.title = title;
@@ -378,6 +404,7 @@ export function apply(input, raw) {
         break;
       case 'editPanel':
         Object.assign(p, changes);
+        if (!p.span) delete p.span;
         break;
       case 'removePanel':
         f.panels.splice(f.panels.indexOf(p), 1);
@@ -417,6 +444,7 @@ export function apply(input, raw) {
           throw Error('Unlock ' + id + ' before moving it');
         if (n.dock && changes.dock !== '' && ('x' in changes || 'y' in changes || 'rotation' in changes))
           throw Error('Move the attachment using anchor, or detach by setting dock to an empty string.');
+        mirrorEdit(f, n, changes);
         applyChanges(n, changes, 'labelOverride');
         break;
       }
@@ -459,11 +487,14 @@ export function diff(before, after) {
     for (const item of b)
       if (!a.some((el) => el.id === item.id)) rows.push({ path: path + item.id, after: item });
   }
-  compare(before, after, ['title', 'legend'], 'figure');
+  compare(before, after, ['title', 'legend', 'legendLabels', 'arrangement'], 'figure');
+  const a = before.panels.map((p) => p.id), b = after.panels.map((p) => p.id);
+  if (a.filter((id) => b.includes(id)).join() !== b.filter((id) => a.includes(id)).join())
+    rows.push({ path: 'figure.panelOrder', before: a.join(' · '), after: b.join(' · ') });
   compare(before.typography || {}, after.typography || {}, Object.keys(typography.shape), 'figure.typography');
   list(before.entities, after.entities, 'entities.');
   list(before.panels, after.panels, 'panels.', (a, b, path) => {
-    compare(a, b, ['title', 'backdrop', 'width', 'height', 'header', 'background'], path);
+    compare(a, b, ['title', 'backdrop', 'width', 'height', 'header', 'background', 'span'], path);
     for (const group of ['nodes', 'edges']) list(a[group], b[group], path + '.' + group + '.');
   });
   return rows;

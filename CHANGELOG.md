@@ -8,6 +8,7 @@
 - Double-click to edit a label on the canvas, add Greek letters or format a range as italic, subscript or superscript. Earlier projects open unchanged. New optional label and figure styles require this build or newer.
 - The offline editor offers optional browser drafts, named checkpoints, recent project thumbnails and warnings before replacing unsaved work. Session-only mode remains the default.
 - Choose a sketch, blank canvas, template or existing project above the starter figure. A first sketch creates a clean one-panel project with its own title.
+- Compare panels by linked identity, reset overrides, unlink copies or synchronize selected positions and styles. Reorder tabs, adjust the panel grid and edit a shared legend.
 
 ## [0.4.0](https://github.com/AulendurForge/Motif/releases/tag/v0.4.0) · 2026-12-18
 

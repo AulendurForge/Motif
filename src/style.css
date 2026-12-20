@@ -1339,6 +1339,113 @@ dialog:has(#proof) {
   border-top: 1px solid var(--line);
   margin-top: 4px;
 }
+#linkedGroup {
+  padding: 10px;
+  margin: 0 -5px;
+  border: 1px solid #cfe1ff;
+  border-radius: 8px;
+  background: #f5f9ff;
+}
+#linkedGroup strong, .syncNote {
+  color: #1b54ae;
+}
+#linkedGroup:hover, #linkedGroup:focus-within {
+  border-color: #6591e9;
+}
+#sheet .relatedCopy {
+  filter: drop-shadow(0 0 4px #356bdc);
+  outline: 2px dashed #346cda;
+  outline-offset: 4px;
+}
+#pages .relatedTab, #pages .dropPanel {
+  background: var(--soft);
+  box-shadow: inset 0 -2px var(--blue);
+}
+#pages [draggable=true] {
+  cursor: grab;
+}
+.copyHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 26px;
+}
+.copyHeading button {
+  color: var(--blue);
+  min-height: 24px;
+  font-size: 12px;
+}
+.linkGrid, .arrangeRow {
+  display: grid;
+  align-items: center;
+  font-size: 12px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.linkGrid {
+  grid-template-columns: minmax(0, 1fr) 60px 48px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.linkGrid > :not(:nth-child(3n+1)), .arrangeRow > :not(:first-child) {
+  justify-self: center;
+  margin: 0;
+}
+.arrangeRow {
+  grid-template-columns: minmax(0, 1fr) 57px 55px 64px;
+}
+#panelRows, #legendFields, #differences {
+  overflow: auto;
+  max-height: 33vh;
+}
+#panelRows .arrangeRow {
+  border-top: 1px solid var(--line);
+  padding: 5px 0;
+}
+.arrangeRow button {
+  min-width: 27px;
+  padding: 6px;
+}
+#legendFields {
+  display: grid;
+  gap: 10px;
+}
+#legendFields > div {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+dialog:has(#comparison) {
+  width: min(720px, 94vw);
+}
+#comparison img {
+  object-fit: contain;
+  width: 100%;
+  height: clamp(100px, 22vh, 210px);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--muted);
+  padding: 6px;
+}
+#differences button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: left;
+  height: auto;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 9px;
+  border-top: 1px solid var(--line);
+}
+#differences strong {
+  grid-column: span 2;
+}
+#differences span:last-child {
+  color: var(--blue);
+}
 .section h3 {
   margin-top: 0;
 }

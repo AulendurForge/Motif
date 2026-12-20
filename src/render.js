@@ -1,5 +1,7 @@
 import { get, displayed } from './model.js';
 import { styledLabel } from './lettering.js';
+import { layout, panelLetter } from './panels.js';
+export { layout };
 import { byId, backShape } from './library.js';
 import { esc, theme, dimensions, artwork, circle, path, repeat, transform } from './art.js';
 export { esc, dimensions };
@@ -268,22 +270,6 @@ export function thumb(a) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-a.w / 2 - 3} ${-a.h / 2 - 3} ${a.w + 6} ${a.h + 6}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-export function layout(f, focus = null) {
-  const panels = focus ? f.panels.filter((p) => p.id === focus) : f.panels;
-  const columns = Math.min(panels.length, 2),
-    gap = 24;
-  const pad = panels.length === 1 ? 0 : 26;
-  const left = Math.max(...panels.filter((p, i) => i % 2 === 0).map((p) => p.width));
-  const right = columns < 2 ? 0 : gap + Math.max(...panels.filter((p, i) => i % 2).map((p) => p.width));
-  let y = pad;
-  const boxes = [];
-  for (let i = 0; i < panels.length; i += 2) {
-    for (const [j, p] of panels.slice(i, i + 2).entries())
-      boxes.push({ p, index: f.panels.indexOf(p), x: pad + j * (left + gap), y });
-    y += Math.max(panels[i].height, panels[i + 1]?.height || 0) + gap;
-  }
-  return { w: left + right + pad * 2, h: y - gap + pad, boxes };
-}
 function guides(n, e, scale) {
   const [w, h] = dimensions(e, n),
     u = 1 / scale;
@@ -351,8 +337,9 @@ function drawPanel(p, f, index, select, scale, interactive, images) {
   const cellArt =
     p.backdrop === 'cell' ? transform(`scale(${p.width / 440} ${p.height / 544})`, cell) : '';
   const headingSize = f.typography?.headings ?? 20;
+  const letter = panelLetter(f, index);
   const heading = p.header
-    ? `<g data-title="${p.id}">${txt(8, 29, String.fromCharCode(65 + index), headingSize + 5, ink, 700, 'start')}${txt(Math.max(44, headingSize + 22), 28, p.title, headingSize, ink, 600, 'start')}${path('M0 45H' + p.width, '#d7e0e3', 1.5)}</g>`
+    ? `<g data-title="${p.id}">${letter ? txt(8, 29, letter, headingSize + 5, ink, 700, 'start') : ''}${txt(letter ? Math.max(44, headingSize + 22) : 8, 28, p.title, headingSize, ink, 600, 'start')}${path('M0 45H' + p.width, '#d7e0e3', 1.5)}</g>`
     : '';
   const content =
     cellArt +
@@ -368,23 +355,28 @@ function drawPanel(p, f, index, select, scale, interactive, images) {
       .join('');
   return `<g data-panel="${p.id}"><rect width="${p.width}" height="${p.height}" fill="${p.background || '#ffffff'}"/>${interactive ? content : `<clipPath id="clip${index}"><rect width="${p.width}" height="${p.height}"/></clipPath><g clip-path="url(#clip${index})">${content}</g>`}${handles}${bend}</g>`;
 }
+export function legendTypes(panels) {
+  const edges = panels.flatMap((p) => p.edges);
+  const types = [...new Set(edges.map((e) => e.relation))];
+  if (edges.some((e) => e.proposed)) types.push('Proposed');
+  if (panels.some((p) => p.nodes.some((n) => n.phosphorylated))) types.push('Phosphorylated');
+  return types;
+}
 export function render(f, select = null, options = {}) {
   const { w, h, boxes } = layout(f, options.focus);
   const panels = boxes
-    .map(({ x, y, p, index }) =>
+    .map(({ x, y, p, index, k }) =>
       transform(
-        `translate(${x} ${y})`,
-        drawPanel(p, f, index, select, options.scale || 1, options.interactive, options.images),
+        `translate(${x} ${y})` + (k !== 1 ? ` scale(${k})` : ''),
+        drawPanel(p, f, index, select, (options.scale || 1) * k, options.interactive, options.images),
       ),
     )
     .join('');
-  const edges = boxes.flatMap(({ p }) => p.edges);
-  const types = [...new Set(edges.map((e) => e.relation))];
-  if (edges.some((e) => e.proposed)) types.push('Proposed');
-  if (boxes.some(({ p }) => p.nodes.some((n) => n.phosphorylated))) types.push('Phosphorylated');
+  const types = legendTypes(boxes.map(({ p }) => p));
+  const legendName = (r) => f.legendLabels?.[r] || typeNames[r] || r;
   const legendSize = f.typography?.legend ?? 15;
   const entryWidth = (label) => 67 + label.length * legendSize * 0.5;
-  const total = types.reduce((sum, r) => sum + entryWidth(typeNames[r] || r), 0);
+  const total = types.reduce((sum, r) => sum + entryWidth(legendName(r)), 0);
   let offset = 0;
   const s = Math.min(1, (w - 15) / total);
   const legend =
@@ -399,7 +391,7 @@ export function render(f, select = null, options = {}) {
                   : r === 'Proposed'
                     ? path('M0 0H38', ink, 2, 'none', 'stroke-dasharray="5 5"')
                     : edgeIcon(r).replace('<svg ', '<svg x="-5" y="-10" ');
-              const label = typeNames[r] || r,
+              const label = legendName(r),
                 content = transform(
                   `translate(${offset} 0)`,
                   mark + txt(47, 5, label, legendSize, ink, 400, 'start'),

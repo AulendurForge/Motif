@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
-import { blank } from '../src/templates.js';
+import { blank, signaling } from '../src/templates.js';
 import { apply } from '../src/model.js';
 import { planSketch } from '../src/sketch.js';
 
@@ -312,6 +312,83 @@ async function checkProof(page) {
   console.log('Verified 18 small labels and marks, clip warning, arrow collision, undo and export limits.');
 }
 
+async function checkPanels(page) {
+  await openProject(page, { ...signaling(), title: 'Compare conditions' });
+  await page.click('#panel');
+  await page.fill('#modal [name=title]', 'Condition B');
+  await page.click('#modal .primary');
+  await page.click('#overview');
+  const target = (id) => page.locator('#sheet [data-panel=' + id + '] [data-node=erk]');
+  const edit = async (name, value) => {
+    const input = page.locator('#properties [name=' + name + ']');
+    await input.fill(value);
+    await input.press('Tab');
+  };
+  const save = async () => JSON.parse((await download(page, page.locator('#save'))).text);
+  const menu = async (name, item) => {
+    await page.click('[data-menu=' + name + ']');
+    await page.locator('#popover button').filter({ hasText: item }).click();
+  };
+  await target('B').click();
+  await page.hover('#linkedGroup');
+  assert.equal(await page.locator('#sheet .relatedCopy').count(), 2);
+  await page.screenshot({ path: 'artifacts/qa/linked.png' });
+  await edit('label', 'ERK1/2');
+  await page.click('#linkedGroup [data-color=coral]');
+  await page.uncheck('#properties [name=phosphorylated]');
+  assert.equal(await target('A').locator('[data-caption]').textContent(), 'ERK1/2');
+  assert.match(await target('A').textContent(), /P/);
+  assert.doesNotMatch(await target('B').textContent(), /P/);
+  await edit('labelOverride', 'Temporary');
+  await page.click('#resetCopy');
+  assert.equal(await target('B').textContent(), 'ERK1/2');
+  await edit('labelOverride', 'ERK unmarked');
+  await page.click('#syncCopies');
+  await page.check('#modal [name=syncPosition0]');
+  await page.check('#modal [name=syncStyle0]');
+  await page.click('#modal .primary');
+  await edit('x', '462');
+  await page.locator('#properties [name=fill]').evaluate((i) => {
+    i.value = '#f499a4'; i.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  const doc = await save();
+  for (const p of doc.panels) {
+    const n = p.nodes.find((a) => a.id === 'erk');
+    assert.equal(n.x, 462);
+    assert.equal(n.fill, '#f499a4');
+  }
+  await menu('view', 'Compare panels');
+  assert.equal(await page.textContent('#differenceCount'), '2 differences');
+  await page.screenshot({ path: 'artifacts/qa/comparison.png' });
+  await page.locator('[data-difference]').filter({ hasText: 'State' }).click();
+  assert.ok(await target('B').isVisible());
+  await page.click('#unlinkCopy');
+  await page.click('#modal .primary');
+  assert.equal(await page.locator('#linkedGroup').count(), 0);
+  await page.click('#undo');
+  await page.locator('#pages [data-page=B]').dragTo(page.locator('#pages [data-page=A]'));
+  assert.equal(await page.locator('#pages [data-page]').first().getAttribute('data-page'), 'B');
+  await menu('arrange', 'Panel layout');
+  await page.selectOption('#modal [name=columns]', '1');
+  await page.fill('#modal [name=gap]', '42');
+  await page.selectOption('#modal [name=letters]', 'lower');
+  await page.check('#modal [name=heading_A]');
+  await page.check('#modal [name=heading_B]');
+  await page.screenshot({ path: 'artifacts/qa/panel-layout.png' });
+  await page.click('#modal .primary');
+  assert.equal(await page.locator('#sheet [data-title=B] text').first().textContent(), 'a');
+  await menu('arrange', 'Figure legend');
+  await page.check('#modal [name=visible]');
+  await page.fill('#modal [name=legend_activates]', 'Stimulates');
+  await page.click('#modal .primary');
+  const svg = await download(page, await exported(page, 'Editable SVG'));
+  assert.equal((svg.text.match(/>Stimulates<\/text>/g) || []).length, 1);
+  assert.doesNotMatch(svg.text, />Activation<\/text>/);
+  assert.match(svg.text, /viewBox="0 0 1132 1588"/);
+  assert.equal((await save()).panels[0].id, 'B');
+  console.log('Verified linked scopes, sync, local states, compare, unlink, draggable panel order and a single custom legend.');
+}
+
 async function checkSizes(page) {
   const image = withImage();
   image.title = 'Output sizes';
@@ -472,6 +549,7 @@ export async function checkWorkflows(browser) {
     await checkRecovery(page);
     await checkWelcome(page);
     await checkProof(page);
+    await checkPanels(page);
     await checkSizes(page);
     await checkInline(page);
     await checkSharing(page);

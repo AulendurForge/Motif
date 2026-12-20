@@ -52,6 +52,14 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
 
+## Compare experimental conditions
+
+Duplicate a panel with **+**. The new copies share their molecular identity. Hover over **All linked copies** to locate them on the canvas and in the panel tabs. A shared label or palette change applies across copies. Individual label overrides and custom fills take priority. **Reset** clears the local name and color overrides. **Unlink** preserves what you see and makes that object independent.
+
+Use **Sync** to copy the selected object’s position or style to chosen copies and keep them synchronized. Positions use the same X and Y coordinates, so start with matching page sizes. Unlock a copy before moving it. A membrane attachment controls its own position. State marks and arrows stay local. **View → Compare panels** lists changes to objects, state marks, labels and interactions. Click a difference to select the relevant object.
+
+Drag the tabs to reorder panels or choose **Arrange → Panel layout**. Set a row, stack or grid, change gutters and label style, and choose which headings to show. A full row scales proportionally to the grid width. A single-panel export uses its own page size. **Arrange → Figure legend** lets you name each interaction and replace the unedited MAPK starter keys. Review the preview before applying. Undo restores the previous keys.
+
 ## Recover an offline project
 
 On a shared computer, leave **Session only** on. This keeps your work in the current tab. **Save copy** downloads a project. The time shown is when Motif requested the download. Check your download folder before closing the tab.

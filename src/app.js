@@ -7,6 +7,9 @@ import { labelEditor, textStyles } from './text-tools.js';
 import { reflowStyles } from './lettering.js';
 import { changed, documentState, Recovery } from './recovery.js';
 import { recoveryDialog, when } from './recovery-dialog.js';
+import { panelLetter, linkedCopies, reordered } from './panels.js';
+import { unlinkCopy, starterKeys } from './comparison.js';
+import { arrangementDialog, compareDialog, linkDialog, legendDialog } from './panel-tools.js';
 import { planSketch, sketchFigure } from './sketch.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
@@ -446,7 +449,7 @@ function cancelPreview() {
 function describeChange(row) {
   const value = (x) =>
     typeof x === 'object'
-      ? x.label || x.title || x.entity || [x.from, x.relation, x.to].join(' ')
+      ? x.label || x.title || x.entity || (x.from ? [x.from, x.relation, x.to].join(' ') : JSON.stringify(x))
       : String(x);
   const text =
     row.before === undefined
@@ -502,7 +505,8 @@ function sidebar() {
     presets.push({
       title: 'Show legend',
       summary: 'Generate a legend from the current interactions.',
-      ops: [{ op: 'setLegend', visible: !state.figure.legend }],
+      ops: [...(state.figure.legend ? [] : starterKeys(state.figure)),
+        { op: 'setLegend', visible: !state.figure.legend }],
     });
   side.innerHTML = `<div class="caption">MCP examples</div><h2>Try a targeted edit</h2>
     <p>Preview a scripted request using the same commands an AI assistant can send.</p>
@@ -760,7 +764,7 @@ function draw(f = preview?.figure ?? state.figure) {
   el('pages').innerHTML = f.panels
     .map(
       (p, i) =>
-        `<button class="${p.id === active ? 'active' : ''}" data-page="${p.id}" title="${esc(p.title)}">${String.fromCharCode(65 + i)} · ${esc(p.title)}</button>`,
+        `<button class="${p.id === active ? 'active' : ''}" data-page="${p.id}" draggable="${f.panels.length > 1}" title="${esc(p.title)}">${panelLetter(f, i) || i + 1} · ${esc(p.title)}</button>`,
     )
     .join('');
   el('overview').classList.toggle('active', !focus && f.panels.length > 1);
@@ -773,6 +777,39 @@ el('pages').onclick = (e) => {
     choose([], get(state.figure.panels, id));
   }
 };
+let panelDrag;
+el('pages').ondragstart = (event) => {
+  panelDrag = event.target.closest('[data-page]')?.dataset.page;
+  if (!panelDrag) return;
+  event.dataTransfer.setData('application/x-motif-panel', panelDrag);
+  event.dataTransfer.effectAllowed = 'move';
+};
+el('pages').ondragover = (event) => {
+  if (!panelDrag) return;
+  event.preventDefault();
+  for (const b of el('pages').children)
+    b.classList.toggle('dropPanel', b === event.target && b.dataset.page !== panelDrag);
+};
+el('pages').ondragend = () => {
+  panelDrag = null;
+  for (const b of el('pages').children) b.classList.remove('dropPanel');
+};
+el('pages').ondrop = run(async (event) => {
+  if (!panelDrag) return;
+  event.preventDefault();
+  const ops = reordered(state.figure.panels, panelDrag, event.target.closest('[data-page]')?.dataset.page);
+  el('pages').ondragend();
+  if (ops.length) await edit(ops);
+});
+function panelLayout() {
+  arrangementDialog({ f: state.figure, modal, select, number, edit, overview: () => el('overview').click() });
+}
+function compare() {
+  compareDialog({ f: state.figure, active, modal, select, choose: proofTarget });
+}
+function editLegend(enable = false) {
+  legendDialog({ f: state.figure, modal, checkbox, fields, edit, enable });
+}
 click('overview', () => {
   focus = null;
   zoom = 1;
@@ -1537,6 +1574,9 @@ function editing() {
 function arranging() {
   const none = nodes().length === 0;
   return [
+    ['Panel layout…', panelLayout, '', state.figure.panels.length < 2],
+    ['Figure legend…', () => editLegend()],
+    null,
     ['Group', () => group(), '⌘G', nodes().length < 2],
     ['Ungroup', () => group(true), '⇧⌘G', !nodes().some((n) => n.group)],
     ['Bring to front', () => arrangeZ(true), '', none],
@@ -1573,6 +1613,7 @@ const menus = {
     ['Template', () => libraryTab('templates')],
   ],
   view: () => [
+    ['Compare panels…', compare, '', state.figure.panels.length < 2],
     ['Fit to window', () => el('fit').click(), '0'],
     ['Zoom in', () => zoomAt(1.2), '+'],
     ['Zoom out', () => zoomAt(1 / 1.2), '−'],
@@ -1681,8 +1722,10 @@ function inspector() {
       [fill, line, txt] = theme(e, n);
     const pos = `<div class="pair">${number('x', 'X', n.x, 0, 10000)}${number('y', 'Y', n.y, 0, 10000)}${number('w', 'Width', w, 8, 5000)}${number('h', 'Height', h, 8, 5000)}</div>
   <div class="pair">${number('rotation', 'Rotation °', n.rotation, -360, 360)}${number('opacity', 'Opacity %', n.opacity, 0, 100)}</div>`;
-    const linked = f.panels.flatMap((q) => q.nodes).filter((o) => o.entity === e.id).length;
-    const colorsUI = `<div class="swatches">${colors.map((c) => `<button type="button" data-color="${c}" title="${c}" class="${!multi && !n.fill && e.color === c ? 'chosen' : ''}" style="background:${palette[c][0]}"></button>`).join('')}</div>
+    const copies = linkedCopies(f, n), linked = copies.length;
+    const linkedView = !multi && linked > 1;
+    const paletteUI = `<div class="swatches">${colors.map((c) => `<button type="button" data-color="${c}" title="${c}${linkedView ? ' · shared base color' : ''}" class="${!multi && e.color === c && (linkedView || !n.fill) ? 'chosen' : ''}" style="background:${palette[c][0]}"></button>`).join('')}</div>`;
+    const colorsUI = `${linkedView ? '' : paletteUI}
     <div class="triple">${colorInput('fill', 'Fill', fill)}${colorInput('stroke', 'Outline', line)}${number('lineWidth', 'Width', n.lineWidth, 0, 20)}</div>
     <div class="pair">${check('noFill', 'No fill', n.fill === 'none')}${check('noLine', 'No outline', n.stroke === 'none')}</div>`;
     const style = `<div class="pair">${select('font', 'Font', fonts, n.font)}${number('fontSize', 'Size', n.fontSize, 5, 200)}</div>
@@ -1693,8 +1736,18 @@ function inspector() {
       controls(
         (multi
           ? `<div class="pair">${button('groupMany', 'Group')}${button('alignMany', 'Align')}</div>`
-          : `<label>${linked > 1 ? 'Shared label · ' + linked + ' copies' : 'Label'}<textarea rows="${shared.label.includes('\n') ? 3 : 1}" name="label" maxlength="240">${esc(shared.label)}</textarea></label>
-    ${linked > 1 || n.labelOverride ? `<label>This copy<textarea rows="${n.labelOverride.includes('\n') ? 3 : 1}" name="labelOverride" maxlength="240" placeholder="Use shared label">${esc(n.labelOverride)}</textarea></label>` : ''}`) +
+          : `${linkedView ? '<div id="linkedGroup" class="stack"><strong>All linked copies · ' + linked + '</strong>' : ''}
+    <label>${linkedView ? 'Shared label' : 'Label'}<textarea rows="${shared.label.includes('\n') ? 3 : 1}" name="label" maxlength="240">${esc(shared.label)}</textarea></label>
+    ${linkedView ? `
+      ${!a.body && !['text', 'image'].includes(e.shape) ? '<small>Shared palette · local fills take priority</small>' + paletteUI : ''}
+      <div class="pair">${button('syncCopies', 'Sync…')}${button('unlinkCopy', 'Unlink…')}</div>
+      </div>
+      <div class="copyHeading"><strong>${n.syncStyle || n.syncPosition ? 'This copy' : 'Only this copy'}</strong>
+      ${n.labelOverride || (!n.syncStyle && (n.fill || n.stroke || n.textColor || n.recolor)) ? button('resetCopy', 'Reset') : ''}</div>
+      ${n.syncPosition ? '<small class="syncNote">X and Y are synchronized.</small>' : ''}
+    ` : ''}
+    ${linkedView || n.labelOverride ? `<label>Label on this copy<textarea rows="${n.labelOverride.includes('\n') ? 3 : 1}" name="labelOverride" maxlength="240" placeholder="Use shared label">${esc(n.labelOverride)}</textarea></label>` : ''}`) +
+          (linkedView && n.syncStyle ? '<small class="syncNote">Style changes affect synchronized copies.</small>' : '') +
           (e.shape === 'image' && !multi
             ? '<small>Local image · Only the browser renders image pixels. The project and SVG include the source file.</small>'
             : a.body && !multi
@@ -1709,7 +1762,7 @@ function inspector() {
             ? `<div class="row between">${check('locked', 'Lock position', n.locked)}${n.dock ? button('detach', 'Detach') : ''}</div>`
             : '') +
           (!['Shapes', 'Images'].includes(a.category) || multi
-            ? `<div class="section">${title('Molecular state')}<div class="stack">${check('phosphorylated', 'Phosphorylated (P)', n.phosphorylated)}${select('mark', 'Additional mark', [['', 'None'], 'Ub', 'Ac', 'Me', 'GTP', 'GDP', '+', '−'], n.mark)}</div></div>`
+            ? `<div class="section">${title(linkedView ? 'State · only this copy' : 'Molecular state')}<div class="stack">${check('phosphorylated', 'Phosphorylated (P)', n.phosphorylated)}${select('mark', 'Additional mark', [['', 'None'], 'Ub', 'Ac', 'Me', 'GTP', 'GDP', '+', '−'], n.mark)}</div></div>`
             : '') +
           `<div class="section">${title('Text')}<div class="stack">${style}${multi ? '' : button('formatLabel', 'Format label…') + labelControls(n)}</div></div>` +
           (!multi
@@ -1724,9 +1777,27 @@ function inspector() {
           id,
           changes: { color: b.dataset.color },
         }));
-        for (const o of list) if (o.fill || o.stroke) ops.push(changeNode(o, { fill: '', stroke: '' }));
+        if (!linkedView) for (const o of list) if (o.fill || o.stroke) ops.push(changeNode(o, { fill: '', stroke: '' }));
         await edit(ops);
       });
+    if (linkedView) {
+      const sharedControls = el('linkedGroup');
+      const highlight = (on) => {
+        for (const { node, p } of copies) {
+          sheet.querySelector(`[data-panel="${p.id}"] [data-node="${node.id}"]`)?.classList.toggle('relatedCopy', on);
+          el('pages').querySelector(`[data-page="${p.id}"]`)?.classList.toggle('relatedTab', on);
+        }
+      };
+      sharedControls.onpointerenter = sharedControls.onfocusin = () => highlight(true);
+      sharedControls.onpointerleave = sharedControls.onfocusout = () => highlight(false);
+      click('syncCopies', () => linkDialog({ f, source: n, edit, modal }));
+      click('unlinkCopy', () => modal('Unlink this copy?',
+        '<p>Keep this label, appearance, marks and connectors. Future edits to the linked molecule will no longer change this copy.</p>',
+        'Unlink copy', () => edit(unlinkCopy(f, p, n))));
+      if (el('resetCopy')) click('resetCopy', () => edit([changeNode(n, {
+        labelOverride: '', ...(!n.syncStyle ? { fill: '', stroke: '', textColor: '', recolor: '' } : {}),
+      })]));
+    }
     if (el('revertColors')) click('revertColors', () => setNodes({ recolor: '' }));
     if (!multi) {
       const toolbar = document.createElement('div');
@@ -1783,6 +1854,8 @@ function inspector() {
           `<div class="pair">${number('width', 'Width', p.width, 180, 5000)}${number('height', 'Height', p.height, 180, 5000)}</div>
     <div class="pair">${colorInput('background', 'Page color', p.background)}${select('backdrop', 'Backdrop', ['plain', 'cell'], p.backdrop)}</div>
     ${check('header', 'Show panel heading', p.header)}${check('legend', 'Automatic figure legend', f.legend)}
+    ${button('editLegend', 'Edit figure legend…')}
+    ${f.panels.length > 1 ? `<div class="pair">${button('panelLayout', 'Layout…')}${button('comparePanels', 'Compare…')}</div>` : ''}
     ${button('textStyles', 'Figure text styles…')}
     <div class="section">${title('Panel contents')}<div class="row between"><small>${p.nodes.length} objects</small><small>${p.edges.length} connections</small></div></div>
     ${button('layersBtn', 'Show layers')}
@@ -1790,6 +1863,9 @@ function inspector() {
     <div class="section">${title('Quick tips')}<small>Drag an asset to place it. Drag a blue dot on the selection to another object or into empty space. Double-click to edit a label.</small></div>${button('sketchNow', 'Sketch a pathway…')}`,
       );
     click('sketchNow', sketchDialog);
+    click('editLegend', () => editLegend());
+    if (el('panelLayout')) click('panelLayout', panelLayout);
+    if (el('comparePanels')) click('comparePanels', compare);
     click('copyPanel', () => el('panel').click());
     click('layersBtn', () => el('layers').click());
     if (el('removePage'))
@@ -1799,6 +1875,10 @@ function inspector() {
         ),
       );
     handle = (k, v) => {
+      if (k === 'legend' && v && starterKeys(f).length) {
+        el('properties').elements.legend.checked = false;
+        return editLegend(true);
+      }
       if (k === 'legend') return edit([{ op: 'setLegend', visible: v }]);
       if (k === 'preset') {
         if (!v) return;
@@ -2524,6 +2604,8 @@ function chainCopy(n) {
         dock: '',
         group: '',
         labelOverride: label === selectedEntity(n).label ? n.labelOverride : label,
+        syncStyle: false,
+        syncPosition: false,
         phosphorylated:
           kind === 'phosphorylates' ? true : kind === 'dephosphorylates' ? false : n.phosphorylated,
       };
@@ -2558,7 +2640,7 @@ function replaceArt(n) {
       if (!def) throw Error('Select a replacement.');
       const id = nextId(state.figure.entities, asset);
       const ops = [
-        { op: 'addEntity', entity: { id, shape: asset, color: def.color, label: orig.label } },
+        { op: 'addEntity', entity: { id, shape: asset, color: def.color, label: orig.label, labelStyles: orig.labelStyles } },
       ];
       if (!isTrack(asset))
         for (const other of panel().nodes.filter((o) => o.dock === n.id))

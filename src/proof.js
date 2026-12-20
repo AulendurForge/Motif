@@ -1,5 +1,6 @@
 import { esc, render } from './render.js';
 import { publicationSize } from './publication.js';
+import { panelLetter } from './panels.js';
 import { audit, imageDimensions, issueNames, limits, measureArtwork } from './preflight.js';
 
 const el = (id) => document.getElementById(id);
@@ -19,7 +20,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
   const content = getFigure().panels;
   const index = content.findIndex((p) => p.id === active);
   const scope = content.length > 1 ?
-    [['all', 'All panels'], ['panel', 'Panel ' + String.fromCharCode(65 + index) + ' only']] :
+    [['all', 'All panels'], ['panel', 'Panel ' + (panelLetter(getFigure(), index) || (index + 1)) + ' only']] :
     [['all', 'Figure']];
   let source, current, svg, measurement, spec, filter = '', overlay;
   modal(
@@ -100,7 +101,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
     current = fields.scope.value;
     const focus = current === 'panel' ? active : null;
     const f = getFigure();
-    const panels = f.panels.map((p, i) => String.fromCharCode(65 + i) + ' · ' + p.title);
+    const panels = f.panels.map((p, i) => (panelLetter(f, i) || (i + 1)) + ' · ' + p.title);
     const caption = el('proofLabel');
     caption.title = caption.textContent = f.title + '   /   ' + (focus ? panels[index] : panels.join('   /   '));
     source = render(f, null, { focus });

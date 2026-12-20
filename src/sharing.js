@@ -2,6 +2,7 @@ import { displayed, validate } from './model.js';
 import { byId } from './library.js';
 import { dimensions } from './art.js';
 import { imageKeys, verifyImages } from './media.js';
+import { legendTypes } from './render.js';
 
 // Only for Motif-generated SVG. Object IDs can originate in a private sketch.
 // Keep real SVG ids, clip paths, gradients, editable text and image hrefs intact.
@@ -24,6 +25,11 @@ export function sharedProject(input, options = {}, readImage = () => null) {
   const { title = input.title, includeNotes, includeImages } = options;
   const f = validate(input);
   f.title = title;
+  if (f.legendLabels) {
+    const used = f.legend ? legendTypes(f.panels) : [];
+    for (const key of Object.keys(f.legendLabels)) if (!used.includes(key)) delete f.legendLabels[key];
+    if (!Object.keys(f.legendLabels).length) delete f.legendLabels;
+  }
   const originals = includeImages ? verifyImages(f, readImage) : {};
   const files = {}, keys = new Map(), entities = new Map(), visibleLabels = new Set();
   for (const [i, p] of f.panels.entries()) {

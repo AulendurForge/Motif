@@ -18,6 +18,7 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/publication.js` | Millimeter dimensions, label-size estimates and PNG print density |
 | `src/preflight.js`, `src/proof.js` | Browser text and stroke measurements, advisory checks and export preview |
 | `src/lettering.js`, `src/text-tools.js` | Plain-text labels with optional character ranges, inline editing and figure-wide type |
+| `src/panels.js`, `src/comparison.js`, `src/panel-tools.js` | Shared geometry, optional bidirectional position and style links, condition comparison, layout and legend editing |
 | `src/sketch.js`, `src/motifs.js` | Author-supplied paths and reusable assemblies expanded to ordinary operations |
 | `src/fragments.js` | Selection projects and ID remapping when copying a subgraph |
 | `src/app.js` | Browser gestures, inspector, menus, review, files and export |

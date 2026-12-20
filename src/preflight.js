@@ -2,6 +2,7 @@ import { displayed } from './model.js';
 import { rotate, layout, typeNames } from './render.js';
 import { dimensions, theme } from './art.js';
 import { byId } from './library.js';
+import { panelLetter } from './panels.js';
 
 // All geometry is in viewBox coordinates. getScreenCTM includes nested SVG
 // viewports, CSS fit/zoom, rotations and the automatic legend's own scale.
@@ -43,10 +44,10 @@ export function contrastRatio(foreground, background, opacity = 1) {
 }
 
 function owners(f, focus) {
-  return new Map(layout(f, focus).boxes.map(({ p, x, y, index }) => [p.id, {
+  return new Map(layout(f, focus).boxes.map(({ p, x, y, index, k }) => [p.id, {
     p,
-    page: { x, y, r: x + p.width, b: y + p.height },
-    letter: String.fromCharCode(65 + index),
+    page: { x, y, r: x + p.width * k, b: y + p.height * k, k },
+    letter: panelLetter(f, index) || String(index + 1),
     items: new Map([...p.nodes, ...p.edges].map((a) => [a.id, a])),
   }]));
 }
@@ -109,7 +110,7 @@ export function fitCaption(entry, texts) {
   const maxY = page.b - 3 - Math.max(...lines.map((t) => t.box.b));
   if (dx > maxX || dy > maxY) return null;
   const { x, y } = rotate(Math.max(dx, Math.min(0, maxX)), Math.max(dy, Math.min(0, maxY)), -(item.rotation || 0));
-  const labelX = item.labelX + Math.round(x), labelY = item.labelY + Math.round(y);
+  const labelX = item.labelX + Math.round(x / (page.k || 1)), labelY = item.labelY + Math.round(y / (page.k || 1));
   if (Math.max(Math.abs(labelX), Math.abs(labelY)) > 5000) return null;
   return { op: item.entity ? 'editNode' : 'editEdge', panel, id, changes: { labelX, labelY } };
 }
@@ -175,7 +176,7 @@ export async function imageDimensions(root, f, focus) {
     const box = extent(el, root.getScreenCTM().inverse().multiply(el.getScreenCTM()));
     const image = await sources.get(src);
     return { ...info, box, name: 'Imported image', density: image ?
-      Math.min(image.naturalWidth / w, image.naturalHeight / h) : null };
+      Math.min(image.naturalWidth / w, image.naturalHeight / h) / info.page.k : null };
   }));
 }
 export function measureArtwork(root, f, focus) {
