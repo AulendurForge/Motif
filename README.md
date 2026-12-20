@@ -70,7 +70,7 @@ For a [sketch with named proteins](docs/media/illustrated-sketch.png), paste `EH
 
 ## Preparing a manuscript
 
-**Export → Publication export** accepts a width in millimeters. It previews the physical size, estimates the smallest editable object or arrow label, and shows pixel dimensions for PNG. Choose SVG for vector editing, PNG for a specified resolution, or Print / PDF for a PDF through your browser.
+**Export → Publication export** previews the figure at your chosen width. Review clipped labels, text sizes, stroke weights, image resolution, contrast and arrow overlaps. Choose a warning to edit the item. Try **Figure text styles** to enlarge small text across the figure in one undoable edit. Choose SVG for vector editing, PNG for a specified resolution, or Print / PDF for a PDF through your browser.
 
 [Inspect an example PDF at 180 mm](examples/mapk.pdf) · [See the export settings](docs/media/publication.png) · [Read the publication checklist](docs/publication.md)
 

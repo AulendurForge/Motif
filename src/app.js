@@ -1,6 +1,10 @@
 import { creditRecord } from './credits.js';
 import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
-import { publicationSize, pngDensity } from './publication.js';
+import { pngDensity } from './publication.js';
+import { proofDialog } from './proof.js';
+import { measureText } from './preflight.js';
+import { labelEditor, textStyles } from './text-tools.js';
+import { reflowStyles } from './lettering.js';
 import { planSketch } from './sketch.js';
 import { selectionProject, placement } from './fragments.js';
 import { media, checkImage, verifyImages } from './media.js';
@@ -15,6 +19,7 @@ import {
   explain,
   examples,
   nextId,
+  fonts,
   colors,
   relations,
   ports,
@@ -98,6 +103,8 @@ let local = initial(signaling()),
   connect = null,
   zoom = 1;
 let focusQueue = Promise.resolve();
+let exportSettings = {};
+const settingsByFigure = new WeakMap();
 let busy = false,
   offline = false,
   timer,
@@ -107,6 +114,9 @@ let busy = false,
 const sheet = el('sheet'),
   side = el('sidebar'),
   dialog = el('dialog');
+dialog.addEventListener('close', () => {
+  if (!dialog.open) el('modal').replaceChildren();
+});
 function toast(msg) {
   el('toast').hidden = false;
   el('toast').textContent = msg;
@@ -234,6 +244,7 @@ async function commit(request) {
     connect = null;
     if (tool === 'connect') tool = 'select';
     if (request.action === 'load') {
+      exportSettings = {};
       selected = null;
       mode = 'inspect';
       focus = null;
@@ -527,6 +538,8 @@ function refresh(next) {
     checkImage(k, value);
     media.set(k, value);
   }
+  exportSettings = settingsByFigure.get(next.figure) || exportSettings;
+  settingsByFigure.set(next.figure, exportSettings);
   state = next;
   active = panel().id;
   if (!state.figure.panels.some((p) => p.id === focus)) focus = null;
@@ -606,7 +619,7 @@ function updateTools() {
 function paint(f = preview?.figure ?? state.figure) {
   sheet.innerHTML = render(f, preview ? null : selected, { focus, scale, interactive: true });
 }
-let shown = null;
+let shown = null, measured, layoutProblems = [], clipped = [];
 function fit() {
   if (!shown || !canvas.clientWidth) return;
   const { w, h } = layout(shown, focus),
@@ -634,10 +647,15 @@ function draw(f = preview?.figure ?? state.figure) {
   updateTools();
   el('title').textContent = f.title;
   document.title = f.title + ' · Motif';
-  const issues = warnings(f);
-  el('check').classList.toggle('warn', !!issues.length);
-  el('check').innerHTML = issues.length
-    ? issues.length + ' warning' + (issues.length > 1 ? 's' : '')
+  if (measured?.figure !== f || measured.focus !== focus) {
+    measured = { figure: f, focus };
+    layoutProblems = warnings(f);
+    clipped = measureText(sheet.querySelector('svg'), f, focus).filter((t) => t.outside > 0.05);
+  }
+  const count = layoutProblems.length + clipped.length;
+  el('check').classList.toggle('warn', !!count);
+  el('check').innerHTML = count
+    ? count + ' warning' + (count > 1 ? 's' : '')
     : icon('check', 14) + ' Layout';
   el('pages').innerHTML = f.panels
     .map(
@@ -703,15 +721,20 @@ click('snap', () => {
   updateTools();
   toast(snap ? 'Snapping enabled · Hold Alt to bypass' : 'Snapping off');
 });
-click('check', () =>
+click('check', () => {
   modal(
     'Layout check',
-    warnings(shown)
+    clipped.map((t, i) => `<button type="button" class="proofTarget outline" data-clip="${i}">${esc((t.letter || t.role) + ' · ' + t.name)} is clipped</button>`).join('') +
+    layoutProblems
       .map((x) => '<p>' + esc(x) + '</p>')
       .join('') +
-      '<p>Checks approximate object overlaps and bounds. Review labels, connections, and scientific accuracy before exporting.</p>',
-  ),
-);
+      '<small>Checks object bounds and approximate overlaps, plus clipped text in the current view. Check all panels at print size before submitting.</small>' +
+      '<button type="button" id="layoutProof" class="outline">Publication export…</button>',
+  );
+  for (const button of dialog.querySelectorAll('[data-clip]'))
+    button.onclick = () => proofTarget(clipped[Number(button.dataset.clip)]);
+  click('layoutProof', () => publicationDialog());
+});
 for (const action of ['undo', 'redo'])
   click(action, () => commit({ action, baseRevision: state.revision }));
 for (const name of ['select', 'pan', 'text', 'pen']) click(name, () => setTool(name));
@@ -1156,6 +1179,7 @@ async function addAsset(shape, point, p = panel(), label = '', reuse = null, lin
     placement: shape === 'receptor' ? 'right' : a.placement,
     bold: shape !== 'text',
     fontSize: shape === 'text' ? 24 : 17,
+    font: state.figure.typography?.font,
   };
   if (shape === 'text') {
     n.textColor = '#23364d';
@@ -1199,39 +1223,34 @@ function reuseMolecule() {
   );
 }
 function rename(n) {
-  const e = selectedEntity(n);
-  modal(
-    'Edit label',
-    `<label>Text<textarea name="label" rows="3" maxlength="240" required>${esc(e.label)}</textarea></label>` +
-      select(
-        'scope',
-        'Apply to',
-        [
-          ['shared', 'All copies using this name'],
-          ['local', 'Only this copy'],
-        ],
-        n.labelOverride ? 'local' : 'shared',
-      ),
-    'Apply',
-    ({ label, scope }) => {
+  const edge = !n.entity, e = edge ? n : selectedEntity(n);
+  const where = sheet.querySelector(`[data-panel="${active}"] [data-${edge ? 'edge' : 'node'}="${n.id}"]`);
+  const anchor = (where?.querySelector('[data-caption]') || where)?.getBoundingClientRect();
+  labelEditor({
+    modal, select, item: n, label: e.label, styles: e.labelStyles, anchor,
+    copies: edge ? 0 : state.figure.panels.flatMap((p) => p.nodes).filter((a) => a.entity === n.entity).length,
+    save: (label, scope, labelStyles) => {
+      if (edge) return edit([changeEdge(n, { label, labelStyles, hideLabel: false })]);
       const reveal =
         n.placement === 'hidden' || (n.placement === 'auto' && byId.get(e.shape).placement === 'hidden')
           ? { placement: 'bottom' }
           : {};
       return edit(
         scope === 'local'
-          ? [changeNode(n, { labelOverride: label, ...reveal })]
+          ? [changeNode(n, { labelOverride: label, labelStyles, ...reveal })]
           : [
-              { op: 'editEntity', id: e.id, changes: { label } },
+              { op: 'editEntity', id: e.id, changes: { label, labelStyles } },
               ...(n.labelOverride || reveal.placement
                 ? [changeNode(n, { labelOverride: '', ...reveal })]
                 : []),
             ],
       );
     },
-  );
-  $('#modal textarea').focus();
-  $('#modal textarea').select();
+  });
+}
+function figureStyles(focused = focus, back) {
+  textStyles({ modal, select, checkbox, figure: state.figure,
+    focus: focused, settings: exportSettings, edit, back });
 }
 function layers() {
   const p = panel();
@@ -1409,6 +1428,8 @@ function editing() {
     ['Delete', removeSelection, '⌫', !ids().length],
     null,
     ['Select all', () => choose(panel().nodes.map((n) => n.id)), '⌘A'],
+    null,
+    ['Figure text styles…', () => figureStyles()],
   ];
 }
 function arranging() {
@@ -1520,6 +1541,7 @@ function inspector() {
           select('to', 'Target', targets, edge.to) +
           `<div class="pair">${select('start', 'From port', ports, edge.start)}${select('end', 'To port', ports, edge.end)}</div>
     <label>Arrow label<input name="label" maxlength="240" value="${esc(edge.label)}" placeholder="Automatic"></label>
+    ${button('formatLabel', 'Format label…')}
     <div class="pair">${number('fontSize', 'Label size', edge.fontSize, 5, 200)}${check('hideLabel', 'Hide label', edge.hideLabel)}</div>
     ${labelControls(edge)}${check('proposed', 'Proposed interaction', edge.proposed)}
     <div class="pair">${select('route', 'Route', ['curve', 'elbow', 'straight'], edge.route)}${number('bend', 'Bend', edge.bend, -4000, 4000)}</div>
@@ -1560,7 +1582,7 @@ function inspector() {
     const colorsUI = `<div class="swatches">${colors.map((c) => `<button type="button" data-color="${c}" title="${c}" class="${!multi && !n.fill && e.color === c ? 'chosen' : ''}" style="background:${palette[c][0]}"></button>`).join('')}</div>
     <div class="triple">${colorInput('fill', 'Fill', fill)}${colorInput('stroke', 'Outline', line)}${number('lineWidth', 'Width', n.lineWidth, 0, 20)}</div>
     <div class="pair">${check('noFill', 'No fill', n.fill === 'none')}${check('noLine', 'No outline', n.stroke === 'none')}</div>`;
-    const style = `<div class="pair">${select('font', 'Font', ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Helvetica', 'Times New Roman'], n.font)}${number('fontSize', 'Size', n.fontSize, 5, 200)}</div>
+    const style = `<div class="pair">${select('font', 'Font', fonts, n.font)}${number('fontSize', 'Size', n.fontSize, 5, 200)}</div>
     <div class="row between">${check('bold', 'Bold', n.bold)}${check('italic', 'Italic', n.italic)}${colorInput('textColor', '', txt)}</div>
     <div class="pair">${select('placement', 'Placement', ['auto', 'center', 'top', 'bottom', 'left', 'right', 'hidden'], n.placement)}${select('align', 'Alignment', ['left', 'center', 'right'], n.align)}</div>`;
     side.innerHTML =
@@ -1586,7 +1608,7 @@ function inspector() {
           (!['Shapes', 'Images'].includes(a.category) || multi
             ? `<div class="section">${title('Molecular state')}<div class="stack">${check('phosphorylated', 'Phosphorylated (P)', n.phosphorylated)}${select('mark', 'Additional mark', [['', 'None'], 'Ub', 'Ac', 'Me', 'GTP', 'GDP', '+', '−'], n.mark)}</div></div>`
             : '') +
-          `<div class="section">${title('Text')}<div class="stack">${style}${multi ? '' : labelControls(n)}</div></div>` +
+          `<div class="section">${title('Text')}<div class="stack">${style}${multi ? '' : button('formatLabel', 'Format label…') + labelControls(n)}</div></div>` +
           (!multi
             ? `<div class="section">${title('Size & position')}<div class="stack">${pos}</div></div>`
             : '') +
@@ -1658,6 +1680,7 @@ function inspector() {
           `<div class="pair">${number('width', 'Width', p.width, 180, 5000)}${number('height', 'Height', p.height, 180, 5000)}</div>
     <div class="pair">${colorInput('background', 'Page color', p.background)}${select('backdrop', 'Backdrop', ['plain', 'cell'], p.backdrop)}</div>
     ${check('header', 'Show panel heading', p.header)}${check('legend', 'Automatic figure legend', f.legend)}
+    ${button('textStyles', 'Figure text styles…')}
     <div class="section">${title('Panel contents')}<div class="row between"><small>${p.nodes.length} objects</small><small>${p.edges.length} connections</small></div></div>
     ${button('layersBtn', 'Show layers')}
     ${f.panels.length > 1 ? button('removePage', 'Delete panel') : ''}
@@ -1682,6 +1705,8 @@ function inspector() {
       return edit([changePanel({ [k]: v })]);
     };
   }
+  if (el('formatLabel')) click('formatLabel', () => rename(edge || n));
+  if (el('textStyles')) click('textStyles', () => figureStyles());
   if (el('resetOffset'))
     click('resetOffset', () =>
       edit([(edge ? changeEdge : changeNode)(edge || n, { labelX: 0, labelY: 0 })]),
@@ -1963,15 +1988,7 @@ canvas.addEventListener(
       choose([edgeId], p);
       if (lastClick?.id === edgeId && lastClick.panel === p.id && Date.now() - lastClick.time < 380) {
         lastClick = null;
-        const e = edgeSelected();
-        modal(
-          'Edit connection label',
-          '<label>Label<input name="label" maxlength="240" placeholder="Automatic" value="' +
-            esc(e.label) +
-            '"></label>',
-          'Apply',
-          ({ label }) => edit([changeEdge(e, { label, hideLabel: false })]),
-        );
+        rename(edgeSelected());
       } else lastClick = { id: edgeId, panel: p.id, time: Date.now() };
       return;
     }
@@ -2407,6 +2424,8 @@ function chainCopy(n) {
         phosphorylated:
           kind === 'phosphorylates' ? true : kind === 'dephosphorylates' ? false : n.phosphorylated,
       };
+      if (node.labelStyles && node.labelOverride !== n.labelOverride)
+        node.labelStyles = reflowStyles(n.labelOverride, node.labelOverride, node.labelStyles);
       await edit([
         { op: 'addNode', panel: p.id, node },
         { op: 'addEdge', panel: p.id, edge: { id: edgeId, from: n.id, to: id, relation: kind } },
@@ -2734,49 +2753,30 @@ window.addEventListener('beforeprint', () => {
 });
 window.addEventListener('afterprint', clearPrint);
 
-function publicationDialog() {
-  const svgs = new Map();
-  const measure = ({ scope, format, mm, dpi = '300' }) => {
-    if (!svgs.has(scope))
-      svgs.set(scope, render(state.figure, null, { focus: scope === 'panel' ? active : null }));
-    const spec = publicationSize(svgs.get(scope), Number(mm), Number(dpi));
-    if (format === 'png' && !spec.rasterOK)
-      throw Error('The PNG exceeds the canvas limit. Reduce its width or resolution, or choose SVG.');
-    if (format === 'pdf' && (spec.height > 1200 || spec.height < 10))
-      throw Error('The print page is outside the supported size. Choose one panel or adjust the width.');
-    return spec;
-  };
-  modal(
-    'Publication export',
-    `
-  <div class="pair">${select(
-    'scope',
-    'Content',
-    state.figure.panels.length > 1
-      ? [
-          ['all', 'All panels'],
-          ['panel', 'Current panel'],
-        ]
-      : [['all', 'Figure']],
-    'all',
-  )}
-  ${select(
-    'format',
-    'File type',
-    [
-      ['svg', 'Editable SVG'],
-      ['png', 'PNG image'],
-      ['pdf', 'Print / PDF'],
-    ],
-    'svg',
-  )}</div>
-  <div class="pair">${number('mm', 'Width (mm)', 180, 10, 600)}${select('dpi', 'Resolution (dpi)', ['150', '300', '600', '1200'], '300')}</div>
-  <div class="row"><button type="button" class="outline" data-mm="85">85 mm</button><button type="button" class="outline" data-mm="120">120 mm</button><button type="button" class="outline" data-mm="180">180 mm</button></div>
-  <div id="paperSize" role="status"></div>
-  <small>Check the journal’s required width and minimum label size. Enlarging a raster image won’t add detail.</small>`,
-    'Export',
-    async (data) => {
-      const spec = measure(data);
+function proofTarget(t) {
+  dialog.close();
+  if (t.panel) {
+    const p = get(state.figure.panels, t.panel);
+    showRight();
+    focus = t.panel;
+    zoom = 1;
+    choose(t.id ? [t.id] : [], p);
+    if (!t.id) el('properties').querySelector('[name=title]')?.focus();
+  } else {
+    focus = null;
+    zoom = 1;
+    choose([]);
+    showRight();
+    el('properties').querySelector('[name=legend]')?.focus();
+  }
+}
+function publicationDialog(initialScope = 'all') {
+  proofDialog({
+    modal, number, select, active, settings: exportSettings, edit, initialScope,
+    styles: (focused) => figureStyles(focused, () => publicationDialog(focused ? 'panel' : 'all')),
+    getFigure: () => state.figure,
+    choose: proofTarget,
+    exportFile: async (data, spec) => {
       if (data.format === 'png') await exportPNG(data.scope === 'panel', spec);
       else if (data.format === 'svg') download('-' + spec.width + 'mm.svg', 'image/svg+xml', spec.svg);
       else {
@@ -2785,46 +2785,5 @@ function publicationDialog() {
         window.print();
       }
     },
-  );
-  const form = $('#modal form'),
-    summary = el('paperSize'),
-    action = $('#modal .primary');
-  form.elements.mm.step = '0.1';
-  const updateSize = () => {
-    const data = Object.fromEntries(new FormData(form));
-    form.elements.dpi.disabled = data.format !== 'png';
-    data.dpi = form.elements.dpi.value;
-    action.textContent = data.format === 'pdf' ? 'Print / PDF' : 'Export';
-    summary.innerHTML = '';
-    $('#modal .error').textContent = '';
-    try {
-      const spec = measure(data);
-      summary.innerHTML =
-        '<strong>' +
-        spec.width +
-        ' × ' +
-        spec.height.toFixed(1) +
-        ' mm</strong>' +
-        (data.format === 'png'
-          ? '<p>' + spec.px + ' × ' + spec.py + ' pixels at ' + spec.dpi + ' dpi</p>'
-          : '') +
-        (spec.points
-          ? '<p>Smallest object or arrow label ≈ ' + spec.points.toFixed(1) + ' pt</p>'
-          : '') +
-        (data.format === 'pdf'
-          ? '<p>Choose Save as PDF. Browser paper size and scaling settings can override the requested dimensions.</p>'
-          : '');
-      action.disabled = false;
-    } catch (e) {
-      $('#modal .error').textContent = explain(e);
-      action.disabled = true;
-    }
-  };
-  form.oninput = updateSize;
-  for (const b of form.querySelectorAll('[data-mm]'))
-    b.onclick = () => {
-      form.elements.mm.value = b.dataset.mm;
-      updateSize();
-    };
-  updateSize();
+  });
 }

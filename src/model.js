@@ -1,5 +1,6 @@
 import { byId, backShape, canDock, isTrack, dockPoint } from './library.js';
 import { z } from 'zod';
+import { reflowStyles } from './lettering.js';
 
 const id = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/);
 const label = (max) =>
@@ -36,6 +37,18 @@ const shortText = z
   .trim()
   .max(240)
   .regex(/^[^\x00-\x08\x0b-\x1f\x7f]*$/);
+const offset = z.number().int().min(0).max(240);
+const labelStyles = z.array(z.strictObject({
+  style: z.enum(['italic', 'super', 'sub']), start: offset, end: offset,
+})).max(480).optional();
+export const fonts = ['Arial', 'Georgia', 'Verdana', 'Courier New', 'Helvetica', 'Times New Roman'];
+const textSize = z.number().int().min(5).max(200);
+const typography = z.strictObject({
+  font: z.enum(fonts).optional(),
+  marks: textSize.optional(),
+  headings: textSize.optional(),
+  legend: textSize.optional(),
+});
 const entity = z.strictObject({
   id,
   media: z
@@ -48,6 +61,7 @@ const entity = z.strictObject({
     .regex(/^M[0-9 .L-]+$/)
     .optional(),
   label: shortText.min(1),
+  labelStyles,
   shape: id.refine((v) => byId.has(v), 'Unknown shape. Use search_assets for a valid ID.'),
   color: z.enum(colors),
 });
@@ -65,6 +79,7 @@ const node = z.strictObject({
   id,
   entity: id,
   labelOverride: shortText.default(''),
+  labelStyles,
   ...labelOffsets,
   x: coord,
   y: coord,
@@ -82,10 +97,8 @@ const node = z.strictObject({
   stroke: hex.default(''),
   textColor: hex.default(''),
   lineWidth: z.number().min(0).max(20).default(2),
-  fontSize: z.number().int().min(5).max(200).default(17),
-  font: z
-    .enum(['Arial', 'Georgia', 'Verdana', 'Courier New', 'Helvetica', 'Times New Roman'])
-    .default('Arial'),
+  fontSize: textSize.default(17),
+  font: z.enum(fonts).default('Arial'),
   bold: z.boolean().default(true),
   italic: z.boolean().default(false),
   placement: z.enum(['auto', 'center', 'top', 'bottom', 'left', 'right', 'hidden']).default('auto'),
@@ -105,11 +118,12 @@ const edge = z.strictObject({
   relation: z.enum(relations),
   ...labelOffsets,
   hideLabel: z.boolean().default(false),
-  fontSize: z.number().int().min(5).max(200).default(14),
+  fontSize: textSize.default(14),
   start: z.enum(ports).default('auto'),
   end: z.enum(ports).default('auto'),
   route: z.enum(['curve', 'elbow', 'straight']).default('curve'),
   label: shortText.default(''),
+  labelStyles,
   stroke: hex.default(''),
   lineWidth: z.number().min(0.5).max(20).default(2.7),
   proposed: z.boolean().default(false),
@@ -136,6 +150,7 @@ export const figure = z.strictObject({
   version: z.literal(1),
   title: label(64),
   legend: z.boolean().default(true),
+  typography: typography.optional(),
   entities: z.array(entity).max(1200),
   panels: z.array(panel).min(1).max(16),
 });
@@ -157,6 +172,10 @@ export const operations = z
   .array(
     z.discriminatedUnion('op', [
       operation('setLegend', { visible: z.boolean() }),
+      operation('styleText', {
+        ...typography.shape, labels: textSize.optional(), arrows: textSize.optional(),
+        enlargeOnly: z.boolean().optional(),
+      }),
       operation('setTitle', { title: label(64) }),
       operation('addEntity', { entity }),
       operation('editEntity', { id, changes: patch(entity) }),
@@ -215,10 +234,15 @@ export function syncDocks(f, p) {
     Object.assign(n, point);
   }
 }
+function checkStyles(item, text) {
+  if (item.labelStyles?.some((r) => r.start >= r.end || r.end > text.length))
+    throw Error('Formatting must be inside the label.');
+}
 export function validate(input) {
   const f = figure.parse(input);
   unique(f.entities);
   for (const e of f.entities) {
+    checkStyles(e, e.label);
     if (e.shape === 'image' && !e.media) throw Error('Local images must be inserted from the editor.');
     if (e.shape === 'ink' && !e.trace) throw Error('Missing freehand path.');
   }
@@ -226,8 +250,12 @@ export function validate(input) {
   for (const p of f.panels) {
     unique([...p.nodes, ...p.edges]);
     syncDocks(f, p);
-    for (const n of p.nodes) get(f.entities, n.entity);
+    for (const n of p.nodes) {
+      get(f.entities, n.entity);
+      checkStyles(n, n.labelOverride);
+    }
     for (const e of p.edges) {
+      checkStyles(e, e.label);
       get(p.nodes, e.from);
       get(p.nodes, e.to);
       if (e.from === e.to) throw Error('Self-loops are unsupported');
@@ -296,6 +324,27 @@ export const sample = () => {
   });
 };
 
+function applyChanges(item, changes, key = 'label') {
+  if (key in changes && item.labelStyles && !('labelStyles' in changes))
+    item.labelStyles = reflowStyles(item[key], changes[key], item.labelStyles);
+  Object.assign(item, changes);
+  if (!item.labelStyles?.length) delete item.labelStyles;
+}
+function styleText(f, style) {
+  const size = (original, wanted) => style.enlargeOnly ? Math.max(original, wanted) : wanted;
+  const type = f.typography || {};
+  if (style.font) type.font = style.font;
+  for (const [key, initial] of [['marks', 14], ['headings', 20], ['legend', 15]])
+    if (style[key]) type[key] = size(type[key] ?? initial, style[key]);
+  if (Object.keys(type).length) f.typography = type;
+  for (const p of f.panels) {
+    for (const n of p.nodes) {
+      if (style.font) n.font = style.font;
+      if (style.labels) n.fontSize = size(n.fontSize, style.labels);
+    }
+    if (style.arrows) for (const e of p.edges) e.fontSize = size(e.fontSize, style.arrows);
+  }
+}
 export function apply(input, raw) {
   const f = validate(input),
     ops = operations.parse(raw);
@@ -303,6 +352,9 @@ export function apply(input, raw) {
     const { op, id, changes, title } = action;
     const p = action.panel && get(f.panels, action.panel);
     switch (op) {
+      case 'styleText':
+        styleText(f, action);
+        break;
       case 'setLegend':
         f.legend = action.visible;
         break;
@@ -313,7 +365,7 @@ export function apply(input, raw) {
         f.entities.push(action.entity);
         break;
       case 'editEntity':
-        Object.assign(get(f.entities, id), changes);
+        applyChanges(get(f.entities, id), changes);
         break;
       case 'addPanel':
         {
@@ -351,6 +403,7 @@ export function apply(input, raw) {
             placement: action.label && a.placement === 'hidden' ? 'bottom' : a.placement,
             z: backShape(a.id) ? -5 : 0,
             bold: a.id !== 'text',
+            font: f.typography?.font,
           }),
         );
         break;
@@ -364,7 +417,7 @@ export function apply(input, raw) {
           throw Error('Unlock ' + id + ' before moving it');
         if (n.dock && changes.dock !== '' && ('x' in changes || 'y' in changes || 'rotation' in changes))
           throw Error('Move the attachment using anchor, or detach by setting dock to an empty string.');
-        Object.assign(n, changes);
+        applyChanges(n, changes, 'labelOverride');
         break;
       }
       case 'removeNode': {
@@ -379,7 +432,7 @@ export function apply(input, raw) {
         p.edges.push(action.edge);
         break;
       case 'editEdge':
-        Object.assign(get(p.edges, id), changes);
+        applyChanges(get(p.edges, id), changes);
         break;
       case 'removeEdge':
         p.edges.splice(p.edges.indexOf(get(p.edges, id)), 1);
@@ -393,7 +446,8 @@ export function diff(before, after) {
   const rows = [];
   function compare(a, b, fields, path) {
     for (const key of fields)
-      if (a[key] !== b[key]) rows.push({ path: path + '.' + key, before: a[key], after: b[key] });
+      if (a[key] !== b[key] && (typeof a[key] !== 'object' || JSON.stringify(a[key]) !== JSON.stringify(b[key])))
+        rows.push({ path: path + '.' + key, before: a[key], after: b[key] });
   }
   function list(a, b, path, comparePair) {
     for (const old of a) {
@@ -406,6 +460,7 @@ export function diff(before, after) {
       if (!a.some((el) => el.id === item.id)) rows.push({ path: path + item.id, after: item });
   }
   compare(before, after, ['title', 'legend'], 'figure');
+  compare(before.typography || {}, after.typography || {}, Object.keys(typography.shape), 'figure.typography');
   list(before.entities, after.entities, 'entities.');
   list(before.panels, after.panels, 'panels.', (a, b, path) => {
     compare(a, b, ['title', 'backdrop', 'width', 'height', 'header', 'background'], path);
@@ -423,7 +478,7 @@ export function explain(error) {
 }
 export function displayed(entities, n) {
   const e = get(entities, n.entity);
-  return n.labelOverride ? { ...e, label: n.labelOverride } : e;
+  return n.labelOverride ? { ...e, label: n.labelOverride, labelStyles: n.labelStyles } : e;
 }
 export function nextId(list, base) {
   let result = base,

@@ -1,10 +1,11 @@
 import { get, displayed } from './model.js';
+import { styledLabel } from './lettering.js';
 import { byId, backShape } from './library.js';
 import { esc, theme, dimensions, artwork, circle, path, repeat, transform } from './art.js';
 export { esc, dimensions };
 const ink = '#243849';
-const txt = (x, y, label, size = 16, fill = ink, weight = 500, anchor = 'middle', attr = '') =>
-  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}" ${attr}>${esc(label)}</text>`;
+const txt = (x, y, label, size = 16, fill = ink, weight = 500, anchor = 'middle', attr = '', styles, offset) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}" ${attr}>${styledLabel(label, styles, offset)}</text>`;
 const backdrop = () => {
   const y = (x) => 114 + 4 * Math.sin(x / 64);
   const lipids = repeat(40, (i) => {
@@ -194,6 +195,7 @@ function edgeSVG(p, e, entities, selected, interactive) {
         600,
         'middle',
         'data-caption="" paint-order="stroke" stroke="white" stroke-width="5"',
+        e.labelStyles,
       )
     : '';
   return `<g data-edge="${e.id}">${selected ? path(d, '#ccdfff', sw + 8) : ''}${path(d, c, sw, 'none', e.proposed ? 'stroke-dasharray="8 7"' : e.relation === 'indirect' ? 'stroke-dasharray="2 6"' : '')}${cap(tail, start, begin)}${cap(head, end, finish)}${interactive ? path(d, 'transparent', 17, 'none', 'class="hit"') : ''}${lettering}</g>`;
@@ -217,9 +219,10 @@ export function lettering(e, n, w, h) {
   } else if (n.align !== 'center') x = (n.align === 'left' ? -1 : 1) * (w / 2 - 4);
   x += n.labelX || 0;
   y += n.labelY || 0;
+  let offset = 0;
   return lines
-    .map((s, i) =>
-      txt(
+    .map((s, i) => {
+      const line = txt(
         x,
         y + (i - (lines.length - 1) / 2) * lh + fontSize * 0.34,
         s,
@@ -228,15 +231,19 @@ export function lettering(e, n, w, h) {
         n.bold ? 700 : 400,
         anchor,
         `data-caption="" font-family="${n.font}" font-style="${n.italic ? 'italic' : 'normal'}"`,
-      ),
-    )
+        e.labelStyles, offset,
+      );
+      offset += s.length + 1;
+      return line;
+    })
     .join('');
 }
-export function nodeSVG(n, e, uid, interactive = false) {
+export function nodeSVG(n, e, uid, interactive = false, markSize = 14) {
   const [w, h] = dimensions(e, n),
+    k = markSize / 14,
     mark = (x, v) =>
-      circle(x, -h / 2 - 3, v.length >= 3 ? 17 : 12, '#ffe196', '#b6872b', 1.7) +
-      txt(x, -h / 2 + 2, v, 14, '#66470c', 700);
+      circle(x * k, -h / 2 - 3 * k, (v.length >= 3 ? 17 : 12) * k, '#ffe196', '#b6872b', 1.7) +
+      txt(x * k, -h / 2 + 2 * k, v, markSize, '#66470c', 700);
   const badges =
     (n.phosphorylated ? mark(0, 'P') : '') + (n.mark ? mark(n.phosphorylated ? 30 : 0, n.mark) : '');
   const content = artwork(e, n, uid);
@@ -320,7 +327,7 @@ function drawPanel(p, f, index, select, scale, interactive) {
   const ids = select?.panel === p.id ? select.ids || [select.id] : [];
   const ns = sorted(p),
     renderNode = (n) =>
-      nodeSVG(n, displayed(f.entities, n), 'v' + index + 'n' + p.nodes.indexOf(n) + 's', interactive);
+      nodeSVG(n, displayed(f.entities, n), 'v' + index + 'n' + p.nodes.indexOf(n) + 's', interactive, f.typography?.marks);
   const picked = ns.filter((n) => ids.includes(n.id));
   const handles =
     picked.length > 1
@@ -343,8 +350,9 @@ function drawPanel(p, f, index, select, scale, interactive) {
   }
   const cellArt =
     p.backdrop === 'cell' ? transform(`scale(${p.width / 440} ${p.height / 544})`, cell) : '';
+  const headingSize = f.typography?.headings ?? 20;
   const heading = p.header
-    ? `<g data-title="${p.id}">${txt(8, 29, String.fromCharCode(65 + index), 25, ink, 700, 'start')}${txt(44, 28, p.title, 20, ink, 600, 'start')}${path('M0 45H' + p.width, '#d7e0e3', 1.5)}</g>`
+    ? `<g data-title="${p.id}">${txt(8, 29, String.fromCharCode(65 + index), headingSize + 5, ink, 700, 'start')}${txt(Math.max(44, headingSize + 22), 28, p.title, headingSize, ink, 600, 'start')}${path('M0 45H' + p.width, '#d7e0e3', 1.5)}</g>`
     : '';
   const content =
     cellArt +
@@ -374,7 +382,9 @@ export function render(f, select = null, options = {}) {
   const types = [...new Set(edges.map((e) => e.relation))];
   if (edges.some((e) => e.proposed)) types.push('Proposed');
   if (boxes.some(({ p }) => p.nodes.some((n) => n.phosphorylated))) types.push('Phosphorylated');
-  const total = types.reduce((sum, r) => sum + 67 + (typeNames[r] || r).length * 7.5, 0);
+  const legendSize = f.typography?.legend ?? 15;
+  const entryWidth = (label) => 67 + label.length * legendSize * 0.5;
+  const total = types.reduce((sum, r) => sum + entryWidth(typeNames[r] || r), 0);
   let offset = 0;
   const s = Math.min(1, (w - 15) / total);
   const legend =
@@ -392,16 +402,16 @@ export function render(f, select = null, options = {}) {
               const label = typeNames[r] || r,
                 content = transform(
                   `translate(${offset} 0)`,
-                  mark + txt(47, 5, label, 15, ink, 400, 'start'),
+                  mark + txt(47, 5, label, legendSize, ink, 400, 'start'),
                 );
-              offset += 67 + label.length * 7.5;
+              offset += entryWidth(label);
               return content;
             })
             .join(''),
         )
       : '';
   const H = h + (legend ? 54 : 0);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round"><title>${esc(f.title)}</title>${boxes.length > 1 || legend ? '<rect width="100%" height="100%" fill="white"/>' : ''}${panels}${legend}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" font-family="${f.typography?.font || 'Arial, Helvetica, sans-serif'}" stroke-linecap="round" stroke-linejoin="round"><title>${esc(f.title)}</title>${boxes.length > 1 || legend ? '<rect width="100%" height="100%" fill="white"/>' : ''}${panels}${legend}</svg>`;
 }
 export function warnings(f) {
   const issues = [];

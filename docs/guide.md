@@ -52,6 +52,12 @@ Choose **50 new** at the bottom of the library. **Show all** clears the collecti
 - **Local images** can be added from the toolbar or dropped onto a panel. PNG and JPEG imports remain single raster objects. Project JSON and browser SVG exports include their pixels. The document supports about 18 MB of imported images.
 - **Panels** appear in the bottom bar. Use **+** for a linked duplicate or an empty page. Choose the tiles button to see all panels. Click the page background to edit page size and heading, or enable the automatic legend. Use **Layers** to select covered objects.
 
+## Format scientific labels
+
+Double-click a label or choose **Format label** in the inspector. Select characters, then choose italic, superscript or subscript. Insert a Greek letter from the menu. Enter applies, Escape cancels and Shift+Enter adds a line to an object label. For linked molecules, check the scope before applying. An edit to **Only this copy** leaves the shared name intact.
+
+Use **Edit → Figure text styles** to change the typeface or set a size across the figure. The default setting enlarges text below your target and keeps larger labels. The target in points uses your last publication width and the selected panel scope. Review the preview for crowding. Formatted labels remain editable in the project and SVG. Use this build or newer to reopen projects that use the new formatting fields.
+
 ## Share an editable figure
 
 Keep a **Save copy** download for yourself. It includes working names, unused records, evidence notes and original images. For a coauthor, choose **Export → Share a clean copy**. Edit the title and check the file name and preview. The separate project uses new internal IDs, replaces hidden panel names and drops unused objects and hidden labels. Linked copies, grouped objects, arrows and membrane attachments still work.
@@ -62,7 +68,13 @@ Browser SVG downloads omit internal object identifiers and notes. They retain ed
 
 ## Export for a paper
 
-Choose **Export → Publication export**. Enter the journal’s requested width in millimeters and choose SVG, PNG or Print / PDF. You can export the active panel or all panels. The [export dialog](media/publication.png) estimates the smallest object or arrow label size at the chosen width. Check legends and text inside imported artwork separately. SVG retains text and vector coordinates. PNG sets both the pixel count and print density at 150, 300, 600 or 1,200 dpi, subject to canvas size limits. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
+Choose **Export → Publication export**. Choose the current panel or all panels and enter the journal’s requested width in millimeters. Width, format, resolution and warning minimums are remembered for the open project in this tab. Check the scope each time. The [export preview](media/publication.png) can fit the window or use the requested print dimensions. Screen scaling may affect apparent size.
+
+Set the minimum text size, line weight, effective image resolution and contrast ratio for your submission. Motif checks the browser’s rendered text, including marks, automatic legends, panel headings and individual lines. Hover over a warning to locate it. Click to return to the editor with that item selected. **Move inside** changes the label offset without shrinking the lettering. Undo reverses the move. Recheck the figure for new overlaps.
+
+Warnings are advisory. Stroke checks report the thinnest stroke per item. Contrast estimates use the expected fill or panel background. The arrow check compares paths and tips to text bounds. Review layered objects, imported images and intentional overlaps yourself. Grayscale and color-vision simulations affect the preview only. A higher PNG export resolution cannot recover detail missing from the source.
+
+SVG retains text and vector coordinates. PNG sets both the pixel count and print density at 150, 300, 600 or 1,200 dpi, subject to canvas size limits. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
 
 ## Keyboard and mouse
 

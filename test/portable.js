@@ -158,6 +158,10 @@ export async function checkPortable(browser) {
     console.log(
       'Verified static isolation, offline opening of all six example projects, and artwork credit downloads.',
     );
+  } catch (e) {
+    console.error('Offline editor', errors, await page.textContent('#toast'));
+    await page.screenshot({ path: 'artifacts/qa/offline-error.png' });
+    throw e;
   } finally {
     await page.close();
     site.close();

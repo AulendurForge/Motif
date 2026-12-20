@@ -16,12 +16,18 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/illustrations/` | The cell biology index, native drawing functions, repeat geometry, and detail colors |
 | `src/render.js` | Panel layout, geometry, shape and text rendering, arrowheads, SVG, approximate bounds and collision checks |
 | `src/publication.js` | Millimeter dimensions, label-size estimates and PNG print density |
+| `src/preflight.js`, `src/proof.js` | Browser text and stroke measurements, advisory checks and export preview |
+| `src/lettering.js`, `src/text-tools.js` | Plain-text labels with optional character ranges, inline editing and figure-wide type |
 | `src/sketch.js`, `src/motifs.js` | Author-supplied paths and reusable assemblies expanded to ordinary operations |
 | `src/fragments.js` | Selection projects and ID remapping when copying a subgraph |
 | `src/app.js` | Browser gestures, inspector, menus, review, files and export |
 | `src/sharing.js` | Strip editor identifiers from exported SVG and build editable coauthor copies with remapped links |
 | `src/media.js`, `store.js` | Local image validation, workspace transactions, up to 30 undo steps, one pending proposal and the last selection |
 | `web.js`, `mcp.js` | Loopback browser service and stdio protocol adapter |
+
+## Publication preview
+
+The browser measures the unmodified export SVG inside an isolated shadow root. It converts text bounds and nested transforms back to drawing units, then to physical units using the chosen width. Highlighting and simulation filters are added to the preview alone. The approximate color-vision previews use the [Machado, Oliveira and Fernandes model](https://doi.org/10.1109/TVCG.2009.113) with [severity 1.0 matrices](https://rdrr.io/cran/PortinariColors/src/R/colorblind.R) in linear RGB.
 
 ## Cell biology drawings
 

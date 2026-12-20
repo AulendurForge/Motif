@@ -42,11 +42,13 @@ export function sharedProject(input, options = {}, readImage = () => null) {
         if (!n.w || !n.h) [n.w, n.h] = dimensions(e, n);
         n.placement = 'hidden';
         n.labelOverride = '';
+        delete n.labelStyles;
       }
       if (e.shape === 'image' && !includeImages) {
         [n.w, n.h] = dimensions(e, n);
         n.placement = 'center';
         n.labelOverride = '';
+        delete n.labelStyles;
         n.labelX = n.labelY = 0;
         n.fill = '#f0f4fa';
         n.stroke = '#90a3b9';
@@ -65,13 +67,19 @@ export function sharedProject(input, options = {}, readImage = () => null) {
       e.id = 'link' + (j + 1);
       e.from = nodes.get(e.from);
       e.to = nodes.get(e.to);
-      if (e.hideLabel) e.label = '';
+      if (e.hideLabel) {
+        e.label = '';
+        delete e.labelStyles;
+      }
       if (!includeNotes) e.note = '';
     }
   }
   f.entities = f.entities.filter((e) => entities.has(e.id));
   for (const e of f.entities) {
-    if (!visibleLabels.has(e.id)) e.label = byId.get(e.shape).name;
+    if (!visibleLabels.has(e.id)) {
+      e.label = byId.get(e.shape).name;
+      delete e.labelStyles;
+    }
     e.id = entities.get(e.id);
     if (e.shape === 'image' && includeImages) {
       if (!keys.has(e.media)) keys.set(e.media, crypto.randomUUID().replaceAll('-', ''));
@@ -81,6 +89,7 @@ export function sharedProject(input, options = {}, readImage = () => null) {
       if (e.shape === 'image') {
         e.shape = 'rect';
         e.label = 'Image omitted';
+        delete e.labelStyles;
       }
       delete e.media;
     }
