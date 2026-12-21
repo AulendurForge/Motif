@@ -6,6 +6,7 @@ Use GitHub’s private **Report a vulnerability** control under the repository�
 
 ## Working with unpublished figures
 
+- [Motif Web](https://motif.jordeng55.workers.dev/privacy/) is a static site. The host receives page requests. The editor runs in the browser with network connections disabled by its content security policy. It has no cloud project storage, account or connected assistant. Keep a downloaded project to move between browsers or hosts.
 - Download Motif from [AulendurForge/Motif releases](https://github.com/AulendurForge/Motif/releases) or build from a reviewed source checkout. Treat a downloaded HTML file as executable software.
 - Keep project JSON files private when needed. They can contain notes, labels, freehand drawings, and complete imported image files, including metadata. An SVG export that contains an imported raster file also embeds the source image.
 - **Export → Share a clean copy** creates a separate editable project with new IDs. Notes and originals are opt-in. Inspect all content, including clipped and overlapping objects, before sharing. This feature cannot determine which details identify a participant or an unpublished study.

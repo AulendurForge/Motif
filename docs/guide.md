@@ -1,6 +1,6 @@
 # Motif user guide
 
-A local figure editor for molecular mechanisms and pathways. A researcher and a connected assistant can both edit the same objects, labels, and interactions.
+Draw molecular mechanisms and pathways in your browser. The optional local workspace also supports editing with a connected assistant.
 
 [Editor](media/editor.png) · [Sketch a pathway](media/sketch.png) · [Assets and layers](media/library.png) · [Assemblies](media/assemblies.png) · [AI review](media/review.png) · [Example PDF](../examples/mapk.pdf) · [Architecture](architecture.md)
 
@@ -8,7 +8,9 @@ A local figure editor for molecular mechanisms and pathways. A researcher and a 
 
 This guide covers Motif 0.5.0. For the [two-person exercise](coauthor-review.md), both participants should use the same version from the offline kit.
 
-Open [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) in a desktop browser. The latest [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) includes editable examples. Extract it before opening the editor. The whole editor and its illustration library work offline. Use **Save copy** before closing the tab. The downloaded `.motif.json` project contains your editable figure. **File → Open project** brings it back. The standalone file defaults to [session-only storage](#recover-an-offline-project).
+Open [Motif Web](https://motif.jordeng55.workers.dev/editor/) in a desktop browser. To try an existing figure first, drag MEK on the [home page](https://motif.jordeng55.workers.dev/) and choose **Edit this figure**. The [gallery](https://motif.jordeng55.workers.dev/#examples) opens six built-in examples. Each link starts a fresh copy. The URL does not save your edits.
+
+For offline use, download [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) or extract the [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip). The editor and its illustration library run locally. Both web and downloaded editions default to [session-only storage](#recover-an-offline-project). Use **Save copy** before closing the tab to keep an editable `.motif.json` project. **File → Open project** brings it back on either edition.
 
 1. Choose **Sketch a pathway** above the example. Try the example below. Change the direction and watch the preview. **New figure** starts with only your sketch and its own title. Choose **New panel** to keep the original drawing. **Insert → Sketch a pathway** reopens the sketcher later.
 2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.

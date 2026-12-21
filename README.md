@@ -3,7 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html"><strong>Download Motif</strong></a> &nbsp;·&nbsp;
+  <a href="https://motif.jordeng55.workers.dev/editor/"><strong>Open editor</strong></a> &nbsp;·&nbsp;
+  <a href="https://motif.jordeng55.workers.dev/#examples">Try an example</a> &nbsp;·&nbsp;
+  <a href="https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html">Download Motif</a> &nbsp;·&nbsp;
   <a href="https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip">Offline kit with examples</a> &nbsp;·&nbsp;
   <a href="docs/guide.md">User guide</a> &nbsp;·&nbsp;
   <a href="examples/mapk.pdf">Sample PDF</a> &nbsp;·&nbsp;
@@ -19,7 +21,7 @@
 
 **Motif helps biologists draw molecular mechanisms and pathways that stay editable through peer review.** Move a kinase and its arrows follow. Rename a protein across comparison panels, or change the label on just one copy. Export at the width your journal requests.
 
-The editor runs offline in a desktop browser from a single file. You can start without installing software, signing in or uploading a figure.
+[Use Motif Web](https://motif.jordeng55.workers.dev/) or download one HTML file for offline use. Both work in a desktop browser without installation, sign-in or figure uploads. Editing and exports happen on your device. [Privacy and storage](https://motif.jordeng55.workers.dev/privacy/)
 
 **New in [Motif 0.5.0](CHANGELOG.md)** · [Compare two conditions](#compare-and-share-two-conditions) · [Check a figure at print size](#preparing-a-manuscript) · [Recover a draft](docs/guide.md#recover-an-offline-project) · [Share selected references](docs/guide.md#record-and-share-research-sources)
 
@@ -34,7 +36,7 @@ The editor runs offline in a desktop browser from a single file. You can start w
 
 ## Make your first figure
 
-1. **[Download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html)** and open it in your browser. For examples and the coauthor exercise, [download the offline kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) and extract it first.
+1. **[Open the editor](https://motif.jordeng55.workers.dev/editor/)** or [download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) and open it in your browser. The [offline kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) also includes editable examples and a coauthor exercise. Extract the ZIP first.
 2. Choose **Sketch a pathway** above the example. Paste the two lines below, keep **New figure** selected and choose **Create figure**. You can also reach the sketcher from **Insert**.
 3. Drag MEK, double-click a label, or pull a blue connection point into empty space to add another molecule.
 
@@ -48,7 +50,7 @@ Both lines refer to the same MEK object. The second line adds an inhibitory conn
 > [!IMPORTANT]
 > **Save copy** downloads your full editable `.motif.json` project. Save before closing the standalone editor. To pick up where you left off, choose **File → Open project**. For a collaborator, use [**Export → Share a clean copy**](docs/guide.md#share-an-editable-figure) to review the title, notes and imported images first.
 
-On a trusted device, use **File → Recovery & recent projects** for [automatic local drafts and named checkpoints](docs/guide.md#recover-an-offline-project). The offline editor defaults to **Session only** for shared computers.
+On a trusted device, use **File → Recovery & recent projects** for [automatic local drafts and named checkpoints](docs/guide.md#recover-an-offline-project). Motif Web and the downloaded editor start in **Session only** mode. To work on another device or switch between them, transfer the saved project file.
 
 ## Compare and share two conditions
 
@@ -131,6 +133,8 @@ Open the loopback URL printed in the terminal. The workspace keeps one active do
 | Command | Result |
 | --- | --- |
 | `npm run build` | Build the portable `Motif.html` and a static `dist/index.html` |
+| `npm run build:site` | Build the [public site](docs/hosting.md), gallery and browser editor in `artifacts/site/` |
+| `npm run smoke:site` | Exercise the public site in Chrome on a temporary loopback server |
 | `npm test` | Rebuild and test the document engine, catalog, exports, storage, and MCP protocol |
 | `npm run smoke` | Exercise the editor in installed Chrome with a disposable database and an MCP client |
 | `npm run check:examples` | Check the example files, sources, print sizing and handoff package |

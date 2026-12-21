@@ -4,6 +4,8 @@ The editable figure is the source of truth. The mouse, keyboard and AI client us
 
 ## One document, two ways to work
 
+The [public website](hosting.md) builds from the portable editor and enables an allowlist of built-in project links. The home page renders its example at build time. A small module uses the editor’s connection geometry while the visitor drags MEK. The link carries only the template name and two bounded coordinates. The editor reads this fragment once on startup. A later fragment change leaves the canvas alone.
+
 The portable editor runs from one HTML file. It holds the current figure in memory, exports a self-contained project with its imported images and never requires a server. The drawing engine produces SVG with selectable objects, text, ports, handles and connectors. Export removes editor controls and evidence notes. The SVG is useful for finishing in another design tool. Open the JSON project to preserve relationships and return to Motif.
 
 In the live workspace, the browser speaks to a loopback HTTP service and the AI client speaks stdio MCP. Both use the same SQLite store. By default the database lives in `~/.motif/workspace.sqlite` outside the source tree. Set `MOTIF_DB` to the same absolute path for the browser service and MCP server to work on a separate document. An idle editor polls every 700 ms and pauses refresh during a drag, form edit, dialog or review. The client can ask what the author selected. A save is one atomic batch, including any attached receptors that follow a membrane.
@@ -15,6 +17,9 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/library.js`, `src/art.js`, `src/bioicons.json` | Search, asset metadata, procedural symbols, editable colors and locally bundled vector art |
 | `src/illustrations/` | The cell biology index, native drawing functions, repeat geometry, and detail colors |
 | `src/render.js` | Panel layout, geometry, shape and text rendering, arrowheads, SVG, approximate bounds and collision checks |
+| `src/connection.js` | Connector routes and attachment points shared by the editor and interactive example |
+| `src/web-start.js`, `src/web-link.js` | Built-in gallery projects, demonstration coordinates and launch links |
+| `site/` | Static site, gallery thumbnails, privacy page, content security policy and output checks |
 | `src/publication.js` | Millimeter dimensions, label-size estimates and PNG print density |
 | `src/raster.js`, `src/image-tools.js` | Source pixel geometry, cropping, proportional resizing and calibrated scale bars |
 | `src/plot-import.js`, `src/plot.js` | Detached SVG import, typed plot validation and local vector rendering |

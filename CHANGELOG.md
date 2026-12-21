@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- [Motif Web](https://motif.jordeng55.workers.dev/) opens the browser editor without an account or installation. Drag MEK on the home page and carry its position into the editor, or open one of six built-in examples.
+- The public editor supports local draft recovery and the same editable files as the offline download. [Hosting instructions](docs/hosting.md) cover the full static site and an editor-only installation.
+
 ## [0.5.0](https://github.com/AulendurForge/Motif/releases/tag/v0.5.0) · 2026-12-20
 
 ### Revise figures with a coauthor

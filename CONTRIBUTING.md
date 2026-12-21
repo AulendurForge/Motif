@@ -43,6 +43,8 @@ Open the local URL printed in the terminal. Stop the service with Control-C. To 
 | --- | --- |
 | `npm test` | Rebuild, model, graph layout, SVG catalog, publication exports, storage, MCP, and distribution checks |
 | `npm run smoke` | Real Chrome interactions and MCP requests using a temporary workspace. Requires installed Google Chrome. |
+| `npm run test:site` | Build the allowlisted public site and check links, browser isolation and gallery templates |
+| `npm run smoke:site` | Test drag, recovery, editable examples and offline export using an isolated Chrome profile |
 | `npm run examples` | Regenerate the project examples, SVG index and source-linked handoff from source |
 | `npm run check:examples` | Check generated figures, references, editable assemblies, print dimensions and privacy for a pull request |
 | `npm run preview:kit` | Build `artifacts/preview/Motif-Preview.zip` for local review with Python 3. Leaves release files untouched. |
