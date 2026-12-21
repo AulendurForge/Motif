@@ -119,6 +119,7 @@ footer nav { margin-left: auto; font-size: .88rem; gap: 1.45rem; flex-wrap: wrap
   footer nav { gap: 1rem }
 }
 @media (max-width: 900px) {
+  .masthead .source { display: none }
   .hero { grid-template-columns: 1fr; gap: 2.25rem; padding-block: 3rem; max-width: 645px }
   h1 { font-size: clamp(2.32rem, 7.25vw, 3.9rem) }
   .lead > p:not(.aside) { max-width: 54ch }
@@ -133,7 +134,8 @@ footer nav { margin-left: auto; font-size: .88rem; gap: 1.45rem; flex-wrap: wrap
 @media (max-width: 670px) {
   .masthead { min-height: 74px }
   .masthead nav { gap: 1.1rem }
-  .masthead .source, .masthead .docs-link { display: none }
+  .masthead .docs-link, .masthead nav > a:first-child { display: none }
+  .feedback .ico { display: none }
   .wordmark { font-size: 1.55rem }
   .wordmark img { width: 32px; height: 32px }
   .compact { font-size: .85rem; gap: .4rem; padding: .65rem .85rem }
@@ -151,7 +153,9 @@ footer nav { margin-left: auto; font-size: .88rem; gap: 1.45rem; flex-wrap: wrap
   #privacy { padding: 1.5rem; margin-bottom: 2rem }
 }
 @media (max-width: 385px) {
-  .masthead nav > a:first-child:not(.button) { display: none }
+  .masthead nav { gap: .65rem; font-size: .82rem }
+  .compact .ico { display: none }
+  .compact { padding-inline: .65rem }
   .actions { gap: .4rem .85rem }
   .actions .button { padding-inline: .8rem }
   h1 { font-size: 10vw }

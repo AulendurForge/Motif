@@ -4,6 +4,8 @@
 
 **Never expose the local workspace server to the public internet.** `web.js` serves one active document and has no user accounts or project isolation. Keep it and the optional MCP integration on a trusted local computer. A static host needs neither executable.
 
+The [optional feedback form](feedback.md) runs on a separate origin with its own Worker configuration. The site and editor link to it only when a visitor chooses to open it. Hosting the editor requires no Trello account, Turnstile key or Worker secrets. Forks should review `src/feedback-link.js`, `site/privacy.html` and `feedback/index.html` before directing reports to a different team.
+
 ## Build the public site
 
 Use Node.js 24 or newer and npm from the repository root. Chrome is needed for the browser checks.

@@ -10,7 +10,9 @@ To try a change from source, run `npm ci` and `npm run preview:kit`, then `pytho
 
 1. Download the [kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip), open `Motif.html`, and pick an [example](examples/README.md).
 2. Duplicate a panel and change one protein’s label in only the new panel. Add a branch. Move the branch, then export at a width you use in a paper.
-3. [Tell us about the first step that was unclear](https://github.com/AulendurForge/Motif/issues/new?template=feedback.yml). Mention the browser, the action you expected, and what you tried instead.
+3. [Tell us privately about the first step that was unclear](https://motif-feedback.jordeng55.workers.dev/) or [open a public discussion](https://github.com/AulendurForge/Motif/issues/new?template=feedback.yml). Mention the action you expected and what you tried instead.
+
+The private form creates a labeled Trello card and gives you a reference. Use a built-in example or synthetic data and keep unpublished figures and patient information out of reports. Include your email only if you want the team to be able to follow up. For security concerns, use the [private vulnerability reporting process](SECURITY.md#report-a-security-concern).
 
 **Everything in public issues and pull requests is public.** Use synthetic diagrams or published material you can share. Avoid unpublished research, private correspondence, identifiers, credentials, and restricted images. See [Security](SECURITY.md) for private concerns.
 
@@ -45,6 +47,8 @@ Open the local URL printed in the terminal. Stop the service with Control-C. To 
 | `npm run smoke` | Real Chrome interactions and MCP requests using a temporary workspace. Requires installed Google Chrome. |
 | `npm run test:site` | Build the allowlisted public site and check links, browser isolation and gallery templates |
 | `npm run smoke:site` | Test drag, recovery, editable examples and offline export using an isolated Chrome profile |
+| `npm run test:feedback` | Check the separate form build, validation, privacy and ticket delivery with simulated services |
+| `npm run smoke:feedback` | Exercise opt-ins, errors, retries, receipts and narrow screens locally in Chrome |
 | `npm run examples` | Regenerate the project examples, SVG index and source-linked handoff from source |
 | `npm run check:examples` | Check generated figures, references, editable assemblies, print dimensions and privacy for a pull request |
 | `npm run preview:kit` | Build `artifacts/preview/Motif-Preview.zip` for local review with Python 3. Leaves release files untouched. |

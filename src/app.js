@@ -66,6 +66,7 @@ import {
 import { initial, current, update } from './history.js';
 import { blank, signaling, templates } from './templates.js';
 import { webStart } from './web-start.js';
+import { feedbackURL } from './feedback-link.js';
 import {
   byId,
   assets,
@@ -1116,6 +1117,7 @@ async function copyFigure(currentOnly) {
   }
 }
 const projectURL = 'https://github.com/AulendurForge/Motif';
+const feedback = feedbackURL(live ? 'local' : hosted ? 'web' : 'offline', __MOTIF_VERSION__);
 function aboutMotif() {
   modal(
     'About Motif',
@@ -1123,8 +1125,8 @@ function aboutMotif() {
  <p>Draw, revise, and share editable biology figures. ${live ? 'This workspace saves to a local database.' : 'Save a copy before closing this tab to keep your edits.'}</p>
  ${hosted ? '<p>Edits stay in this browser. Recovery stores drafts on this device only. <a href="../#examples" target="_blank" rel="noreferrer">More examples</a> · <a href="../#privacy" target="_blank" rel="noreferrer">Privacy and storage</a></p>' : ''}
  <p>Motif’s code is MIT licensed. The original figure artwork and examples are CC0. See File → Artwork sources for the credits for this figure.</p>
- <p><a href="${projectURL}" target="_blank" rel="noreferrer">GitHub project</a> · <a href="${projectURL}/blob/main/docs/guide.md" target="_blank" rel="noreferrer">Guide</a> · <a href="${projectURL}/issues/new/choose" target="_blank" rel="noreferrer">Send feedback</a></p>
- <small>Keep unpublished data out of public issues. Scientific accuracy and permissions for imported images need your review.</small>`,
+ <p><a href="${projectURL}" target="_blank" rel="noreferrer">GitHub project</a> · <a href="${projectURL}/blob/main/docs/guide.md" target="_blank" rel="noreferrer">Guide</a> · <a href="${feedback}" target="_blank" rel="noreferrer">Send feedback</a></p>
+ <small>Feedback opens a separate online form. No figure is attached. Keep unpublished data out of reports.</small>`,
   );
 }
 click('about', aboutMotif);
@@ -1880,6 +1882,7 @@ const menus = {
   ],
   help: () => [
     ['About Motif', aboutMotif],
+    ['Send feedback…', () => window.open(feedback, '_blank', 'noopener,noreferrer'), '↗'],
     ['Keyboard shortcuts…', showShortcuts, '?'],
     [showTips ? 'Hide editing tips' : 'Show editing tips', () => {
       showTips = !showTips;

@@ -135,6 +135,8 @@ Open the loopback URL printed in the terminal. The workspace keeps one active do
 | `npm run build` | Build the portable `Motif.html` and a static `dist/index.html` |
 | `npm run build:site` | Build the [public site](docs/hosting.md), gallery and browser editor in `artifacts/site/` |
 | `npm run smoke:site` | Exercise the public site in Chrome on a temporary loopback server |
+| `npm run test:feedback` | Build and test the [optional feedback service](docs/feedback.md) with simulated responses |
+| `npm run smoke:feedback` | Test the feedback form and retry flow locally in Chrome without sending a ticket |
 | `npm test` | Rebuild and test the document engine, catalog, exports, storage, and MCP protocol |
 | `npm run smoke` | Exercise the editor in installed Chrome with a disposable database and an MCP client |
 | `npm run check:examples` | Check the example files, sources, print sizing and handoff package |
@@ -144,6 +146,10 @@ Open the loopback URL printed in the terminal. The workspace keeps one active do
 ## Help improve Motif
 
 Which molecule did you end up drawing by hand? Which revision took ten clicks? A short report from a real figure is useful even if you never write code.
+
+**[Send private feedback](https://motif-feedback.jordeng55.workers.dev/)** or choose **Help → Send feedback** in Motif Web. Report a bug, request a feature or illustration, suggest a scientific correction or leave a general comment. No account is required. Each report goes to a private Trello inbox. Your email and setup details are optional. The form never attaches your figure. [How feedback is handled](https://motif.jordeng55.workers.dev/privacy/#feedback)
+
+### Public contributions on GitHub
 
 - [Request a symbol or template](https://github.com/AulendurForge/Motif/issues/new?template=artwork.yml) with a description and a public reference.
 - [Propose a teaching figure](https://github.com/AulendurForge/Motif/issues/new?template=example.yml) and list the sources behind its interactions.

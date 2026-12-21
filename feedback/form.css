@@ -1,0 +1,72 @@
+:root {
+  background: #fafbf9;
+  color: #142647;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --muted: #495e74;
+  --blue: #214bb6;
+  --line: #d9e1e6;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, p, fieldset, legend, h1 { margin: 0; padding: 0 }
+body { padding-inline: clamp(16px, 5vw, 48px) }
+header, .brand, .notes, .actions, .check, .option { display: flex; align-items: center; gap: .6rem }
+header, .notes, .actions { justify-content: space-between }
+header, main { max-width: 710px; margin-inline: auto }
+header { border-bottom: 1px solid var(--line); padding: 20px 0; font-size: .93rem }
+a { color: var(--blue); text-underline-offset: 3px }
+header a { text-decoration: none; font-weight: 600 }
+header a:hover { text-decoration: underline }
+.brand { font-size: 1.58rem; font-weight: 720; letter-spacing: -.045em; color: #142647 }
+main { padding-block: clamp(26px, 5vh, 44px) 2.5rem }
+h1 { font-size: clamp(2rem, 5vw, 2.65rem); letter-spacing: -.045em; line-height: 1.12 }
+.intro { margin: .58rem 0 1.65rem; color: var(--muted); text-wrap: pretty }
+fieldset { border: 0; min-width: 0 }
+legend, label { font-weight: 600 }
+#choices { display: flex; flex-wrap: wrap; gap: .52rem; margin-top: .65rem }
+.option { position: relative; cursor: pointer; gap: .48em; min-height: 43px; padding: .5rem .98rem; font-size: .94rem; font-weight: 510; border: 1px solid #c4cfd9; border-radius: .65rem; background: #fff }
+.option svg { width: 19px; height: 19px; color: #435879 }
+.option:hover { border-color: #7999c5 }
+.option:has(:checked) { background: #edf3ff; color: #1a429d; border-color: #2553b9; box-shadow: inset 0 0 0 .5px #2553b9 }
+.option:has(:checked) svg { color: var(--blue) }
+.option:has(:checked) { font-weight: 600 }
+.option input, .trap { clip-path: inset(50%); position: absolute; overflow: hidden; width: 1px; height: 1px; padding: 0; margin: 0 }
+.option:has(:focus-visible), a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #3676dd; outline-offset: 3px }
+.entry { margin: 1.45rem 0 .75rem }
+.detail, .notes, footer { color: var(--muted); font-size: .9rem }
+#hint { margin-top: .15rem; text-wrap: pretty }
+#email, textarea { display: block; width: 100%; border: 1px solid #a8b9ca; border-radius: .6rem; background: #fff; color: inherit; font: inherit; padding: .8em 1em; margin: .6rem 0 .5rem }
+textarea { resize: vertical; min-height: 122px }
+.notes { align-items: start; font-size: .83rem; gap: 1.1rem }
+#count { white-space: nowrap; font-variant-numeric: tabular-nums }
+.check { min-height: 40px; font-size: .96rem; font-weight: 500; cursor: pointer }
+.check input { accent-color: var(--blue); width: 18px; height: 18px; margin: 0; flex: none }
+.check .detail { font-weight: 400; margin-left: .2rem }
+#contact { max-width: 445px; margin: .6rem 0 .8rem 1.7rem }
+.actions { margin-top: 1.1rem; gap: 1rem; flex-wrap: wrap }
+.verification { flex: 1 1 300px; min-width: 0; line-height: 1.25 }
+#challenge:empty { display: none }
+#challenge iframe { max-width: 100% }
+.link { font: inherit; color: var(--blue); text-decoration: underline; border: 0; background: transparent; cursor: pointer; padding: .4rem 0 }
+#send { font: inherit; background: var(--blue); border: 0; border-radius: .64rem; color: white; min-height: 50px; padding: .8rem 1.24rem; font-weight: 600; cursor: pointer }
+#send [aria-hidden] { padding-left: .5em }
+#send:hover { background: #163b99 }
+#send:disabled { background: #526b92; cursor: default }
+#error { margin-top: 1rem; padding: .65rem .85rem; font-size: .94rem; color: #8b3725; background: #fceee9; border-radius: .5rem }
+footer { margin-top: 1.8rem; padding-top: 1.15rem; border-top: 1px solid var(--line); font-size: .85rem; display: grid; gap: .32rem }
+#sent { margin: 2rem 0 4rem }
+.checkmark { width: 52px; height: 52px; font-size: 1.7rem; background: #d3f5e9; color: #12685d; border-radius: 50%; display: grid; place-items: center; margin-bottom: 1.1rem }
+.receipt { padding: 1rem; background: #ecf3f5; width: fit-content; border-radius: .7rem; margin-bottom: 1.4rem }
+.receipt strong { display: block; font-family: ui-monospace, monospace; font-size: 1.02rem; overflow-wrap: anywhere }
+.another { display: inline-block; margin-top: 1rem }
+@media (max-width: 580px) {
+  header { padding-block: 14px }
+  #choices { gap: .42rem }
+  .option { font-size: .86rem; padding-inline: .75rem; min-height: 44px }
+  .check { min-height: 44px }
+  #setupText { display: block; margin: .08rem 0 .4rem }
+  #send { width: 100% }
+  .verification { flex-basis: 100% }
+  .notes { gap: .7rem }
+  #contact { margin-left: 0 }
+}

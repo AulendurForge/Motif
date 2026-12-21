@@ -8,6 +8,8 @@ import { createServer } from 'node:http';
 import { extname } from 'node:path';
 import { webFigures } from '../src/web-start.js';
 import { siteFiles } from '../site/build.js';
+import { feedbackOrigin, feedbackURL } from '../src/feedback-link.js';
+import pkg from '../package.json' with { type: 'json' };
 
 async function serve() {
   const files = await siteFiles();
@@ -73,6 +75,8 @@ try {
     await Promise.all([...document.images].map((img) => img.decode()));
   });
   assert.equal(await page.locator('.gallery a').count(), webFigures.size);
+  assert.equal(await page.locator('header .feedback').getAttribute('href'), feedbackURL('site', pkg.version));
+  assert.equal(await page.locator('header .feedback').getAttribute('rel'), 'noreferrer');
   for (const width of [1440, 1024, 920, 768, 390, 320]) {
     await page.setViewportSize({ width, height: width < 800 ? 844 : 960 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
@@ -114,6 +118,22 @@ try {
   await page.screenshot({ path: path + '/editor.png' });
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'web');
   assert.deepEqual(requests.map((url) => new URL(url).pathname), ['/editor/']);
+  let opened;
+  await page.context().route(feedbackOrigin + '/**', (route) => {
+    opened = { referrer: route.request().headers().referer, url: route.request().url() };
+    return route.fulfill({ contentType: 'text/html', body: '<title>Separate feedback form</title>' });
+  });
+  await page.click('[data-menu=help]');
+  const popup = page.waitForEvent('popup');
+  await page.locator('#popover button').filter({ hasText: 'Send feedback' }).click();
+  const form = await popup;
+  await form.waitForLoadState();
+  assert.equal(form.url(), feedbackURL('web', pkg.version));
+  assert.deepEqual(opened, { referrer: undefined, url: feedbackOrigin + '/' });
+  assert.equal(await form.evaluate(() => window.opener === null), true);
+  await form.close();
+  assert.equal(await seam('raf-mek'), moved);
+  console.log('Verified isolated feedback navigation without project, opener or referrer.');
   requests.length = 0;
   await page.context().setOffline(true);
   await page.click('#title');

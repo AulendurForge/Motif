@@ -10,6 +10,8 @@ import { previewLink } from '../src/web-link.js';
 import { geometry, render } from '../src/render.js';
 import { artworkSVG } from '../src/sharing.js';
 import { validate } from '../src/model.js';
+import { feedbackURL } from '../src/feedback-link.js';
+import pkg from '../package.json' with { type: 'json' };
 
 const site = await siteFiles();
 
@@ -52,6 +54,11 @@ test('Web editor uses the portable build, isolated from the local workspace, wit
   assert.match(headers, /Referrer-Policy: no-referrer/);
   assert.ok(headers.split('\n').every((line) => line.length < 2000));
   assert.doesNotMatch(site.get('index.html'), /<script[^>]+src="https?:|<form|<iframe/i);
+  for (const file of ['index.html', 'editor/index.html', 'demo.js', 'privacy/index.html', '_headers']) {
+    assert.doesNotMatch(Buffer.from(site.get(file)).toString(), /challenges\.cloudflare\.com|api\.trello\.com|TURNSTILE_SECRET_KEY|MOTIF_TRELLO/);
+  }
+  assert.ok(site.get('privacy/index.html').includes('id="feedback"'));
+  assert.ok(site.get('privacy/index.html').includes(feedbackURL('site', pkg.version)));
 });
 
 test('Site links resolve and editor examples reproduce the exact public gallery', () => {
@@ -62,7 +69,8 @@ test('Site links resolve and editor examples reproduce the exact public gallery'
       const url = new URL(link, 'https://motif.test/' + name);
       if (url.origin !== 'https://motif.test') {
         assert.equal(url.protocol, 'https:');
-        assert.ok(['github.com', 'www.cloudflare.com'].includes(url.hostname));
+        assert.ok(['github.com', 'www.cloudflare.com', 'www.atlassian.com'].includes(url.hostname) ||
+          url.href === feedbackURL('site', pkg.version));
         continue;
       }
       const path = url.pathname.slice(1) + (url.pathname.endsWith('/') ? 'index.html' : '');

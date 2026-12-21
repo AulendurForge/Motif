@@ -4,6 +4,12 @@
 
 Use GitHub’s private **Report a vulnerability** control under the repository’s Security tab when available. If that control is unavailable, open a public issue asking the maintainers for a private contact method without sharing the vulnerability, code, files, or data. Include the affected version, platform, and a minimal synthetic example only in private correspondence.
 
+## Product feedback
+
+**Help → Send feedback** opens an online form on a separate origin. The form loads Cloudflare Turnstile for spam protection. It receives no project, project URL, screenshot or access to the editor’s browser storage. A submission creates a card on the private Motif Trello board. Anyone with access to that board can read the message and any optional contact or setup details. Keep secrets, vulnerability details, patient information and unpublished work out of the form.
+
+Save the receipt number if you might need to [request removal](https://motif.jordeng55.workers.dev/privacy/#feedback). Maintainers should restrict access to the board, treat reports as untrusted input and follow the [feedback service guide](docs/feedback.md) when managing credentials or reviewing tickets.
+
 ## Working with unpublished figures
 
 - [Motif Web](https://motif.jordeng55.workers.dev/privacy/) is a static site. The host receives page requests. The editor runs in the browser with network connections disabled by its content security policy. It has no cloud project storage, account or connected assistant. Keep a downloaded project to move between browsers or hosts.

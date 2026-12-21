@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { esc, render } from '../src/render.js';
 import { artworkSVG } from '../src/sharing.js';
 import { webFigures } from '../src/web-start.js';
+import { feedbackURL } from '../src/feedback-link.js';
 import pkg from '../package.json' with { type: 'json' };
 
 const repo = pkg.homepage;
@@ -72,6 +73,7 @@ export async function siteFiles() {
     gallery.push(`<a href="./editor/#${id}"><img src="./${path}" alt="" loading="lazy"><span class="summary">${esc(names[id])} ${arrow}</span></a>`);
   }
   const tokens = {
+    feedback: feedbackURL('site', pkg.version),
     repo, release: repo + '/releases/latest/download', version: pkg.version,
     gallery: gallery.join('\n'), ...preview(), arrow,
     out: icon('M5 19 19 5M6 5h13v13'),

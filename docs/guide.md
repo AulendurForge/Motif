@@ -214,6 +214,16 @@ A hosted assistant can receive figure contents, including labels, shapes and not
 
 The examples are schematic illustrations. The MAPK examples draw on Reactome’s [RAF/MAP kinase cascade](https://reactome.org/content/detail/R-HSA-5673001) and [nuclear events](https://reactome.org/content/detail/R-HSA-450282). A connection may summarize multiple steps. Review the biology, labeling, and layout before publication. Editing a relationship does not simulate downstream effects.
 
+## Send feedback
+
+Choose **Help → Send feedback** in Motif Web, or [open the private form directly](https://motif-feedback.jordeng55.workers.dev/) if you have an older download. It opens online in a separate tab. You can keep working on your figure.
+
+Choose a topic. For a bug, mention the built-in example, the steps you took, what you expected and what happened. For a scientific correction, identify the specific illustration or label and include a public reference when available. Keep unpublished results, patient information and passwords out of the message. No figure or screenshot is attached.
+
+Review the optional setup details and add an email only if you would like a reply. Complete the spam check and choose **Send privately**. Keep the reference for any follow-up. If delivery is uncertain, leave the form open and retry the unchanged message to reuse the reference. Closing or reloading the page can lose your draft.
+
+The team reviews reports on a private Trello board. [Privacy and removal requests](https://motif.jordeng55.workers.dev/privacy/#feedback) · [Public GitHub issues](https://github.com/AulendurForge/Motif/issues) · [Report a security concern](../SECURITY.md)
+
 ## Earlier projects
 
 Motif 0.5.0 accepts earlier version 1 project JSON files, including files saved with the `.pathway.json` extension. Open a saved copy with **File → Open project**. Recheck labels and export settings, then save a new `.motif.json` copy. Older editors may reject files that use formatted text, panel synchronization, sources or new image data. Keep the original project and give collaborators the same editor version. Previously used local databases are not imported automatically.
