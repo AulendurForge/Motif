@@ -2817,6 +2817,7 @@ if (live) {
     setInterval(() => poll(), 700);
   });
 } else refresh(state);
+el('boot').remove();
 
 async function fitContents() {
   const p = panel(), f = state.figure;

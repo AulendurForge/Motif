@@ -57,6 +57,13 @@ const save = async () => {
   return JSON.parse(readFileSync(await (await pending).path(), 'utf8'));
 };
 try {
+  // A browser can paint the header while the large inline bundle is arriving.
+  const partial = await browser.newPage();
+  await partial.setContent(readFileSync('artifacts/site/editor/index.html', 'utf8').split('<script>')[0]);
+  assert.ok(await partial.isVisible('#boot'));
+  assert.equal(await partial.isVisible('#sync'), false);
+  assert.equal(await partial.isVisible('#save'), false);
+  await partial.close();
   const response = await go('/');
   assert.equal(response.status(), 200);
   assert.match(response.headers()['content-security-policy'] || '', /connect-src 'none'/);
@@ -100,6 +107,7 @@ try {
   requests.length = 0;
   await page.click('#edit-demo');
   await page.waitForSelector('#sheet [data-node="mek"]');
+  assert.equal(await page.locator('#boot').count(), 0);
   assert.equal(await seam('raf-mek'), moved);
   assert.equal(await seam('mek-erk'), downstream);
   assert.equal(await page.isVisible('#welcome'), false);

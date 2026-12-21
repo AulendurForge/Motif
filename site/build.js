@@ -45,7 +45,7 @@ function headers(editor) {
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Cache-Control: public, no-cache, no-transform
+  Cache-Control: public, no-cache
 `;
 }
 
