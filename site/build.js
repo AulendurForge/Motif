@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { esc, render } from '../src/render.js';
 import { artworkSVG } from '../src/sharing.js';
 import { webFigures } from '../src/web-start.js';
+import { assets } from '../src/library.js';
 import { feedbackURL } from '../src/feedback-link.js';
 import pkg from '../package.json' with { type: 'json' };
 
@@ -23,17 +24,7 @@ const names = {
 
 function preview() {
   const figure = webFigures.get('mapk')();
-  const panel = figure.panels[0];
-  const edges = panel.edges.filter((e) => e.from === 'mek' || e.to === 'mek')
-    .map(({ id, from, to, route, bend, start, end }) => ({ id, from, to, route, bend, start, end }));
-  const ids = new Set(edges.flatMap((e) => [e.from, e.to]));
-  const nodes = {};
-  for (const { id, entity, x, y, w, h, rotation } of panel.nodes) {
-    if (!ids.has(id)) continue;
-    const { shape } = figure.entities.find((e) => e.id === entity);
-    nodes[id] = { x, y, w, h, rotation, shape };
-  }
-  return { diagram: render(figure), geometry: esc(JSON.stringify({ edges, nodes })) };
+  return { diagram: render(figure), project: esc(JSON.stringify(figure)) };
 }
 
 function headers(editor) {
@@ -63,7 +54,7 @@ export async function siteFiles() {
     ['site.css', text('site/site.css')],
     ['demo.js', demo.outputFiles[0].contents],
     ['mark.svg', text('docs/brand/mark.svg')],
-    ['compare.png', readFileSync('docs/media/compare.png')],
+    ['compare.png', readFileSync('site/compare.png')],
   ]);
   const gallery = [];
   for (const [id, make] of webFigures) {
@@ -73,6 +64,8 @@ export async function siteFiles() {
     gallery.push(`<a href="./editor/#${id}"><img src="./${path}" alt="" loading="lazy"><span class="summary">${esc(names[id])} ${arrow}</span></a>`);
   }
   const tokens = {
+    assetCount: assets.length,
+    down: icon('M12 4v16m-7-7 7 7 7-7'),
     feedback: feedbackURL('site', pkg.version),
     repo, release: repo + '/releases/latest/download', version: pkg.version,
     gallery: gallery.join('\n'), ...preview(), arrow,

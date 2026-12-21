@@ -23,6 +23,8 @@
 
 [Use Motif Web](https://motif.jordeng55.workers.dev/) or download one HTML file for offline use. Both work in a desktop browser without installation, sign-in or figure uploads. Editing and exports happen on your device. [Privacy and storage](https://motif.jordeng55.workers.dev/privacy/)
 
+**Trying Motif with a colleague?** Drag MEK on the [home page](https://motif.jordeng55.workers.dev/) and choose **Save editable file**. Your colleague can open it with **File → Open project** and revise the figure without an account. [Compare Motif and BioRender](https://motif.jordeng55.workers.dev/#compare) for team review, storage, publication and export options.
+
 **New in [Motif 0.5.0](CHANGELOG.md)** · [Compare two conditions](#compare-and-share-two-conditions) · [Check a figure at print size](#preparing-a-manuscript) · [Recover a draft](docs/guide.md#recover-an-offline-project) · [Share selected references](docs/guide.md#record-and-share-research-sources)
 
 <a href="docs/media/editor.png">

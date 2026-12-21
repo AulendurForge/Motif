@@ -6,9 +6,10 @@ import { once } from 'node:events';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
-import { webFigures } from '../src/web-start.js';
+import { webFigures, webStart } from '../src/web-start.js';
 import { siteFiles } from '../site/build.js';
 import { feedbackOrigin, feedbackURL } from '../src/feedback-link.js';
+import { download, proof } from './browser-actions.js';
 import pkg from '../package.json' with { type: 'json' };
 
 async function serve() {
@@ -53,10 +54,12 @@ page.on('request', (req) => {
 });
 const go = (address) => page.goto(origin + address, { waitUntil: 'load' });
 const seam = (edge) => page.locator('[data-edge="' + edge + '"] path').first().getAttribute('d');
-const save = async () => {
+const save = async (selector = '#save') => {
   const pending = page.waitForEvent('download');
-  await page.click('#save');
-  return JSON.parse(readFileSync(await (await pending).path(), 'utf8'));
+  await page.click(selector);
+  const download = await pending;
+  assert.match(download.suggestedFilename(), /\.motif\.json$/);
+  return JSON.parse(readFileSync(await download.path(), 'utf8'));
 };
 try {
   // A browser can paint the header while the large inline bundle is arriving.
@@ -77,21 +80,36 @@ try {
   assert.equal(await page.locator('.gallery a').count(), webFigures.size);
   assert.equal(await page.locator('header .feedback').getAttribute('href'), feedbackURL('site', pkg.version));
   assert.equal(await page.locator('header .feedback').getAttribute('rel'), 'noreferrer');
-  for (const width of [1440, 1024, 920, 768, 390, 320]) {
+  assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
+  assert.equal(await page.getByRole('table', { name: 'Motif or BioRender?' }).count(), 1);
+  assert.equal(await page.getByRole('rowheader').count(), 4);
+  for (const width of [1440, 1280, 1051, 1024, 920, 901, 768, 671, 670, 430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: width < 800 ? 844 : 960 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
+    assert.ok(await page.isVisible('.compare-link') && await page.isVisible('#edit-demo'));
+    assert.ok(await page.locator('#compare table').evaluate((table) => table.getBoundingClientRect().right <= innerWidth));
     if ([1440, 920, 390, 320].includes(width))
       await page.screenshot({ path: path + '/home-' + width + '.png', fullPage: width === 1440 });
+    if (width === 1440) await page.screenshot({ path: path + '/hero.png' });
     if (width === 390) {
+      assert.equal(await page.getByRole('rowheader').count(), 4);
+      await page.click('.compare-link');
+      assert.equal(new URL(page.url()).hash, '#compare');
+      assert.ok(await page.locator('#compare').evaluate((section) => Math.abs(section.getBoundingClientRect().top) <= 1));
+      await page.locator('#compare').screenshot({ path: path + '/mobile-compare.png' });
       await page.locator('#privacy').scrollIntoViewIfNeeded();
       await page.screenshot({ path: path + '/mobile-storage.png' });
+      await go('/');
       await page.evaluate(() => window.scrollTo(0, 0));
     }
   }
+  assert.deepEqual(await save('#save-demo'), webStart('#mapk'));
+  assert.ok(await page.isVisible('#file-help'));
   await page.setViewportSize({ width: 1360, height: 850 });
   const before = await seam('raf-mek');
   await page.click('#drag');
   assert.notEqual(await seam('raf-mek'), before);
+  assert.equal(await page.isVisible('#file-help'), false);
   await page.press('#drag', 'Enter');
   assert.equal(await seam('raf-mek'), before);
   await page.press('#drag', 'ArrowLeft');
@@ -108,6 +126,35 @@ try {
   assert.notEqual(moved, before);
   const hash = await page.locator('#edit-demo').evaluate((a) => a.hash);
   assert.match(hash, /^#mapk\/\d+\/\d+$/);
+  const project = await save('#save-demo');
+  assert.deepEqual(project, webStart(hash));
+  const colleague = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  colleague.setDefaultTimeout(9000);
+  await colleague.goto(origin + '/editor/#blank');
+  await colleague.locator('#sheet svg').waitFor();
+  await colleague.context().setOffline(true);
+  const outbound = [];
+  colleague.on('request', (req) => { if (/^https?:/.test(req.url())) outbound.push(req.url()); });
+  await colleague.setInputFiles('#file', { name: 'MAPK-pathway.motif.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) });
+  await colleague.locator('#sheet [data-node="mek"]').waitFor();
+  assert.equal(await colleague.locator('#title').textContent(), project.title);
+  assert.equal(await colleague.locator('[data-edge="raf-mek"] path').first().getAttribute('d'), moved);
+  assert.equal(await colleague.locator('[data-edge="mek-erk"] path').first().getAttribute('d'), downstream);
+  await colleague.locator('#sheet [data-node="mek"]').click();
+  const label = colleague.locator('#properties [name=label]');
+  await label.fill('Revised');
+  await label.press('Tab');
+  assert.match(await colleague.locator('#sheet [data-node="mek"]').textContent(), /Revised/);
+  await proof(colleague);
+  await colleague.click('[data-mm="89"]');
+  await colleague.selectOption('#modal [name=format]', 'tiff');
+  await colleague.selectOption('#modal [name=dpi]', '600');
+  const tiff = await download(colleague, colleague.locator('#modal .primary'));
+  assert.match(tiff.name, /89mm-600dpi\.tiff$/);
+  assert.equal(tiff.data.readUInt32LE(18), Math.round(89 * 600 / 25.4));
+  assert.deepEqual(outbound, []);
+  await colleague.close();
+  console.log('Another profile opened the landing page file, edited a label and exported an 89 mm, 600 dpi TIFF offline.');
   requests.length = 0;
   await page.click('#edit-demo');
   await page.waitForSelector('#sheet [data-node="mek"]');
@@ -152,6 +199,13 @@ try {
   assert.deepEqual(requests, []);
   await page.context().setOffline(false);
   console.log('Matched both preview connectors, edited offline and downloaded project and SVG without requests.');
+  await go('/');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.click('.editor-view');
+  await page.locator('#sheet [data-panel="B"] [data-node="mek"]').click();
+  assert.equal(await page.inputValue('#linkedGroup textarea[name=label]'), 'MEK');
+  await page.mouse.move(5, 5);
+  await page.screenshot({ path: path + '/comparison.png' });
   for (const [name, create] of webFigures) {
     await go('/');
     await page.click('.gallery a[href="./editor/#' + name + '"]');

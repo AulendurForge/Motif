@@ -11,9 +11,17 @@ import { geometry, render } from '../src/render.js';
 import { artworkSVG } from '../src/sharing.js';
 import { validate } from '../src/model.js';
 import { feedbackURL } from '../src/feedback-link.js';
+import { assets } from '../src/library.js';
 import pkg from '../package.json' with { type: 'json' };
 
 const site = await siteFiles();
+const comparisonSources = [
+  'https://www.biorender.com/pricing',
+  'https://help.biorender.com/hc/en-gb/articles/36413073765789-How-BioRender-keeps-your-files-safe-cloud-storage-backups-and-recovery',
+  'https://www.biorender.com/solutions/industry',
+  'https://help.biorender.com/hc/en-gb/articles/17605479621405-Exporting-illustrations',
+  'https://www.biorender.com/industry-license',
+];
 
 test('Public output contains only the site, editor and approved gallery, with no stale files', () => {
   const expected = [
@@ -70,6 +78,7 @@ test('Site links resolve and editor examples reproduce the exact public gallery'
       if (url.origin !== 'https://motif.test') {
         assert.equal(url.protocol, 'https:');
         assert.ok(['github.com', 'www.cloudflare.com', 'www.atlassian.com'].includes(url.hostname) ||
+          (name === 'index.html' && comparisonSources.includes(url.href)) ||
           url.href === feedbackURL('site', pkg.version));
         continue;
       }
@@ -86,6 +95,19 @@ test('Site links resolve and editor examples reproduce the exact public gallery'
     assert.equal(site.get('figures/' + key + '.svg'), artworkSVG(render(doc)));
     assert.ok(site.get('index.html').includes('href="./editor/#' + key + '"'), key);
   }
+});
+
+test('The comparison cites plan and export details, with no third-party assets or trackers', () => {
+  const home = site.get('index.html');
+  const comparison = home.match(/<section id="compare"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(comparison && home.includes('href="#compare"'));
+  for (const address of comparisonSources) assert.ok(comparison.includes('href="' + address + '" rel="noreferrer"'));
+  assert.match(comparison, /<time datetime="\d{4}-\d\d-\d\d">/);
+  assert.match(comparison, /\/artwork\/README\.md/);
+  assert.doesNotMatch(home, /(?:src|srcset)="(?:https?:)?\/\/|<link rel="(?:preconnect|dns-prefetch|prefetch)"/i);
+  assert.ok(home.includes(String(assets.length) + ' symbols'));
+  assert.ok(home.includes('href="./editor/#mapk"'));
+  assert.ok(home.includes('href="./editor/#comparison"'));
 });
 
 test('Launch links restrict the input to known examples and bounded demo positions', () => {

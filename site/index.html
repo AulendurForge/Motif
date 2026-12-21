@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Draw molecular pathways, cell diagrams and editable figures for papers. Free, open-source biology figure editor. No sign-in or uploads required.">
+  <meta name="description" content="Draw pathways and share editable biology figures with your team. Motif is a free, open-source editor for biotech and academic labs. Work offline and export without watermarks.">
   <meta name="theme-color" content="#fafbf9">
-  <title>Motif · Open-source figure editor for biology</title>
+  <title>Motif · Free, open-source biology figure editor</title>
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="stylesheet" href="./site.css">
   <script type="module" src="./demo.js"></script>
@@ -15,7 +15,8 @@
   <header class="page masthead">
     <a class="wordmark" href="./" aria-label="Motif home"><img src="./mark.svg" alt="" width="39" height="39">Motif</a>
     <nav aria-label="Main">
-      <a href="#examples">Examples</a>
+      <a class="examples-link" href="#examples">Examples</a>
+      <a class="offline-link" href="#privacy">Work offline</a>
       <a class="docs-link" href="{{repo}}/blob/main/docs/guide.md">User guide</a>
       <a class="feedback" href="{{feedback}}" target="_blank" rel="noreferrer">Feedback {{out}}</a>
       <a class="source" href="{{repo}}">GitHub {{out}}</a>
@@ -25,35 +26,87 @@
   <main id="main">
     <section class="page hero" aria-labelledby="intro">
       <div class="lead">
-        <div class="kicker"><span class="molecule" aria-hidden="true"></span> Open-source figure editor</div>
-        <h1 id="intro">Biology figures<br>that stay <em>editable.</em></h1>
-        <p>Draw a pathway, compare two conditions or assemble a cell diagram. Revise every detail and export at the size your journal needs.</p>
+        <div class="kicker"><span class="molecule" aria-hidden="true"></span> Free, open-source figure editor</div>
+        <h1 id="intro">Biology figures<br>your team can <em>edit.</em></h1>
+        <p>Draw a mechanism of action for an R&amp;D review. Send the file to a colleague. They can revise it <a href="#privacy">offline</a> for a paper or an investor deck.</p>
         <div class="actions">
-          <a class="button" href="./editor/">Start drawing {{arrow}}</a>
-          <a class="download" href="{{release}}/Motif.html">{{download}} Download offline</a>
+          <a class="button" id="edit-demo" href="./editor/#mapk">Edit this figure {{arrow}}</a>
+          <a class="compare-link" href="#compare">Motif vs BioRender {{down}}</a>
         </div>
-        <p class="aside">Free to use. No account required. <a href="#privacy">How saving works</a></p>
+        <ul class="benefits">
+          <li>No sign-in</li>
+          <li>No seat fees</li>
+          <li><a href="./privacy/">No figure uploads</a></li>
+        </ul>
       </div>
       <figure id="demo">
-        <div class="paper" data-geometry="{{geometry}}">
+        <div class="paper" data-project="{{project}}">
           {{diagram}}
           <button hidden id="drag" type="button" aria-label="Move MEK with the arrow keys or drag. Press Enter to switch positions." aria-describedby="hint">
             <span></span><span></span><span></span><span></span>
           </button>
         </div>
         <figcaption>
-          <span id="hint">MAPK signaling</span>
+          <span id="hint"><span id="gesture">MAPK signaling</span><span id="follow" hidden>. The arrows follow.</span></span>
           <button id="reset" type="button" hidden aria-label="Reset the position of MEK" title="Reset position">{{reset}}</button>
-          <a id="edit-demo" href="./editor/#mapk">Edit this figure {{arrow}}</a>
+          <button id="save-demo" type="button" hidden>{{download}} Save editable file</button>
+          <p id="file-help" role="status" hidden>To edit the downloaded file, open Motif and choose <b>File → Open project</b>.</p>
         </figcaption>
       </figure>
+    </section>
+    <section class="workflow" aria-labelledby="how">
+      <div class="page guide">
+        <div class="instructions">
+          <h2 id="how">After the first draft</h2>
+          <ol>
+            <li><h3>Keep labels consistent</h3><p>Rename a protein across linked panels. Change its state in just one condition and compare the two side by side.</p></li>
+            <li><h3>Send a clean copy to a collaborator</h3><p>Keep the arrows and labels editable while leaving working notes and original images out of the shared file.</p></li>
+            <li><h3>Check the figure at journal size</h3><p>Set the column width in millimeters. Motif flags small labels and low-resolution images before you export.</p></li>
+          </ol>
+          <a class="more" href="{{repo}}/blob/main/docs/guide.md">Read the guide {{out}}</a>
+        </div>
+        <a class="editor-view" href="./editor/#comparison">
+          <img src="./compare.png" width="1440" height="900" alt="Two MAPK diagrams in Motif. Selecting MEK in panel B reveals a shared label for both panels." loading="lazy">
+          <span>Try a two-panel figure {{arrow}}</span>
+        </a>
+      </div>
+    </section>
+    <section id="compare" class="page" aria-labelledby="choice">
+      <h2 id="choice">Motif or BioRender?</h2>
+      <p class="decision">Choose Motif for offline editing and file sharing across labs. BioRender offers a larger illustration library and a shared online workspace.</p>
+      <table aria-labelledby="choice">
+        <thead><tr><th scope="col">For your team</th><th scope="col">Motif</th><th scope="col">BioRender</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">Saving drafts</th>
+            <td>Save files on your device. Turn on local draft recovery or download the editor to work offline.</td>
+            <td>Cloud storage includes automatic backups and version history.</td>
+          </tr>
+          <tr>
+            <th scope="row">Team review</th>
+            <td>Send a <code>.motif.json</code> file. Each collaborator can edit a copy without an account or paid seat.</td>
+            <td>Review a shared figure with live comments. Team plans include shared folders.</td>
+          </tr>
+          <tr>
+            <th scope="row">Papers and commercial work</th>
+            <td>Use Motif’s original <a href="{{repo}}/blob/main/artwork/README.md">CC0 artwork</a> in papers and commercial presentations. Motif requires no fee or attribution.</td>
+            <td>BioRender’s free plan excludes journal publication and commercial use of its artwork. Paid Industry plans license both.</td>
+          </tr>
+          <tr>
+            <th scope="row">Figure exports</th>
+            <td>Get editable SVG and 600 dpi PNG or TIFF exports without a fee or watermark.</td>
+            <td>Basic includes 72 dpi PNG and JPG. Premium adds watermark-free exports and up to 600 dpi for illustrations.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="aside terms">Imported content keeps its own terms. We checked BioRender’s <a href="https://www.biorender.com/pricing" rel="noreferrer">plans</a>, <a href="https://help.biorender.com/hc/en-gb/articles/36413073765789-How-BioRender-keeps-your-files-safe-cloud-storage-backups-and-recovery" rel="noreferrer">storage</a>, <a href="https://www.biorender.com/solutions/industry" rel="noreferrer">team features</a>, <a href="https://help.biorender.com/hc/en-gb/articles/17605479621405-Exporting-illustrations" rel="noreferrer">exports</a> and <a href="https://www.biorender.com/industry-license" rel="noreferrer">Industry License</a> on <time datetime="2026-12-21">21 December 2026</time>.</p>
     </section>
     <section id="examples" aria-labelledby="collection">
       <div class="page">
         <div class="section-head">
           <div>
             <h2 id="collection">Start from an example</h2>
-            <p>Each example opens as your own editable copy.</p>
+            <p>Choose from {{assetCount}} symbols, shapes and illustrations, or start from text with <b>Insert → Sketch a pathway</b>.</p>
           </div>
           <a class="more" href="./editor/#blank">{{plus}} Blank canvas</a>
         </div>
@@ -61,32 +114,18 @@
         <p class="aside">These simplified diagrams illustrate editing techniques. Check the biology against your sources before publication.</p>
       </div>
     </section>
-    <section class="page guide" aria-labelledby="how">
-      <div class="instructions">
-        <h2 id="how">From sketch to submission</h2>
-        <ol>
-          <li><h3>Build a pathway from text</h3><p>Choose <b>Insert → Sketch a pathway</b> and enter <code>RAS → RAF → MEK → ERK</code>. Move a protein and its arrows follow.</p></li>
-          <li><h3>Compare two conditions</h3><p>Duplicate a panel. Change a state in one panel and rename a shared molecule in both. Add one legend for the whole figure.</p></li>
-          <li><h3>Check the final size</h3><p>Use <b>Export → Publication export</b> to check text size, image resolution and overlaps. Save SVG, PNG or TIFF, or print to PDF.</p></li>
-        </ol>
-        <a class="more" href="{{repo}}/blob/main/docs/guide.md">Read the guide {{out}}</a>
-      </div>
-      <a class="editor-view" href="./editor/#comparison">
-        <img src="./compare.png" alt="Motif showing a side-by-side comparison and a list of changes between panels." loading="lazy">
-        <span>Try a two-panel figure {{arrow}}</span>
-      </a>
-    </section>
     <section id="privacy" class="page" aria-labelledby="saving">
       <div>
         <div class="kicker">Working with unpublished figures</div>
-        <h2 id="saving">Keep a copy you control.</h2>
-        <p>Motif runs in this tab. Use <b>Save copy</b> to download an editable <code>.motif.json</code> file. Open it later with <b>File → Open project</b>.</p>
-        <p>Optional draft recovery saves work in this browser on this device. Clearing site data can erase it. <a href="./privacy/">How Motif handles your data</a></p>
+        <h2 id="saving">Keep your drafts on your device</h2>
+        <p>Motif runs in your browser. Use <b>Save copy</b> before closing the tab. Open your <code>.motif.json</code> file later with <b>File → Open project</b>.</p>
+        <p>Draft recovery is optional and local to this browser. Clearing site data can erase drafts. <a href="./privacy/">How saving works</a></p>
       </div>
       <div class="kit">
-        <h3>Take Motif offline</h3>
-        <p>The offline kit includes the editor, six examples and a coauthor exercise. Unzip it and open <b>Motif.html</b> in your browser.</p>
-        <a class="button light" href="{{release}}/Motif.zip">{{download}} Download the kit <span>ZIP</span></a>
+        <h3>Work offline</h3>
+        <p>Open <b>Motif.html</b> in a desktop browser. The entire editor runs from one file.</p>
+        <a class="button light" href="{{release}}/Motif.html">{{download}} Download Motif <span>HTML</span></a>
+        <a class="kit-link" href="{{release}}/Motif.zip">Get the kit with examples (ZIP)</a>
       </div>
     </section>
   </main>

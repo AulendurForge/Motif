@@ -21,13 +21,16 @@ For a build alone run `npm run build:site`. The output is `artifacts/site/`. The
 | Address | Contents |
 | --- | --- |
 | `/` | Home page, interactive pathway and six editable examples |
+| `/#compare` | File storage, collaboration, artwork terms and export options in Motif and BioRender |
 | `/editor/` | Self-contained editor with optional local draft recovery |
 | `/editor/#blank` | Empty workspace |
 | `/editor/#mapk` | MAPK example |
 | `/privacy/` | What happens to requests, projects and drafts |
 | `/404.html` | Missing page document |
 
-Links can specify a built-in example and a position for MEK. The browser keeps the fragment after `#` out of HTTP requests. Edits to an open project never update its URL. Download the project with **Save copy** to move it elsewhere.
+The home page embeds the built-in MAPK project. Moving MEK updates both the **Edit this figure** link and the project available from **Save editable file**. The browser keeps the link fragment after `#` out of HTTP requests. Edits inside the editor never update its URL. Use **Save copy** in the editor to keep your work.
+
+The [comparison](../site/index.html) links to BioRender’s published plans, features and license. When updating those claims, recheck the relevant sources and review date. The browser test checks the editable handoff in a separate offline profile and captures the two-panel editor view in `artifacts/qa/site/comparison.png`. Review that screenshot before using it to refresh `site/compare.png`.
 
 ## Preview before deploying
 
