@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { hostedFiles } from '../hosted/build.js';
-import { query, renderReport } from '../hosted/report.js';
+import { downloads, query, renderReport } from '../hosted/report.js';
 import { maxBytes, maxProjects, validDomain } from '../hosted/shared.js';
 import worker from '../hosted/worker.js';
 import { webStart } from '../src/web-start.js';
@@ -164,10 +164,25 @@ test('Counting accepts only a fixed event and keeps no connection to accounts or
   assert.deepEqual(Object.keys(records[0]), ['day', 'event', 'total']);
   await post('save', { owner: 'user1', project: { ...figure, title: 'Confidential title' } }, 1);
   const aggregates = db.prepare(query).all();
-  const report = renderReport(aggregates, { tag_name: '<tag>', assets: [{ name: 'Motif.html', download_count: 17 }] });
+  const report = renderReport(aggregates, downloads([{ tag_name: '<tag>', assets: [{ id: 1, name: 'Motif.html', download_count: 17 }] }]));
   assert.match(report, /example\.edu/);
   assert.match(report, /&lt;tag&gt;/);
-  assert.match(report, /Motif\.html<\/th><td>17<\/td>/);
+  assert.match(report, /Total<\/th><td>17<\/td>/);
   assert.match(report, /1 account has saved projects/);
   assert.doesNotMatch(report, /Confidential title|user1|<script>|<tag>/);
+});
+
+test('New releases retain past download totals and show changes since the first private report', () => {
+  const file = (id, download_count, name = 'Motif.html') => ({ id, name, download_count });
+  const versions = downloads([
+    { tag_name: 'draft', draft: true, assets: [file(7, 91)] },
+    { tag_name: 'preview', prerelease: true, assets: [file(6, 200)] },
+    { tag_name: 'new', assets: [file(5, 3), file(4, 5, 'Motif.zip')] },
+    { tag_name: 'prior', assets: [file(3, 8), file(2, 9, 'Motif.zip'), file(1, 77, 'mapk.pdf')] },
+  ]);
+  assert.deepEqual(versions.map((v) => v.tag), ['new', 'prior']);
+  const report = renderReport([], versions, new Date(), { at: 'launch', counts: { 3: 7, 2: 7 } });
+  assert.match(report, /Total<\/th><td>11<\/td><td>14<\/td>/);
+  assert.match(report, /Since first report<\/th><td>4<\/td><td>7<\/td>/);
+  assert.match(renderReport([]), /Download totals unavailable/);
 });

@@ -25,7 +25,7 @@ async function open({ modal, checkedDocument, openDocument, current, status, toa
   }
 }
 
-async function save({ modal, projectData, session, status, toast, current }) {
+async function save({ modal, projectData, session, status, toast, current }, count) {
   const { figure, revision } = current();
   const data = projectData();
   const bytes = new TextEncoder().encode(JSON.stringify(data)).byteLength;
@@ -63,6 +63,7 @@ async function save({ modal, projectData, session, status, toast, current }) {
       session.saved = figure;
       session.changed = current().figure !== figure;
       status();
+      count('online');
       toast('Saved to My figures. Future changes stay local until you save online again.');
     } finally { saving = false; }
   });
@@ -86,8 +87,9 @@ async function save({ modal, projectData, session, status, toast, current }) {
 }
 
 export function onlineTools() {
+  const count = counter();
   return {
-    count: counter(), open, save,
+    count, open, save: (tools) => save(tools, count),
     localHint: 'This figure differs from your last online copy. Choose File → Save online to update it. ',
   };
 }

@@ -81,7 +81,9 @@ In a second terminal, run `node test/hosted-browser.js`. Chrome uses disposable 
 
 Run `npm run usage` from a trusted checkout with a Cloudflare login that can read the configured D1 database. On macOS, open **Motif Usage.command** to refresh and open `artifacts/Motif-usage.html`. Keep this report private. [The report query](../hosted/report.js) reads aggregate counts and the public GitHub release API. There is no public analytics dashboard.
 
-Home visits, editor opens, first edits, saves, exports, sample downloads and app download clicks each count once per page load. Repeated visits and automated traffic can count more than once. Offline use, failed requests, opt-outs, Do Not Track and Global Privacy Control can lower totals. GitHub asset totals include direct downloads of the latest release. The school table reflects current accounts, independent of activity.
+Home visits, editor opens, first edits, local saves, successful online saves, exports, sample downloads and app download clicks each count once per page load. Repeated visits and automated traffic can count more than once. Offline use, failed requests, opt-outs, Do Not Track and Global Privacy Control can lower totals. The school table reflects current accounts, independent of activity.
+
+The GitHub table counts downloads by release. It includes direct downloads, tests and automated requests. The first successful report stores public asset IDs and counts in `artifacts/Motif-download-baseline.json` on this device. Future reports show the increase since that snapshot across published versions, including new releases. Removing that file starts a new comparison on the next refresh.
 
 Share `/?via=bmb`, `/?via=unmc` or `/?via=friends` to compare link traffic. Only those labels have counters. A link view cannot identify an individual, establish affiliation or link a visitor to later actions. Counts are grouped by UTC day and trimmed to 90 days on the next count. The operator can inspect the [privacy controls](https://motif.jordeng55.workers.dev/privacy/#usage).
 

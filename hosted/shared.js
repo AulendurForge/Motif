@@ -1,7 +1,7 @@
 export const maxProjects = 5;
 export const maxBytes = 1024 * 1024;
 export const sources = ['bmb', 'unmc', 'friends'];
-export const events = ['visit', 'editor', 'edit', 'save', 'export', 'sample', 'html', 'kit', ...sources];
+export const events = ['visit', 'editor', 'edit', 'save', 'online', 'export', 'sample', 'html', 'kit', ...sources];
 export const projectId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 // A school is self-reported. It grants no institution or group privileges.

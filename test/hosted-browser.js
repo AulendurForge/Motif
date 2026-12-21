@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { download, chooseMenu } from './browser-actions.js';
+import { renderReport } from '../hosted/report.js';
 
 const origin = process.argv[2] || 'http://localhost:43142';
 const live = origin.startsWith('https://');
@@ -107,6 +108,26 @@ async function rename(page, title) {
 }
 const title = 'Motif synthetic · ERK';
 try {
+  if (!live) {
+    // Use synthetic totals so screenshots cannot reveal real school counts.
+    const report = await browser.newPage();
+    const day = new Date().toISOString().slice(0, 10);
+    await report.setContent(renderReport([
+      { kind: 'event', day, name: 'visit', total: 31 },
+      { kind: 'event', day, name: 'editor', total: 18 },
+      { kind: 'event', day, name: 'edit', total: 13 },
+      { kind: 'event', day, name: 'online', total: 4 },
+      { kind: 'school', name: 'example.edu', total: 5 },
+      { kind: 'stored', name: 'projects', total: 4 },
+      { kind: 'stored', name: 'owners', total: 3 },
+      { kind: 'stored', name: 'bytes', total: 99888 },
+    ], [{ tag: 'v1.0', files: [{ id: 1, count: 8 }, { id: 2, count: 3 }] }],
+    new Date(), { at: day + ' UTC', counts: { 1: 7, 2: 2 } }));
+    await shots(report, 'report');
+    await report.click('summary');
+    assert.equal(await report.locator('details tbody tr').count(), 90);
+    await report.close();
+  }
   const page = await client();
   await go(page, '/?via=bmb');
   await page.locator('#expand-figure').waitFor();
@@ -182,7 +203,7 @@ try {
   await page.locator('#empty').waitFor();
   await closeAccount(page);
   assert.deepEqual(errors, []);
-  if (!live) for (const event of ['visit', 'editor', 'edit', 'save', 'sample', 'bmb']) assert.ok(counts.includes(event), event);
+  if (!live) for (const event of ['visit', 'editor', 'edit', 'save', 'online', 'sample', 'bmb']) assert.ok(counts.includes(event), event);
   else assert.deepEqual(counts, []);
   console.log('Deleted test projects, accounts and sessions. Confirmed usage choices, email privacy and same-origin requests.');
 } catch (e) {
