@@ -148,7 +148,9 @@ Browser SVG downloads omit internal object identifiers and notes. They retain ed
 
 ## Export for a paper
 
-Choose **Export → Publication export**. Choose the current panel or all panels and enter the journal’s requested width in millimeters. Width, format, resolution and warning minimums are remembered for the open project in this tab. Check the scope each time. The [export preview](media/publication.png) can fit the window or use the requested print dimensions. Screen scaling may affect apparent size.
+Choose **Export → Publication export**. Choose the current panel or all panels, then select a [figure size preset](publication.md#set-the-output-size) or enter the journal’s requested width in millimeters. Width, format, resolution and warning minimums are remembered for the open project in this tab. Check the scope each time. The [export preview](media/publication.png) can fit the window or use the requested print dimensions. Screen scaling may affect apparent size.
+
+When a label is too small, **Enlarge small text** opens a preview of changes across the figure. Select the text roles to update and check the spacing before applying. One undo restores the old sizes.
 
 Set the minimum text size, line weight, effective image resolution and contrast ratio for your submission. Motif checks the browser’s rendered text, including marks, automatic legends, panel headings and individual lines. Hover over a warning to locate it. Click to return to the editor with that item selected. **Move inside** changes the label offset without shrinking the lettering. Undo reverses the move. Recheck the figure for new overlaps.
 

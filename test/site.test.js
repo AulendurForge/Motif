@@ -12,11 +12,19 @@ import { artworkSVG } from '../src/sharing.js';
 import { validate } from '../src/model.js';
 import { feedbackURL } from '../src/feedback-link.js';
 import { assets } from '../src/library.js';
+import { journals } from '../src/print-targets.js';
+import { cellExample } from '../src/format-example.js';
+import { pitchFiles } from '../site/preview.js';
 import pkg from '../package.json' with { type: 'json' };
 
 const site = await siteFiles();
+const figureGuides = [
+  'https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/',
+  'https://journals.plos.org/plosbiology/s/figures',
+];
 const comparisonSources = [
   'https://www.biorender.com/pricing',
+  'https://www.biorender.com/features/publications',
   'https://help.biorender.com/hc/en-gb/articles/36413073765789-How-BioRender-keeps-your-files-safe-cloud-storage-backups-and-recovery',
   'https://www.biorender.com/solutions/industry',
   'https://help.biorender.com/hc/en-gb/articles/17605479621405-Exporting-illustrations',
@@ -26,7 +34,7 @@ const comparisonSources = [
 test('Public output contains only the site, editor and approved gallery, with no stale files', () => {
   const expected = [
     'index.html', 'site.css', '404.html', 'privacy/index.html', 'editor/index.html',
-    'demo.js', 'mark.svg', 'compare.png', '_headers',
+    'demo.js', 'mark.svg', 'compare.png', 'checks.png', '_headers',
     ...['mapk', 'membrane', 'gene-expression', 'animal-cell', 'comparison', 'autophagy'].map((id) => 'figures/' + id + '.svg'),
   ];
   assert.deepEqual([...site.keys()].sort(), expected.sort());
@@ -78,7 +86,7 @@ test('Site links resolve and editor examples reproduce the exact public gallery'
       if (url.origin !== 'https://motif.test') {
         assert.equal(url.protocol, 'https:');
         assert.ok(['github.com', 'www.cloudflare.com', 'www.atlassian.com'].includes(url.hostname) ||
-          (name === 'index.html' && comparisonSources.includes(url.href)) ||
+          (name === 'index.html' && [...comparisonSources, ...figureGuides].includes(url.href)) ||
           url.href === feedbackURL('site', pkg.version));
         continue;
       }
@@ -95,6 +103,39 @@ test('Site links resolve and editor examples reproduce the exact public gallery'
     assert.equal(site.get('figures/' + key + '.svg'), artworkSVG(render(doc)));
     assert.ok(site.get('index.html').includes('href="./editor/#' + key + '"'), key);
   }
+});
+
+test('The print demo uses the same editable objects and only known layouts and journal links', () => {
+  const home = site.get('index.html');
+  assert.deepEqual([...journals.values()].map((j) => j.url), figureGuides);
+  const slide = webStart('#cell/slide');
+  for (const key of ['slide', 'nature', 'plos']) {
+    const figure = webStart('#cell/' + key);
+    assert.deepEqual(validate(figure), cellExample(key));
+    assert.deepEqual(figure.entities, slide.entities);
+    assert.deepEqual(figure.panels[0].nodes.map((n) => n.id), slide.panels[0].nodes.map((n) => n.id));
+    const svg = artworkSVG(render(figure)).replaceAll('clip0', 'cell-' + key);
+    assert.ok(home.includes(svg), 'The site renders the same example as the editor');
+    assert.equal((svg.match(/<text /g) || []).length, 6);
+    if (key !== 'slide') {
+      assert.ok(home.includes('href="' + journals.get(key).url + '" rel="noreferrer"'));
+      assert.deepEqual(webStart('#cell/' + key + '/before'), slide);
+      assert.deepEqual(webStart('#cell/' + key + '/checks'), slide);
+    }
+  }
+  for (const bad of ['#cell', '#cell/', '#cell/slide/before', '#cell/slide/checks', '#cell/plos/example', '#cell/nature/after',
+    '#cell/nature?width=123', '#cell/__proto__', '#cell/%6eature', '#cell/../../', '#cell/https://example.org'])
+    assert.equal(webStart(bad), undefined, bad);
+});
+
+test('Alternate pitches and the review bar are confined to the local preview', async () => {
+  const preview = await pitchFiles();
+  assert.equal((preview.get('index.html').match(/data-pitch=/g) || []).length, 4);
+  assert.ok(preview.has('pitches.js'));
+  assert.equal(site.has('pitches.js'), false);
+  assert.doesNotMatch(site.get('index.html'), /Pitch preview|data-pitch=|pitches[.]js/);
+  assert.doesNotMatch(site.get('site.css'), /[.]review /);
+  assert.doesNotMatch(Buffer.from(site.get('demo.js')).toString(), /data-pitch|[?]pitch=|Can you read it/);
 });
 
 test('The comparison cites plan and export details, with no third-party assets or trackers', () => {

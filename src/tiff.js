@@ -1,17 +1,26 @@
 // Baseline TIFF 6.0, sections 2 and 6. Uncompressed 8-bit RGB with chunky
 // samples, top-left orientation, and rational X/Y resolution in inches.
 // https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf
-export function tiffRGB({ width, height, data }, dpi) {
-  if (![width, height, dpi].every((n) => Number.isInteger(n) && n > 0) ||
-      Math.max(width, height) > 8192 || width * height > 24000000 ||
-      data.length !== width * height * 4 || dpi > 65535)
-    throw Error('Invalid TIFF dimensions or resolution.');
+function layout(width, height) {
   const row = width * 3, rows = Math.max(1, Math.floor(8192 / row));
   const strips = Math.ceil(height / rows);
   const entries = 13, bits = 8 + 2 + 12 * entries + 4;
   const resolution = bits + 6, offsets = resolution + 8, counts = offsets + 4 * strips;
   const start = counts + 4 * strips;
-  const bytes = new Uint8Array(start + row * height), view = new DataView(bytes.buffer);
+  return { row, rows, strips, entries, bits, resolution, offsets, counts, start, length: start + row * height };
+}
+
+export function tiffSize(width, height) {
+  return layout(width, height).length;
+}
+
+export function tiffRGB({ width, height, data }, dpi) {
+  if (![width, height, dpi].every((n) => Number.isInteger(n) && n > 0) ||
+      Math.max(width, height) > 8192 || width * height > 24000000 ||
+      data.length !== width * height * 4 || dpi > 65535)
+    throw Error('Invalid TIFF dimensions or resolution.');
+  const { row, rows, strips, entries, bits, resolution, offsets, counts, start, length } = layout(width, height);
+  const bytes = new Uint8Array(length), view = new DataView(bytes.buffer);
   const short = (offset, value) => view.setUint16(offset, value, true);
   const long = (offset, value) => view.setUint32(offset, value, true);
   short(0, 0x4949);

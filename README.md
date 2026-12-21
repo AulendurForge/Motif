@@ -95,9 +95,9 @@ For a [sketch with named proteins](docs/media/illustrated-sketch.png), paste `EH
 
 ## Preparing a manuscript
 
-**Export → Publication export** previews the figure at your chosen width. Review clipped labels, text sizes, stroke weights, image resolution, contrast and arrow overlaps. Choose a warning to edit the item. Try **Figure text styles** to enlarge small text across the figure in one undoable edit. Choose SVG for vector editing, PNG or TIFF for a specified resolution, or Print / PDF for a PDF through your browser.
+**Export → Publication export** previews the figure at your chosen width. Review clipped labels, text sizes, stroke weights, image resolution, contrast and arrow overlaps. Choose a warning to edit the item. Choose SVG for vector editing, PNG or TIFF for a specified resolution, or Print / PDF for a PDF through your browser.
 
-For a quick check, open the starter MAPK figure, choose **89 mm** and set the text minimum to **5 pt**. Review the flagged labels, then try **Figure text styles → Enlarge smaller text**. Check the new spacing in the exported file. Adjust thresholds to match your publication’s requirements.
+For a quick check in this source build, open the starter MAPK figure and choose **Nature · single column**. Review the flagged labels, then try **Enlarge small text**. You can apply the changes together and undo them in one step. The [publication guide](docs/publication.md) explains the Nature and PLOS Biology presets, their limits and how to use custom settings.
 
 [Inspect an example PDF at 180 mm](examples/mapk.pdf) · [See the export settings](docs/media/publication.png) · [Read the publication checklist](docs/publication.md)
 

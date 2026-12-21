@@ -13,7 +13,18 @@ Motif can set physical dimensions and export a figure. Confirm the journal’s f
 
 ## Set the output size
 
-Choose **Export → Publication export** and select the entire figure or the active panel. Enter the requested width in millimeters. Presets are shortcuts. Journal requirements vary.
+Choose **Export → Publication export** and select the entire figure or the active panel. Enter a custom width in millimeters or choose a preset. Changing a preset recalculates the warnings and leaves your drawing intact.
+
+| Main figure preset | Width and output | Selected checks |
+| --- | --- | --- |
+| [Nature single column](https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/) | 89 mm, editable SVG | 5–7 pt lettering, excluding panel letters. Maximum height 170 mm. |
+| [PLOS Biology text column](https://journals.plos.org/plosbiology/s/figures) | 132 mm, RGB TIFF at 300 dpi | 8–12 pt lettering. Maximum height 222.3 mm. Motif warns at 10 MB. You can also choose 600 dpi. |
+
+These examples use guidance reviewed on 21 December 2026. PLOS Biology permits a range of widths. The 132 mm preset follows its suggestion for aligning with the text column. Editing the width, file type, text minimum or resolution outside a preset switches to **Custom**. Your other thresholds still apply, including minimum stroke weight, source resolution and contrast.
+
+Try the cell example on the home page. On a 13⅓-inch slide an 18 pt label shrinks to about 4.7 pt when you scale the whole diagram to 89 mm. **Show original** highlights three labels below 5 pt. The sample includes prepared layouts for comparison. To adjust your own drawing, choose **Enlarge small text**, inspect the proposed changes, apply them and check spacing again.
+
+Check the current instructions for your article type. The presets cover selected sizes. Review fonts, embedding, panel lettering, compression, color, image integrity and other requirements separately. A clean check cannot guarantee acceptance.
 
 | Format | Check before submitting |
 | --- | --- |

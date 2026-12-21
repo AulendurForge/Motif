@@ -4,7 +4,7 @@ The editable figure is the source of truth. The mouse, keyboard and AI client us
 
 ## One document, two ways to work
 
-The [public website](hosting.md) builds from the portable editor and enables an allowlist of built-in project links. The home page renders its example at build time. A small module uses the editor’s connection geometry while the visitor drags MEK. The link carries only the template name and two bounded coordinates. The editor reads this fragment once on startup. A later fragment change leaves the canvas alone.
+The [public website](hosting.md) builds from the portable editor and enables an allowlist of built-in project links. The home page renders examples at build time. A small module uses the editor’s connection geometry while the visitor drags MEK. A separate example shares journal limits, point conversions and raster encoders with the editor. Links select a fixed example, a specific check view or a pair of bounded MEK coordinates. The editor reads the fragment once on startup. A later fragment change leaves the canvas alone.
 
 The portable editor runs from one HTML file. It holds the current figure in memory, exports a self-contained project with its imported images and never requires a server. The drawing engine produces SVG with selectable objects, text, ports, handles and connectors. Export removes editor controls and evidence notes. The SVG is useful for finishing in another design tool. Open the JSON project to preserve relationships and return to Motif.
 

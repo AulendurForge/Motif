@@ -1,5 +1,6 @@
 import { route, boundaryPoint } from '../src/connection.js';
 import { demoPosition, previewLink } from '../src/web-link.js';
+import './formats.js';
 
 const paper = document.querySelector('.paper');
 const svg = paper.querySelector('svg');

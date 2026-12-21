@@ -2,6 +2,8 @@ import { esc, render } from './render.js';
 import { publicationSize } from './publication.js';
 import { panelLetter } from './panels.js';
 import { audit, imageDimensions, issueNames, limits, measureArtwork } from './preflight.js';
+import { journals, journalSettings } from './print-targets.js';
+import { tiffSize } from './tiff.js';
 
 const el = (id) => document.getElementById(id);
 const defaults = { mm: 180, format: 'svg', dpi: 300, ...limits };
@@ -50,6 +52,10 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
         <small>Choose a warning to edit that item. Contrast and overlap checks are estimates. Review the exported artwork at full size.</small>
       </div>
       <div class="stack proofOptions">
+        <div>
+          ${select('journal', 'Figure size preset', [['', 'Custom'], ...Array.from(journals, ([key, j]) => [key, j.preset])], saved.journal)}
+          <small id="proofGuide" hidden></small>
+        </div>
         <div class="pair">
           ${select('scope', 'Content', scope, initialScope)}
           ${select('format', 'File type', [['svg', 'Editable SVG'], ['png', 'PNG image'], ['tiff', 'TIFF · RGB'], ['pdf', 'Print / PDF']], saved.format)}
@@ -69,7 +75,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
             ${number('ppi', 'Originals (ppi)', saved.ppi, 0, 2400)}
             ${number('contrast', 'Contrast (ratio)', saved.contrast, 1, 21)}
           </div>
-          <small>Use your journal’s requirements. Warnings won’t prevent export. Color simulations only affect this preview.</small>
+          <small>Warnings won’t prevent export. Color simulations only affect this preview.</small>
           ${styles ? '<button type="button" id="proofStyles" class="outline">Figure text styles…</button>' : ''}
         </div>
       </div>
@@ -163,7 +169,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
         <strong>${esc(title)}</strong><small>${esc(t.detail)}</small></button>
         ${t.fix ? '<button type="button" class="outline proofFix">Move inside</button>' : ''}`;
       const target = row.firstChild;
-      target.onclick = () => choose(t);
+      target.onclick = () => t.field ? fields[t.field].focus() : choose(t);
       row.onpointerenter = row.onfocusin = () => highlight(t.box);
       row.onpointerleave = row.onfocusout = () => highlight();
       if (t.fix) row.lastElementChild.onclick = async () => {
@@ -187,6 +193,13 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
     const raster = ['png', 'tiff'].includes(fields.format.value);
     fields.dpi.disabled = !raster;
     const format = fields.format.value, mm = fields.mm.valueAsNumber, dpi = Number(fields.dpi.value);
+    const key = fields.journal.value, journal = journals.get(key);
+    const guide = el('proofGuide');
+    guide.hidden = !journal;
+    if (journal) {
+      guide.innerHTML = `Checks ${journal.size}–${journal.max} pt text${journal.skipPanelLetters ? ' except panel letters' : ''} and a maximum height of ${journal.height} mm.
+        Review the <a href="${journal.url}" target="_blank" rel="noreferrer">full figure guidelines ↗</a>.`;
+    }
     action.textContent = format === 'pdf' ? 'Print / PDF' : 'Export';
     action.disabled = true;
     error.textContent = '';
@@ -196,8 +209,14 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
       if (!form.checkValidity()) throw Error('Enter a valid width and minimums to update the checks.');
       const min = Object.fromEntries(Object.keys(limits).map((k) => [k, fields[k].valueAsNumber]));
       spec = publicationSize(source, mm, dpi);
-      Object.assign(settings, min, { format, mm, dpi });
-      const { issues, smallest } = audit(measurement, mm, min);
+      Object.assign(settings, min, { format, mm, dpi, journal: key });
+      const { issues, smallest } = audit(measurement, mm, min, journal);
+      if (journal && spec.height > journal.height)
+        issues.unshift({ kind: 'height', role: 'Figure height', field: 'mm',
+          detail: spec.height.toFixed(1) + ' mm exceeds ' + journal.height + ' mm' });
+      if (journal?.fileLimit && format === 'tiff' && tiffSize(spec.px, spec.py) >= journal.fileLimit)
+        issues.unshift({ kind: 'file', role: 'TIFF over 10 MB', field: 'dpi',
+          detail: 'Reduce resolution or height before submission' });
       const n = measurement.texts.length;
       const densities = measurement.images?.map((row) => row.density * 25.4 * measurement.width / mm);
       summary.innerHTML = `<strong>${mm} × ${spec.height.toFixed(1)} mm</strong>
@@ -207,6 +226,8 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
         ${smallest ? `<p>${n} text element${n === 1 ? '' : 's'} · smallest ${smallest.toFixed(2)} pt</p>` : ''}
         ${format === 'pdf' ? '<p>Choose Save as PDF. Check paper size, margins and scaling in the print dialog.</p>' : ''}`;
       showIssues(issues);
+      if (styles) el('proofStyles').textContent = issues.some((t) => t.kind === 'size')
+        ? 'Enlarge small text…' : 'Figure text styles…';
       for (const b of form.querySelectorAll('[data-mm]')) b.setAttribute('aria-pressed', Number(b.dataset.mm) === mm);
       view();
       if (raster && !spec.rasterOK)
@@ -220,7 +241,17 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
   }
 
   form.oninput = (event) => {
-    if (event.target.name) update();
+    const name = event.target.name;
+    if (!name) return;
+    const key = fields.journal.value;
+    if (name === 'journal' && journals.has(key)) {
+      const { mm, size, format, dpi } = journalSettings(key);
+      for (const [field, value] of Object.entries({ mm, size, format, dpi })) fields[field].value = value;
+    } else if (['mm', 'size', 'format', 'dpi'].includes(name) &&
+      !(key === 'plos' && name === 'dpi' && ['300', '600'].includes(fields.dpi.value))) {
+      fields.journal.value = '';
+    }
+    update();
   };
   filters.onchange = () => {
     filter = filters.value;
@@ -230,6 +261,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
   el('proofZoom').onchange = el('proofVision').onchange = view;
   for (const b of form.querySelectorAll('[data-mm]'))
     b.onclick = () => {
+      if (fields.mm.value !== b.dataset.mm) fields.journal.value = '';
       fields.mm.value = b.dataset.mm;
       update();
     };

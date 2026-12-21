@@ -22,6 +22,7 @@
     "build:site": "npm run build && node site/build.js",
     "test:site": "npm run build:site && node --test test/site.test.js",
     "smoke:site": "npm run build:site && node test/site-browser.js",
+    "preview:pitch": "npm run build && node site/preview.js",
     "build:feedback": "node feedback/build.js",
     "test:feedback": "npm run build:feedback && node --test test/feedback.test.js",
     "smoke:feedback": "npm run build:feedback && node test/feedback-browser.js",

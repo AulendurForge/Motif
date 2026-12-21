@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Publication export** offers presets for a Nature single column and a PLOS Biology text column. Inspect small and oversized labels, check figure height and enlarge small text in one undoable edit.
+- The home page shows the same editable cell diagram on a talk slide and in two journal layouts. Compare the original and adjusted labels or download each example.
 - [Motif Web](https://motif.jordeng55.workers.dev/) opens the browser editor without an account or installation. Drag MEK on the home page and carry the change into the editor or download the editable project to share with a collaborator.
 - The public editor supports local draft recovery and the same editable files as the offline download. [Hosting instructions](docs/hosting.md) cover the full static site and an editor-only installation.
 - **Help → Send feedback** opens a separate [private form](https://motif-feedback.jordeng55.workers.dev/) for bugs, requests, scientific corrections and comments. Reports receive a reference. Contact details and setup information are optional. The editor attaches no project data.

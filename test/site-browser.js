@@ -2,39 +2,16 @@
 // and only the public gallery and synthetic edits, including on a live URL.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { extname } from 'node:path';
 import { webFigures, webStart } from '../src/web-start.js';
+import { serve } from '../site/serve.js';
 import { siteFiles } from '../site/build.js';
 import { feedbackOrigin, feedbackURL } from '../src/feedback-link.js';
 import { download, proof } from './browser-actions.js';
+import { checkFormats, checkPitches } from './format-browser.js';
 import pkg from '../package.json' with { type: 'json' };
 
-async function serve() {
-  const files = await siteFiles();
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
-  const headers = Object.fromEntries(files.get('_headers').trim().split('\n').slice(1).map((line) => {
-    const [name, ...rest] = line.trim().split(': ');
-    return [name, rest.join(': ')];
-  }));
-  const server = createServer((req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname.slice(1);
-    const name = path === '' || path.endsWith('/') ? path + 'index.html' : path;
-    if (files.has(name) && types[extname(name)]) {
-      res.writeHead(200, { ...headers, 'Content-Type': types[extname(name)] });
-      return res.end(files.get(name));
-    }
-    res.writeHead(404, { ...headers, 'Content-Type': 'text/html' });
-    res.end(files.get('404.html'));
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  return server;
-}
-
-const server = process.argv[2] ? null : await serve();
+const server = process.argv[2] ? null : await serve(await siteFiles());
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:' + server.address().port).origin;
 const path = 'artifacts/qa/site';
 mkdirSync(path, { recursive: true });
@@ -82,7 +59,7 @@ try {
   assert.equal(await page.locator('header .feedback').getAttribute('rel'), 'noreferrer');
   assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
   assert.equal(await page.getByRole('table', { name: 'Motif or BioRender?' }).count(), 1);
-  assert.equal(await page.getByRole('rowheader').count(), 4);
+  assert.equal(await page.getByRole('rowheader').count(), 5);
   for (const width of [1440, 1280, 1051, 1024, 920, 901, 768, 671, 670, 430, 390, 375, 360, 320]) {
     await page.setViewportSize({ width, height: width < 800 ? 844 : 960 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
@@ -92,7 +69,7 @@ try {
       await page.screenshot({ path: path + '/home-' + width + '.png', fullPage: width === 1440 });
     if (width === 1440) await page.screenshot({ path: path + '/hero.png' });
     if (width === 390) {
-      assert.equal(await page.getByRole('rowheader').count(), 4);
+      assert.equal(await page.getByRole('rowheader').count(), 5);
       await page.click('.compare-link');
       assert.equal(new URL(page.url()).hash, '#compare');
       assert.ok(await page.locator('#compare').evaluate((section) => Math.abs(section.getBoundingClientRect().top) <= 1));
@@ -103,6 +80,9 @@ try {
       await page.evaluate(() => window.scrollTo(0, 0));
     }
   }
+  await checkFormats(page, origin, path);
+  if (server) await checkPitches(browser, path);
+  await go('/');
   assert.deepEqual(await save('#save-demo'), webStart('#mapk'));
   assert.ok(await page.isVisible('#file-help'));
   await page.setViewportSize({ width: 1360, height: 850 });
@@ -201,7 +181,7 @@ try {
   console.log('Matched both preview connectors, edited offline and downloaded project and SVG without requests.');
   await go('/');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.click('.editor-view');
+  await page.click('.gallery a[href="./editor/#comparison"]');
   await page.locator('#sheet [data-panel="B"] [data-node="mek"]').click();
   assert.equal(await page.inputValue('#linkedGroup textarea[name=label]'), 'MEK');
   await page.mouse.move(5, 5);

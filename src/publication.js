@@ -1,4 +1,5 @@
 import { crc32 } from './archive.js';
+import { pointsPerUnit } from './print-targets.js';
 
 // Use the SVG's viewBox to convert drawing units to a physical width.
 // Keep the viewBox intact so all paths and text remain editable.
@@ -19,7 +20,7 @@ export function publicationSize(svg, width, dpi = 300) {
   const fonts = [...svg.matchAll(/<text [^>]*?font-size="([0-9.]+)"[^>]*?data-caption=/g)].map((m) =>
     Number(m[1]),
   );
-  const points = fonts.length ? (Math.min(...fonts) * width * 72) / (25.4 * w) : null;
+  const points = fonts.length ? Math.min(...fonts) * pointsPerUnit(width, w) : null;
   const physical = svg.replace(
     'width="' + w + '" height="' + h + '"',
     'width="' + width + 'mm" height="' + height + 'mm"',

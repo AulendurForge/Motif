@@ -3,6 +3,7 @@ import { rotate, layout, typeNames } from './render.js';
 import { dimensions, theme } from './art.js';
 import { byId } from './library.js';
 import { panelLetter } from './panels.js';
+import { labelIssue, pointsPerUnit } from './print-targets.js';
 
 // All geometry is in viewBox coordinates. getScreenCTM includes nested SVG
 // viewports, CSS fit/zoom, rotations and the automatic legend's own scale.
@@ -108,8 +109,9 @@ export function measureText(root, f, focus = null) {
     if (style.fill === 'none' || style.visibility === 'hidden' || style.display === 'none') continue;
     const matrix = t.getScreenCTM(), m = inverse.multiply(matrix);
     const info = owner(t, panels);
-    const units = Math.min(parseFloat(style.fontSize),
-      ...Array.from(t.querySelectorAll('tspan'), (s) => parseFloat(getComputedStyle(s).fontSize))) * scale(m);
+    const sizes = [parseFloat(style.fontSize),
+      ...Array.from(t.querySelectorAll('tspan'), (s) => parseFloat(getComputedStyle(s).fontSize))];
+    const units = Math.min(...sizes) * scale(m), largestUnits = Math.max(...sizes) * scale(m);
     const badge = info.role === 'Mark' && t.parentElement.hasAttribute('data-node') &&
       t.previousElementSibling?.localName === 'circle';
     const visual = badge ? t.previousElementSibling : t;
@@ -119,7 +121,9 @@ export function measureText(root, f, focus = null) {
       (t.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) &&
       overlaps(frame, extent(visual, inverse.multiply(matrix)), -0.5));
     const ratio = contrastRatio(style.fill, background(f, info, panels), (info.item?.opacity ?? 100) / 100);
-    texts.push({ ...info, box, units, ratio, name: t.textContent, covering: covering?.target,
+    const panelLetter = info.role === 'Heading' && t.parentElement.querySelectorAll('text').length > 1 &&
+      t === t.parentElement.querySelector('text');
+    texts.push({ ...info, box, units, largestUnits, ratio, panelLetter, name: t.textContent, covering: covering?.target,
       outside: overflow(box, info.page || { x: 0, y: 0, r: root.viewBox.baseVal.width,
         b: root.viewBox.baseVal.height }) });
   }
@@ -241,13 +245,14 @@ export function measureArtwork(root, f, focus) {
 
 export const limits = { size: 5, line: 0.25, contrast: 3, ppi: 300 };
 export const issueNames = {
+  height: 'Figure height', file: 'File size',
   clip: 'Clipped text', labels: 'Overlapping labels', arrow: 'Arrow overlaps', size: 'Small text',
-  line: 'Thin strokes', image: 'Image detail', contrast: 'Low contrast',
+  large: 'Oversized text', line: 'Thin strokes', image: 'Image detail', contrast: 'Low contrast',
 };
 
-export function audit(measurements, mm, min = limits) {
+export function audit(measurements, mm, min = limits, journal) {
   const { texts, lines, collisions, images = [], width } = measurements;
-  const pt = (mm * 72) / (25.4 * width);
+  const pt = pointsPerUnit(mm, width);
   const issues = [];
   const add = (kind, t, detail, fix = null) => issues.push({ kind, ...t, detail, fix });
   for (const t of texts)
@@ -257,8 +262,14 @@ export function audit(measurements, mm, min = limits) {
   for (const t of labelOverlaps(texts))
     add('labels', t, t.coveredRole ? 'May cover ' + t.coveredRole + ' “' + t.other + '”' : 'May overlap “' + t.other + '”');
   for (const t of collisions) add('arrow', t, 'An arrow may cross this text');
-  for (const t of texts)
-    if (t.units * pt < min.size - 1e-6) add('size', t, (t.units * pt).toFixed(2) + ' pt');
+  for (const t of texts) {
+    // Panel letters have separate style guidance in Nature's instructions.
+    if (journal?.skipPanelLetters && t.panelLetter) continue;
+    const lo = t.units * pt, hi = (t.largestUnits ?? t.units) * pt;
+    const target = journal ? ' · target ' + min.size + '–' + journal.max + ' pt' : '';
+    if (labelIssue(lo, min.size) === 'size') add('size', t, lo.toFixed(2) + ' pt' + target);
+    if (journal && labelIssue(hi, min.size, journal.max) === 'large') add('large', t, hi.toFixed(2) + ' pt' + target);
+  }
   for (const l of lines)
     if (l.units * pt < min.line - 1e-6) add('line', l, (l.units * pt).toFixed(2) + ' pt stroke');
   for (const image of images) {

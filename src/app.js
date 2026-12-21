@@ -5,8 +5,7 @@ import { editingTip, shortcutDialog, modifiers } from './guidance.js';
 import { colorTargets, recentColors, recolorDetail } from './palettes.js';
 import { paletteDialog } from './palette-tools.js';
 import { artworkSVG, sharedProject, sharingSummary } from './sharing.js';
-import { pngDensity } from './publication.js';
-import { tiffRGB } from './tiff.js';
+import { rasterBlob } from './raster-export.js';
 import { proofDialog } from './proof.js';
 import { measureText, labelOverlaps } from './preflight.js';
 import { labelEditor, textStyles } from './text-tools.js';
@@ -66,6 +65,8 @@ import {
 import { initial, current, update } from './history.js';
 import { blank, signaling, templates } from './templates.js';
 import { webStart } from './web-start.js';
+import { sampleLink } from './format-example.js';
+import { journals, journalSettings } from './print-targets.js';
 import { feedbackURL } from './feedback-link.js';
 import {
   byId,
@@ -142,6 +143,8 @@ const recovery = live ? null : new Recovery();
 const sessions = new WeakMap();
 let session = documentState(state.figure);
 let exportSettings = session.settings;
+const sampleView = hosted && sampleLink(location.hash);
+if (journals.has(sampleView?.key)) Object.assign(exportSettings, journalSettings(sampleView.key));
 let busy = false,
   offline = false,
   timer,
@@ -1068,35 +1071,9 @@ click('panel', () => {
     },
   );
 });
-function imageURL(svg) {
-  return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-}
-async function rasterFile(currentOnly, spec, format = 'png') {
-  const svg = artworkSVG(spec
-    ? spec.svg.replace(/width="[^"]+mm" height="[^"]+mm"/, `width="${spec.px}" height="${spec.py}"`)
-    : render(state.figure, null, { focus: currentOnly ? active : null }));
-  const img = new Image(),
-    url = imageURL(svg);
-  try {
-    img.src = url;
-    await img.decode();
-    const c = document.createElement('canvas'),
-      r = Math.min(
-        3,
-        8192 / Math.max(img.width, img.height),
-        Math.sqrt(24000000 / (img.width * img.height)),
-      );
-    c.width = spec?.px ?? Math.max(1, Math.round(img.width * r));
-    c.height = spec?.py ?? Math.max(1, Math.round(img.height * r));
-    const ctx = c.getContext('2d');
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    if (format === 'tiff') return tiffRGB(ctx.getImageData(0, 0, c.width, c.height), spec.dpi);
-    const png = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
-    if (!png) throw Error('Unable to render PNG.');
-    return spec ? pngDensity(new Uint8Array(await png.arrayBuffer()), spec.dpi) : png;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+function rasterFile(currentOnly, spec, format = 'png') {
+  const svg = spec?.svg ?? render(state.figure, null, { focus: currentOnly ? active : null });
+  return rasterBlob(artworkSVG(svg), spec, format);
 }
 async function exportRaster(currentOnly = false, spec = null, format = 'png') {
   const blob = await rasterFile(currentOnly, spec, format);
@@ -2821,6 +2798,7 @@ if (live) {
   });
 } else refresh(state);
 el('boot').remove();
+if (sampleView?.checks) publicationDialog();
 
 async function fitContents() {
   const p = panel(), f = state.figure;

@@ -1441,9 +1441,20 @@ dialog:has(#proof) {
 }
 .proofOptions {
   align-content: start;
-  gap: 14px;
+  gap: 11px;
   border-left: 1px solid var(--line);
   padding-left: 20px;
+}
+#proofGuide {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.4;
+}
+#proofGuide[hidden] {
+  display: none;
+}
+#proofGuide a {
+  color: var(--blue);
 }
 .proofWidths button {
   flex: 1;

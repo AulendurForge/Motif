@@ -6,7 +6,7 @@ import { proportional, scaledLength } from '../src/raster.js';
 import { croppedNode } from '../src/image-tools.js';
 import { sharedProject, artworkSVG } from '../src/sharing.js';
 import { render } from '../src/render.js';
-import { tiffRGB } from '../src/tiff.js';
+import { tiffRGB, tiffSize } from '../src/tiff.js';
 import { audit } from '../src/preflight.js';
 
 const pixels = { w: 240, h: 120 }, media = 'f'.repeat(32);
@@ -59,6 +59,7 @@ test('The crop preserves pixel locations, is reversible and is removed with omit
 test('TIFF stores opaque and transparent RGB samples, dimensions and requested resolution', async () => {
   const data = new Uint8Array([10, 20, 30, 255, 41, 2, 3, 0, 0, 0, 0, 128]);
   const bytes = Buffer.from(await tiffRGB({ width: 3, height: 1, data }, 600).arrayBuffer());
+  assert.equal(bytes.length, tiffSize(3, 1));
   assert.equal(bytes.readUInt32LE(0), 0x002a4949);
   const fields = new Map();
   for (let i = 0; i < bytes.readUInt16LE(8); i++)

@@ -22,6 +22,7 @@ a { color: inherit; text-underline-offset: 3px }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0 }
 a:focus-visible, button:focus-visible { outline: 3px solid #497cf0; outline-offset: 4px }
 [hidden] { display: none !important }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .skip { position: absolute; left: 1rem; top: -10rem; background: white; padding: .5rem 1rem; z-index: 5 }
 .skip:focus { top: 1rem }
 .page { width: min(1180px, 88%); margin-inline: auto }
@@ -43,12 +44,12 @@ nav a:hover, .compare-link:hover, .aside a:hover, .more:hover, #save-demo:hover,
 .compact { min-height: 42px; padding: .65rem 1.02rem; background: var(--ink); font-size: .9rem; border-radius: .55rem }
 .ico { display: inline-block; height: 1.16em; width: 1.16em; flex: none }
 .source .ico { width: .94em; height: .94em }
-.hero { display: grid; grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr); align-items: center; gap: 4.5%; padding-block: clamp(3.7rem, 5.35vw, 5rem) }
+.hero { display: grid; grid-template-columns: minmax(0, .91fr) minmax(0, 1.09fr); align-items: center; gap: 4.5%; padding-block: clamp(2.65rem, 4.2vw, 4rem) }
 .kicker { color: var(--teal); font-size: .735rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; gap: .85em }
 .molecule { display: inline-block; position: relative; width: 22px; height: 2px; background: currentColor; margin-inline: 3px }
 .molecule::before, .molecule::after { content: ""; position: absolute; width: 6px; height: 6px; top: -4px; background: #bcf5e7; border: 2px solid; border-radius: 50%; left: -4px }
 .molecule::after { left: auto; right: -4px; background: #ffe9ab }
-h1 { font-size: clamp(2.55rem, 4.53vw, 3.78rem); margin: .36em 0 .38em }
+h1 { font-size: clamp(2.34rem, 4.24vw, 3.56rem); margin: .36em 0 .38em }
 h1 em { color: var(--teal); font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 1.07em }
 .lead > p { max-width: 42ch; font-size: clamp(1.04rem, 1.35vw, 1.17rem); line-height: 1.59; letter-spacing: -.01em }
 .lead > p a, .benefits a { text-decoration-color: #a9b5c4 }
@@ -60,8 +61,31 @@ h1 em { color: var(--teal); font-family: Georgia, "Times New Roman", serif; font
 .benefits li::before { content: ''; height: .65em; width: .31em; border: solid var(--teal); border-width: 0 .14em .14em 0; transform: translateY(-.07em) rotate(45deg); margin-inline: .15em }
 .aside { color: var(--muted); font-size: .835rem; line-height: 1.6 }
 .aside a { text-decoration-color: #a9b5c4 }
-#demo { min-width: 0; position: relative; isolation: isolate; margin: .6rem 0 }
-#demo::before { content: ""; position: absolute; z-index: -1; inset: -7% -7%; background: radial-gradient(#adbdd1 1px, transparent 1.1px) 0 0 / 15px 15px; opacity: .68; mask-image: radial-gradient(ellipse at center, black 60%, transparent 83%) }
+#formats { min-width: 0; position: relative; background: #fff; border: 1px solid #cfdce5; border-radius: 18px; box-shadow: 0 15px 40px #203c5812; font-size: .9rem; font-variant-numeric: tabular-nums }
+#formats::before { content: ""; position: absolute; z-index: -1; inset: -7% -7%; background: radial-gradient(#adbdd1 1px, transparent 1.1px) 0 0 / 15px 15px; opacity: .68; mask-image: radial-gradient(ellipse at center, black 60%, transparent 83%) }
+.format-picker { display: grid; grid-template-columns: 1fr 1fr 1.1fr; padding: 5px; margin: .94rem 1.1rem 0; gap: 4px; background: #eff3f7; border-radius: .8rem }
+.format-picker button, #export-format, #before { display: flex; gap: .5em; align-items: center; justify-content: center; border-radius: .56rem; font-weight: 600; min-height: 42px }
+.format-picker button { color: var(--body) }
+.format-picker button:hover { color: var(--blue); background: #e1eaf4 }
+.format-picker button[aria-pressed=true] { color: white; background: var(--ink); box-shadow: 0 2px 4px #18254b27 }
+.format-bar, .check-bar { display: flex; align-items: center; gap: .75rem; padding: .25rem 1.35rem 0 }
+.format-bar { font-size: .855rem; color: var(--body); justify-content: space-between }
+#export-format { color: var(--blue); padding: 0 }
+#export-format:hover { text-decoration: underline; text-underline-offset: 3px }
+.specimen { position: relative; aspect-ratio: 1.68; margin: 0 .5rem 1rem }
+.specimen [data-layout], .specimen svg { width: 100%; height: 100%; display: block; position: absolute; inset: 0 }
+.check-bar { background: #f1faf6; border-radius: 0 0 17px 17px; border-top: 1px solid #d7e8e3; padding-block: 1rem; color: #175f55; line-height: 1.4 }
+.check-bar strong { display: block; font-size: .97rem; font-weight: 650; letter-spacing: -.01em }
+.check-bar p { font-size: .86rem; margin-top: 2px }
+.check-icon { width: 28px; height: 28px; display: grid; place-content: center; background: #d1f0e6; border-radius: 50%; flex: none }
+.check-icon svg { stroke-width: 2.5 }
+.warning .check-icon { background: #ffe5bd }
+.warning .check-bar { background: #fff7e9; border-color: #f8dfbe; color: #8e480c }
+#formats:not(.warning) .check-icon svg + svg, .warning .check-icon svg:first-child { display: none }
+#before { flex: none; padding: .45rem .87rem; border: 1px solid #c0d6d3; color: var(--ink); font-size: .85rem; background: #fff; margin-left: auto }
+#before:hover { border-color: var(--blue); color: var(--blue) }
+#format-error { padding: 1rem; color: #8e480c }
+#demo { min-width: 0; position: relative; margin: .6rem 0 }
 .paper { position: relative; background: white; border-radius: 15px 15px 0 0; border: 1px solid #d1dbe5; border-bottom: none; box-shadow: 0 12px 36px #1c426014; user-select: none; -webkit-user-select: none }
 .paper > svg { display: block; width: 100%; height: auto; border-radius: 15px 15px 0 0 }
 figcaption { position: relative; font-size: .88rem; border: 1px solid #d1dbe5; border-radius: 0 0 15px 15px; background: #fff; padding: 4px 1.25rem; gap: 0 .48rem; box-shadow: 0 14px 24px #1c42600a; flex-wrap: wrap }
@@ -79,6 +103,10 @@ figcaption { position: relative; font-size: .88rem; border: 1px solid #d1dbe5; b
 #reset:disabled { visibility: hidden }
 #reset:hover { background: #edf2ff }
 .workflow, #examples { background: #eef3f5; border-block: 1px solid var(--line); padding-block: clamp(3rem, 4.9vw, 4.75rem) }
+.print-guide { padding-block: clamp(3rem, 4.9vw, 4.75rem); border-bottom: 1px solid var(--line) }
+.guidelines { margin-top: 2.4rem; max-width: 84ch; text-align: center; text-wrap: pretty }
+.instructions .kicker { margin-bottom: 1rem }
+#workflow .instructions p { font-size: 1.04rem; margin: 1.25rem 0 .9rem; max-width: 44ch }
 .section-head { align-items: end; margin-bottom: 2rem }
 .section-head p { margin-top: .65rem }
 .more { font-size: .97rem; color: var(--blue); flex: none }
@@ -155,7 +183,17 @@ footer nav { margin-left: auto; font-size: .88rem; gap: 1.45rem; flex-wrap: wrap
   .kit { padding: 1.8rem 0 0; border-left: 0; border-top: 1px solid #ffffff38 }
   .editor-view { max-width: 670px }
   footer nav { margin: .6rem 0 0; width: 100%; gap: 0 1.3rem }
-  #demo::before { inset: -7% -4% }
+  #formats::before { inset: -7% -4% }
+}
+@media (min-width: 901px) and (max-width: 1100px), (max-width: 560px) {
+  .format-picker { margin: .65rem .65rem 0; gap: 3px; padding: 4px; font-size: .82rem }
+  .format-picker button { min-height: 40px; padding: .1em }
+  .format-picker .ico, .check-icon { display: none }
+  .format-bar, .check-bar { padding-inline: .88rem; gap: .5rem }
+  .format-bar { font-size: .8rem }
+  .check-bar strong { font-size: .87rem }
+  .check-bar p { font-size: .8rem }
+  #before { padding: .35rem .55rem; font-size: .8rem }
 }
 @media (max-width: 670px) {
   .masthead { min-height: 74px }
@@ -167,7 +205,12 @@ footer nav { margin-left: auto; font-size: .88rem; gap: 1.45rem; flex-wrap: wrap
   .compact { font-size: .85rem; gap: .4rem; padding: .65rem .85rem }
   .section-head { align-items: start; flex-direction: column; gap: 0; margin-bottom: 1.1rem }
   .gallery { grid-template-columns: 1fr }
-  .hero { padding-block: 2.5rem; gap: 1.55rem }
+  .hero { padding-block: 1.65rem 2.5rem; gap: 1.25rem }
+  .actions { margin: 1rem 0 .7rem }
+  .lead h1 { font-size: clamp(2rem, 9.45vw, 3.65rem) }
+  .lead .kicker { font-size: .665rem; letter-spacing: .085em }
+  .specimen { aspect-ratio: 1.5; margin: 0 .1rem .55rem }
+  .guidelines { text-align: left }
   .summary { padding: .95rem }
   .lead > p { font-size: 1rem }
   figcaption { font-size: .81rem; padding: .27rem .72rem; gap: 0 .18rem }
@@ -191,6 +234,9 @@ footer nav { margin-left: auto; font-size: .88rem; gap: 1.45rem; flex-wrap: wrap
 }
 @media (max-width: 475px) {
   #follow { display: none }
+  #formats .check-bar { padding: .75rem; min-height: 70px }
+  .check-bar strong { font-size: .81rem }
+  .check-bar p, #before, .format-bar { font-size: .755rem }
 }
 @media (max-width: 385px) {
   .masthead nav { gap: .65rem; font-size: .82rem }
@@ -199,7 +245,14 @@ footer nav { margin-left: auto; font-size: .88rem; gap: 1.45rem; flex-wrap: wrap
   .actions { gap: .4rem .7rem }
   .actions .button { padding-inline: .72rem; font-size: .88rem }
   .lead .kicker { font-size: .665rem; letter-spacing: .09em }
-  .lead h1 { font-size: 10vw }
+  .lead h1 { font-size: 9.4vw }
+  .format-picker { font-size: .72rem }
+  .format-bar { padding-inline: .65rem; font-size: .7rem }
+  #export-format .ico { display: none }
+  .check-bar { flex-wrap: wrap }
+  .check-bar [role=status] { flex: 1 1 138px }
+  .check-bar strong, .check-bar p { font-size: .75rem }
+  #before { min-height: 40px; padding-inline: .45rem }
   .compare-link { font-size: .83rem }
   .compare-link .ico { display: none }
   .benefits { font-size: .77rem; gap: .4em .62em }

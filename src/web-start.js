@@ -1,6 +1,7 @@
 import { templates } from './templates.js';
 import { motifs, motifFigure } from './motifs.js';
 import { demoPosition } from './web-link.js';
+import { cellExample, sampleLink } from './format-example.js';
 
 const template = (id) => templates.find(([key]) => key === id)[2];
 export const webFigures = new Map([
@@ -14,6 +15,8 @@ export const webFigures = new Map([
 
 export function webStart(fragment) {
   if (fragment === '#blank') return template('plain')();
+  const example = sampleLink(fragment);
+  if (example) return cellExample(example.key, example.before);
   const moved = /^#mapk\/(\d{1,3})\/(\d{1,3})$/.exec(fragment);
   if (moved) {
     const figure = webFigures.get('mapk')();
