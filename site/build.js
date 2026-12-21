@@ -5,8 +5,7 @@ import { dirname, join } from 'node:path';
 import { esc, render } from '../src/render.js';
 import { artworkSVG } from '../src/sharing.js';
 import { webFigures } from '../src/web-start.js';
-import { cellExample } from '../src/format-example.js';
-import { journals } from '../src/print-targets.js';
+import { formatCards } from './format-cards.js';
 import { assets } from '../src/library.js';
 import { feedbackURL } from '../src/feedback-link.js';
 import pkg from '../package.json' with { type: 'json' };
@@ -26,11 +25,7 @@ const names = {
 
 function preview() {
   const figure = webFigures.get('mapk')();
-  const formats = ['slide', ...journals.keys()].map((key) => {
-    const svg = artworkSVG(render(cellExample(key))).replaceAll('clip0', 'cell-' + key);
-    return `<div data-layout="${key}"${key === 'nature' ? '' : ' hidden'}>${svg}</div>`;
-  }).join('\n');
-  return { formats, diagram: render(figure), project: esc(JSON.stringify(figure)) };
+  return { ...formatCards(), diagram: render(figure), project: esc(JSON.stringify(figure)) };
 }
 
 function headers(editor) {
@@ -73,12 +68,8 @@ export async function siteFiles() {
   }
   const tokens = {
     assetCount: assets.length,
-    natureGuide: journals.get('nature').url,
-    plosGuide: journals.get('plos').url,
-    check: icon('M20 6 9 17l-5-5'),
-    alert: icon('M12 7v6m0 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'),
-    presentation: icon('M3 4h18v12H3zM12 16v5m-4 0h8'),
-    column: icon('M5 2h14v20H5zM9 7h6m-6 5h6m-6 5h4'),
+    expand: icon('M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5'),
+    close: icon('m5 5 14 14M19 5 5 19'),
     down: icon('M12 4v16m-7-7 7 7 7-7'),
     feedback: feedbackURL('site', pkg.version),
     repo, release: repo + '/releases/latest/download', version: pkg.version,

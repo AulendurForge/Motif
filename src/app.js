@@ -66,7 +66,7 @@ import { initial, current, update } from './history.js';
 import { blank, signaling, templates } from './templates.js';
 import { webStart } from './web-start.js';
 import { sampleLink } from './format-example.js';
-import { journals, journalSettings } from './print-targets.js';
+import { printTargets, targetSettings } from './print-targets.js';
 import { feedbackURL } from './feedback-link.js';
 import {
   byId,
@@ -144,7 +144,7 @@ const sessions = new WeakMap();
 let session = documentState(state.figure);
 let exportSettings = session.settings;
 const sampleView = hosted && sampleLink(location.hash);
-if (journals.has(sampleView?.key)) Object.assign(exportSettings, journalSettings(sampleView.key));
+if (printTargets.has(sampleView?.key)) Object.assign(exportSettings, targetSettings(sampleView.key));
 let busy = false,
   offline = false,
   timer,

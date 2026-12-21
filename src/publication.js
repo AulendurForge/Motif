@@ -1,6 +1,9 @@
 import { crc32 } from './archive.js';
 import { pointsPerUnit } from './print-targets.js';
 
+export const maxPrintWidth = 1500;
+export const resolutions = [144, 150, 300, 600, 1200];
+
 // Use the SVG's viewBox to convert drawing units to a physical width.
 // Keep the viewBox intact so all paths and text remain editable.
 export function publicationSize(svg, width, dpi = 300) {
@@ -9,10 +12,10 @@ export function publicationSize(svg, width, dpi = 300) {
     !match ||
     !Number.isFinite(width) ||
     width < 10 ||
-    width > 600 ||
-    ![150, 300, 600, 1200].includes(dpi)
+    width > maxPrintWidth ||
+    !resolutions.includes(dpi)
   )
-    throw Error('Choose a width from 10 to 600 mm and a listed resolution.');
+    throw Error('Choose a width from 10 to ' + maxPrintWidth + ' mm and a listed resolution.');
   const [, w, h] = match;
   const height = Number(((width * h) / w).toFixed(3));
   const px = Math.round((width * dpi) / 25.4),

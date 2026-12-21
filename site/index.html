@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Draw biology figures with familiar slide tools. Check labels, lines and image resolution at journal size. Motif is free and open source, with no sign-in or watermarks.">
+  <meta name="description" content="Draw biology figures with familiar slide tools. Check them at journal size, prepare a poster and publish with Motif’s artwork for free. Open source, no sign-in or watermarks.">
   <meta name="theme-color" content="#fafbf9">
   <title>Motif · Free, open-source biology figure editor</title>
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
@@ -26,41 +26,42 @@
   <main id="main">
     <section class="page hero" aria-labelledby="intro">
       <div class="lead">
-        <div class="kicker"><span class="molecule" aria-hidden="true"></span> Free, open-source biology figure editor</div>
-        <h1 id="intro">Draw it like a slide.<br><em>Check it for print.</em></h1>
-        <p id="pitch">Arrange cells and arrows like you do in PowerPoint. Pick a journal to catch tiny labels, thin lines and low-resolution images before you submit.</p>
+        <div class="kicker"><span class="molecule" aria-hidden="true"></span> Open-source biology figure editor</div>
+        <h1 id="intro">Free to draw.<br><em>Free to publish.</em></h1>
+        <p id="pitch">Draw a pathway with familiar slide tools. Catch tiny labels at journal size. Use Motif’s artwork in your paper or poster without paying a licensing fee.</p>
         <div class="actions">
-          <a class="button" id="edit-format" href="./editor/#cell/nature">Edit this figure {{arrow}}</a>
+          <a class="button" id="edit-format" href="./editor/#cell/ijms">Edit this figure {{arrow}}</a>
           <a class="compare-link" href="#compare">Motif vs BioRender {{down}}</a>
         </div>
         <ul class="benefits">
           <li>No sign-in</li>
           <li>No watermarks</li>
-          <li><a href="#rights">No artwork fees</a></li>
+          <li><a href="#rights">Free for coauthors</a></li>
         </ul>
       </div>
-      <div id="formats" aria-label="The same cell diagram in three example layouts" role="group">
-        <div class="format-picker" role="group" aria-label="Choose an example layout" hidden>
-          <button type="button" data-format="slide" aria-pressed="false">{{presentation}} Talk slide</button>
-          <button type="button" data-format="nature" aria-pressed="true">{{column}} Nature</button>
-          <button type="button" data-format="plos" aria-pressed="false">{{column}} PLOS Biology</button>
-        </div>
+      <div id="formats" aria-label="One ERK figure in six example layouts" role="group">
+        <div class="format-picker" role="group" aria-label="Choose an example layout" hidden>{{tabs}}</div>
         <div class="format-bar">
-          <span id="width-label">Nature · 89 mm single column</span>
-          <button hidden type="button" id="export-format">{{download}} <span>Download SVG</span></button>
+          <span id="width-label">{{initialMeasure}}</span>
+          <button hidden type="button" id="export-format">{{download}} <span>Download TIFF</span></button>
+          <button hidden type="button" id="print-poster">Print / PDF</button>
+          <button hidden type="button" id="expand-figure" aria-label="Enlarge figure" title="Enlarge figure" aria-haspopup="dialog">{{expand}}</button>
         </div>
-        <div class="specimen" role="img" aria-label="Animal cell with six labels for the mitochondrion, nucleus, Golgi, rough ER, lysosome and vesicle">{{formats}}</div>
-        <div class="check-bar" hidden>
-          <span class="check-icon" aria-hidden="true">{{check}}{{alert}}</span>
-          <div role="status" aria-atomic="true">
-            <strong id="check-result"></strong>
-            <p id="check-detail"></p>
-            <span id="warning-list" class="visually-hidden"></span>
-          </div>
-          <button type="button" id="before"></button>
+        <div class="specimen" role="img" aria-label="ERK signaling pathway and a simulated time course. Cytosolic pERK peaks earlier than nuclear pERK.">{{formats}}</div>
+        <div class="check-bar">
+          <button type="button" id="before" hidden></button>
+          {{details}}
+          <div role="status" aria-atomic="true" class="visually-hidden"><span id="check-result"></span> <span id="warning-list"></span></div>
         </div>
         <p id="format-error" role="alert" hidden></p>
       </div>
+      <dialog id="figure-view" aria-labelledby="figure-title">
+        <div><h2 id="figure-title">ERK signaling and pERK dynamics</h2>
+          <button type="button" id="close-figure" aria-label="Close enlarged figure" autofocus>{{close}}</button>
+        </div>
+        <div class="zoom" tabindex="0" role="region" aria-label="Enlarged pathway and simulated time course"></div>
+        <p>The diagram simplifies the <a href="https://reactome.org/content/detail/R-HSA-5673001" target="_blank" rel="noreferrer">ERK pathway</a>. The plot uses simulated data to illustrate the layout.</p>
+      </dialog>
     </section>
     <section class="workflow" id="workflow" aria-labelledby="familiar">
       <div class="page guide">
@@ -94,17 +95,17 @@
           <h2 id="how">What happens at 89 mm?</h2>
           <ol>
             <li><h3>Choose your column width</h3><p>In <b>Export → Publication export</b>, select a journal preset or enter your own width. An 18 pt label on our slide shrinks to 4.7 pt in a single Nature column.</p></li>
-            <li><h3>Find the three small labels</h3><p>Point to a warning to see the label on the figure. Choose <b>Enlarge small text</b> to adjust all three at once, then check the spacing.</p></li>
+            <li><h3>Find the small labels</h3><p>Point to a warning to see the label on the figure. Choose <b>Enlarge small text</b> to adjust undersized labels together, then check the spacing.</p></li>
             <li><h3>Export at the size you checked</h3><p>Keep text editable in SVG or set the resolution for a PNG or TIFF. Save the project so you can come back to it after review.</p></li>
           </ol>
           <a class="more" href="{{repo}}/blob/main/docs/guide.md#export-for-a-paper">Read the export guide {{out}}</a>
         </div>
         <a class="editor-view" href="./editor/#cell/nature/checks">
-          <img src="./checks.png" width="1000" height="758" alt="Motif's Publication export window highlights the mitochondrion label and lists all three labels under 5 pt." loading="lazy">
-          <span>Try fixing the three labels {{arrow}}</span>
+          <img src="./checks.png" width="1000" height="758" alt="Publication export highlights a label below 5 pt on the ERK figure and lists the other warnings." loading="lazy">
+          <span>Try fixing the small labels {{arrow}}</span>
         </a>
       </div>
-      <p class="page aside guidelines">The <a href="#formats">cell example</a> uses three prepared layouts. For your own figure, presets check selected size guidelines and leave layout changes to you. Check the full instructions for <a href="{{natureGuide}}" rel="noreferrer">Nature</a> and <a href="{{plosGuide}}" rel="noreferrer">PLOS Biology</a> before submitting.</p>
+      <p class="page aside guidelines">The <a href="#formats">ERK example</a> uses six prepared layouts and simulated data. On your own figure, presets check selected requirements and leave layout changes to you. Review the linked instructions for your journal or meeting before submission.</p>
     </section>
     <section id="compare" class="page" aria-labelledby="choice">
       <h2 id="choice">Motif or BioRender?</h2>

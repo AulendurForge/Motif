@@ -8,7 +8,7 @@ export async function pitchFiles() {
   files.set('pitches.js', readFileSync('site/pitches.js'));
   files.set('index.html', files.get('index.html')
     .replace('</head>', '<script type="module" src="./pitches.js"></script></head>')
-    .replace('<header class="page masthead">', `<div class="review" role="group" aria-label="Preview a pitch">
+    .replace('<header class="page masthead">', `<div class="review" role="group" aria-label="Preview a pitch" hidden>
       <strong>Pitch preview</strong>
       <button data-pitch="familiar" type="button">A · Familiar tools</button>
       <button data-pitch="column" type="button">B · Print size</button>

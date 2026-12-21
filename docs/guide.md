@@ -156,7 +156,9 @@ Set the minimum text size, line weight, effective image resolution and contrast 
 
 Warnings are advisory. Stroke checks report the thinnest stroke per item. Contrast estimates use the expected fill or panel background. The arrow check compares paths and tips to text bounds. Review layered objects, imported images and intentional overlaps yourself. Grayscale and color-vision simulations affect the preview only. A higher PNG export resolution cannot recover detail missing from the source.
 
-SVG retains text and vector coordinates. PNG and TIFF set both the pixel count and print density at 150, 300, 600 or 1,200 dpi, subject to canvas size limits. TIFF uses uncompressed 8-bit RGB on white. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
+SVG retains text and vector coordinates. PNG and TIFF set both the pixel count and print density at 144, 150, 300, 600 or 1,200 dpi, subject to canvas size limits. TIFF uses uncompressed 8-bit RGB on white. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
+
+For a presentation, choose **Talk slide** for a 16∶9 canvas. To print a full 48 × 36 inch sheet or make a 36 × 27 inch AACR e-poster, start with a 4∶3 canvas and choose the corresponding poster preset. Check page dimensions in the saved PDF. The [poster example](https://motif.jordeng55.workers.dev/?format=poster) includes an editable title and simulated chart.
 
 **Export → Copy figure** and **Copy current panel** put a PNG on the system clipboard. If the browser declines access, you can download the PNG. The ordinary **Copy** command still copies editable objects inside Motif.
 

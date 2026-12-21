@@ -245,7 +245,7 @@ export function measureArtwork(root, f, focus) {
 
 export const limits = { size: 5, line: 0.25, contrast: 3, ppi: 300 };
 export const issueNames = {
-  height: 'Figure height', file: 'File size',
+  height: 'Figure height', file: 'File size', ratio: 'Page proportions',
   clip: 'Clipped text', labels: 'Overlapping labels', arrow: 'Arrow overlaps', size: 'Small text',
   large: 'Oversized text', line: 'Thin strokes', image: 'Image detail', contrast: 'Low contrast',
 };
@@ -266,7 +266,7 @@ export function audit(measurements, mm, min = limits, journal) {
     // Panel letters have separate style guidance in Nature's instructions.
     if (journal?.skipPanelLetters && t.panelLetter) continue;
     const lo = t.units * pt, hi = (t.largestUnits ?? t.units) * pt;
-    const target = journal ? ' · target ' + min.size + '–' + journal.max + ' pt' : '';
+    const target = journal ? ' · target ' + min.size + (journal.max ? '–' + journal.max : '+') + ' pt' : '';
     if (labelIssue(lo, min.size) === 'size') add('size', t, lo.toFixed(2) + ' pt' + target);
     if (journal && labelIssue(hi, min.size, journal.max) === 'large') add('large', t, hi.toFixed(2) + ' pt' + target);
   }

@@ -1,8 +1,8 @@
 import { esc, render } from './render.js';
-import { publicationSize } from './publication.js';
+import { maxPrintWidth, publicationSize, resolutions } from './publication.js';
 import { panelLetter } from './panels.js';
 import { audit, imageDimensions, issueNames, limits, measureArtwork } from './preflight.js';
-import { journals, journalSettings } from './print-targets.js';
+import { printTargets, targetSettings } from './print-targets.js';
 import { tiffSize } from './tiff.js';
 
 const el = (id) => document.getElementById(id);
@@ -53,14 +53,14 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
       </div>
       <div class="stack proofOptions">
         <div>
-          ${select('journal', 'Figure size preset', [['', 'Custom'], ...Array.from(journals, ([key, j]) => [key, j.preset])], saved.journal)}
+          ${select('journal', 'Figure size preset', [['', 'Custom'], ...Array.from(printTargets, ([key, j]) => [key, j.preset])], saved.journal)}
           <small id="proofGuide" hidden></small>
         </div>
         <div class="pair">
           ${select('scope', 'Content', scope, initialScope)}
           ${select('format', 'File type', [['svg', 'Editable SVG'], ['png', 'PNG image'], ['tiff', 'TIFF · RGB'], ['pdf', 'Print / PDF']], saved.format)}
-          ${number('mm', 'Width (mm)', saved.mm, 10, 600)}
-          ${select('dpi', 'Resolution (dpi)', ['150', '300', '600', '1200'], String(saved.dpi))}
+          ${number('mm', 'Width (mm)', saved.mm, 10, maxPrintWidth)}
+          ${select('dpi', 'Resolution (dpi)', resolutions.map(String), String(saved.dpi))}
         </div>
         <div class="proofWidths">
           ${[85, 89, 120, 180, 183].map((v) => `<button type="button" class="outline" data-mm="${v}">${v}</button>`).join('')}
@@ -193,12 +193,11 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
     const raster = ['png', 'tiff'].includes(fields.format.value);
     fields.dpi.disabled = !raster;
     const format = fields.format.value, mm = fields.mm.valueAsNumber, dpi = Number(fields.dpi.value);
-    const key = fields.journal.value, journal = journals.get(key);
+    const key = fields.journal.value, journal = printTargets.get(key);
     const guide = el('proofGuide');
     guide.hidden = !journal;
     if (journal) {
-      guide.innerHTML = `Checks ${journal.size}–${journal.max} pt text${journal.skipPanelLetters ? ' except panel letters' : ''} and a maximum height of ${journal.height} mm.
-        Review the <a href="${journal.url}" target="_blank" rel="noreferrer">full figure guidelines ↗</a>.`;
+      guide.innerHTML = `${esc(journal.guide)} <a href="${journal.url}" target="_blank" rel="noreferrer">Guidelines ↗</a>`;
     }
     action.textContent = format === 'pdf' ? 'Print / PDF' : 'Export';
     action.disabled = true;
@@ -211,7 +210,10 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
       spec = publicationSize(source, mm, dpi);
       Object.assign(settings, min, { format, mm, dpi, journal: key });
       const { issues, smallest } = audit(measurement, mm, min, journal);
-      if (journal && spec.height > journal.height)
+      if (journal?.ratio && Math.abs(mm / journal.ratio - spec.height) > 0.1)
+        issues.unshift({ kind: 'ratio', role: 'Page proportions', field: 'journal',
+          detail: 'Adjust the canvas to ' + (key === 'slide' ? '16∶9' : '4∶3') + ' or choose a custom size' });
+      if (journal?.height && spec.height > journal.height)
         issues.unshift({ kind: 'height', role: 'Figure height', field: 'mm',
           detail: spec.height.toFixed(1) + ' mm exceeds ' + journal.height + ' mm' });
       if (journal?.fileLimit && format === 'tiff' && tiffSize(spec.px, spec.py) >= journal.fileLimit)
@@ -232,7 +234,7 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
       view();
       if (raster && !spec.rasterOK)
         throw Error('The ' + format.toUpperCase() + ' exceeds the canvas limit. Reduce its width or resolution, or choose SVG.');
-      if (format === 'pdf' && (spec.height > 1200 || spec.height < 10))
+      if (format === 'pdf' && (spec.height > 1500 || spec.height < 10))
         throw Error('The print page is outside the supported size. Choose one panel or adjust the width.');
       action.disabled = false;
     } catch (e) {
@@ -244,11 +246,12 @@ export function proofDialog({ modal, number, select, getFigure, active, settings
     const name = event.target.name;
     if (!name) return;
     const key = fields.journal.value;
-    if (name === 'journal' && journals.has(key)) {
-      const { mm, size, format, dpi } = journalSettings(key);
+    if (name === 'journal' && printTargets.has(key)) {
+      const { mm, size, format, dpi } = targetSettings(key);
       for (const [field, value] of Object.entries({ mm, size, format, dpi })) fields[field].value = value;
     } else if (['mm', 'size', 'format', 'dpi'].includes(name) &&
-      !(key === 'plos' && name === 'dpi' && ['300', '600'].includes(fields.dpi.value))) {
+      !(key === 'plos' && name === 'dpi' && ['300', '600'].includes(fields.dpi.value)) &&
+      !(key === 'poster' && name === 'format' && ['svg', 'pdf'].includes(fields.format.value))) {
       fields.journal.value = '';
     }
     update();

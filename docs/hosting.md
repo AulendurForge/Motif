@@ -25,19 +25,20 @@ For a build alone run `npm run build:site`. The output is `artifacts/site/`. The
 | `/editor/` | Self-contained editor with optional local draft recovery |
 | `/editor/#blank` | Empty workspace |
 | `/editor/#mapk` | MAPK example |
-| `/editor/#cell/slide` | Widescreen cell drawing |
-| `/editor/#cell/nature`, `/editor/#cell/plos` | Adjusted cell examples with the corresponding print preset |
-| `/editor/#cell/nature/checks` | Original slide with three labels flagged at 89 mm |
+| `/?format=ijms`, `/?format=cancer`, `/?format=nature`, `/?format=plos` | Journal examples on the home page |
+| `/?format=slide`, `/?format=poster`, `/?format=aacr` | Talk, print poster and PDF e-poster examples |
+| `/editor/#cell/slide`, `/editor/#cell/ijms` and the other format keys above | Two editable ERK panels with simulated data and the matching export preset |
+| `/editor/#cell/nature/checks` | Original slide with 16 labels flagged at 89 mm |
 | `/privacy/` | What happens to requests, projects and drafts |
 | `/404.html` | Missing page document |
 
-The home page embeds built-in examples. **Edit this figure** opens the chosen cell layout. **Show original** uses the slide geometry with a journal preset. The browser calculates label sizes and builds the download locally. Moving MEK updates both the pathway link and **Save editable file**. The browser keeps the link fragment after `#` out of HTTP requests. Edits inside the editor never update its URL. Use **Save copy** in the editor to keep your work.
+The home page embeds built-in examples. **Edit this figure** opens the chosen ERK layout. **Show original** uses the slide geometry with a journal preset. The browser calculates label sizes and builds the download locally. **Poster** switches between a print sheet and an AACR e-poster. Moving MEK in the separate pathway updates both the pathway link and **Save editable file**. The browser keeps the link fragment after `#` out of HTTP requests. Edits inside the editor never update its URL. Use **Save copy** in the editor to keep your work.
 
 The [comparison](../site/index.html) links to BioRender’s published plans, features and license. When updating those claims, recheck the relevant sources and review date. The browser test checks the editable handoff in a separate offline profile. It captures the editor in `artifacts/qa/site/comparison.png` and the submission warnings in `artifacts/qa/site/checks.png`. Review those screenshots before refreshing `site/compare.png` and `site/checks.png`.
 
 ## Preview before deploying
 
-For local copy review, run `npm run preview:pitch` and open [the preview](http://127.0.0.1:43131/). The four choices change the headline and introduction while keeping the selected example. The preview serves an in-memory build on loopback. Restart it after editing. The review controls and alternative messages stay out of the public build.
+For local copy review, run `npm run preview:pitch` and open [the preview](http://127.0.0.1:43131/). Add [the pitch switcher](http://127.0.0.1:43131/?pitch=cost) to compare four headlines and introductions while keeping the selected example. The preview serves an in-memory build on loopback. Restart it after editing. The review controls and alternative messages stay out of the public build.
 
 The local `npm run smoke:site` check also creates and tests an offline review folder at `artifacts/pitch-preview/`. Keep the folder together and open `index.html`. The gallery, downloads of the demo figure and editor work offline. External resources such as GitHub and the feedback form require network access.
 

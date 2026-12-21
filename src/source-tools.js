@@ -3,6 +3,7 @@ import { handoffFiles, referenceRows, referenceCSV } from './handoff.js';
 import { citation } from './citations.js';
 import { sharedProject, sharingSummary } from './sharing.js';
 import { zip } from './archive.js';
+import { maxPrintWidth } from './publication.js';
 
 const el = (id) => document.getElementById(id);
 const button = (id, name) => `<button class="outline" type="button" id="${id}">${name}</button>`;
@@ -58,7 +59,7 @@ export function exportHandoff({ f, modal, fields, number, select, checkbox, read
       ${select('output', 'Download', choices, 'package')}
       <div class="stack" id="packageDetails">
         <div class="sharePreview"><img id="handoffPreview" alt="Artwork in this package"></div>
-        <div class="pair">${fields('title', 'Title to share', f.title, 64)}${number('mm', 'Figure width (mm)', width || 180, 10, 600)}</div>
+        <div class="pair">${fields('title', 'Title to share', f.title, 64)}${number('mm', 'Figure width (mm)', width || 180, 10, maxPrintWidth)}</div>
         ${images.length ? checkbox('includeImages', 'Include imported images and vector plots (' + images.length + ')', false) +
          '<small id="packageImages"></small>' : ''}
         <small>Includes the clean editable project, an SVG of all panels and artwork credits. Private notes are always excluded.</small>
