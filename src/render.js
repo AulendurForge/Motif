@@ -1,3 +1,5 @@
+import { rotate, boundaryPoint, route } from './connection.js';
+export { rotate };
 import { get, displayed } from './model.js';
 import { styledLabel } from './lettering.js';
 import { scaleBarSVG } from './raster.js';
@@ -97,10 +99,6 @@ export function edgeIcon(r) {
   const [a, b, c = '#344966', tag] = glyphs(r);
   return `<svg width="49" height="20" viewBox="0 0 59 24" stroke-linecap="round" stroke-linejoin="round">${path('M6 12H52', c, 2.2, 'none', r === 'indirect' ? 'stroke-dasharray="3 4"' : '')}${transform('translate(6 12) rotate(180)', marker(a, c, 2))}${transform('translate(52 12)', marker(b, c, 2))}${tag ? circle(27, 12, 9, 'white') + txt(27, 16, tag.slice(0, 2), 11, c, 700) : ''}</svg>`;
 }
-export function rotate(x, y, deg) {
-  const a = (deg * Math.PI) / 180;
-  return { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
-}
 export function bounds(n, entities) {
   const [w, h] = dimensions(displayed(entities, n), n);
   const a = rotate(w / 2, 0, n.rotation),
@@ -112,74 +110,11 @@ export function bounds(n, entities) {
 export function portPoint(n, entities, port, toward, dist = 0) {
   const e = displayed(entities, n),
     [w, h] = dimensions(e, n);
-  let [x, y] =
-    { left: [-w / 2, 0], right: [w / 2, 0], top: [0, -h / 2], bottom: [0, h / 2] }[port] || [];
-  if (x === undefined) {
-    const d = rotate(toward.x - n.x, toward.y - n.y, -n.rotation);
-    const fx = d.x / (w / 2),
-      fy = d.y / (h / 2);
-    const k =
-      1 /
-      ((['rect', 'text', 'round', 'compartment', 'membrane', 'wavy'].includes(e.shape)
-        ? Math.max(Math.abs(fx), Math.abs(fy))
-        : Math.hypot(fx, fy)) || 1);
-    x = k * d.x;
-    y = k * d.y;
-  }
-  const point = rotate(x, y, n.rotation),
-    scale = 1 + dist / (Math.hypot(x, y) || 1);
-  return { x: n.x + point.x * scale, y: n.y + point.y * scale };
+  return boundaryPoint(n, e.shape, w, h, port, toward, dist);
 }
 export function geometry(p, e, entities) {
-  const a = get(p.nodes, e.from),
-    b = get(p.nodes, e.to),
-    dx = b.x - a.x,
-    dy = b.y - a.y,
-    len = Math.hypot(dx, dy) || 1;
-  const bend = e.route === 'curve' ? e.bend : 0;
-  const c = { x: (a.x + b.x) / 2 - (dy * bend) / len, y: (a.y + b.y) / 2 + (dx * bend) / len };
-  const horiz =
-    ['left', 'right'].includes(e.start) || (e.start === 'auto' && Math.abs(dx) >= Math.abs(dy));
-  const elbow = e.route === 'elbow',
-    sign = horiz ? Math.sign(dx) : Math.sign(dy);
-  const first = elbow ? (horiz ? { x: a.x + sign, y: a.y } : { x: a.x, y: a.y + sign }) : c;
-  const last = elbow ? (horiz ? { x: b.x - sign, y: b.y } : { x: b.x, y: b.y - sign }) : c;
-  const start = portPoint(a, entities, e.start, first, 6),
-    end = portPoint(b, entities, e.end, last, 7);
-  let mx = (start.x + end.x) / 2,
-    my = (start.y + end.y) / 2;
-  const pts = elbow
-    ? horiz
-      ? [
-          { x: mx + e.bend, y: start.y },
-          { x: mx + e.bend, y: end.y },
-        ]
-      : [
-          { x: start.x, y: my + e.bend },
-          { x: end.x, y: my + e.bend },
-        ]
-    : [c];
-  const straight = e.route === 'straight';
-  const d =
-    `M${start.x} ${start.y} ` +
-    (straight ? 'L' : elbow ? pts.map((v) => `L${v.x} ${v.y} `).join('') : `Q${c.x} ${c.y} `) +
-    `${end.x} ${end.y}`;
-  const angle = (a, b) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-  const mid = straight
-    ? { x: mx, y: my }
-    : elbow
-      ? { x: mx + (horiz ? e.bend : 0), y: my + (horiz ? 0 : e.bend) }
-      : { x: (mx + c.x) / 2, y: (my + c.y) / 2 };
-  return {
-    start,
-    end,
-    d,
-    mid,
-    points: straight ? [] : pts,
-    horiz,
-    begin: angle(straight ? end : pts[0], start),
-    finish: angle(straight ? start : pts.at(-1), end),
-  };
+  return route(get(p.nodes, e.from), get(p.nodes, e.to), e, (n, port, toward, dist) =>
+    portPoint(n, entities, port, toward, dist));
 }
 function edgeSVG(p, e, entities, selected, interactive) {
   const { start, end, d, mid, begin, finish } = geometry(p, e, entities);

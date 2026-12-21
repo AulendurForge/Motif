@@ -19,6 +19,9 @@
   },
   "scripts": {
     "build": "node build.js",
+    "build:site": "npm run build && node site/build.js",
+    "test:site": "npm run build:site && node --test test/site.test.js",
+    "smoke:site": "npm run build:site && node test/site-browser.js",
     "start": "npm run build && node web.js",
     "codex": "npm run build && node launch.js --codex",
     "mcp": "node mcp.js",

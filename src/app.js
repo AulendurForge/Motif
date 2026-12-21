@@ -65,6 +65,7 @@ import {
 } from './render.js';
 import { initial, current, update } from './history.js';
 import { blank, signaling, templates } from './templates.js';
+import { webStart } from './web-start.js';
 import {
   byId,
   assets,
@@ -124,7 +125,10 @@ const live =
   document.documentElement.dataset.mode === 'workspace' &&
   location.protocol === 'http:' &&
   location.hostname === '127.0.0.1';
-let local = initial(signaling()),
+// Read the link only on startup. A hash change must never replace ongoing work.
+const hosted = document.documentElement.dataset.mode === 'web';
+const startingFigure = hosted && webStart(location.hash);
+let local = initial(startingFigure || signaling()),
   state = current(local),
   selected = null,
   preview = null,
@@ -664,7 +668,7 @@ function refresh(next) {
 }
 function status() {
   const draft = recovery?.enabled;
-  const fileState = session.changed ? 'Unsaved changes' : 'Offline';
+  const fileState = session.changed ? 'Unsaved changes' : hosted ? 'In this browser' : 'Offline';
   if (!live) {
     const last = session.downloaded ? 'Last project download requested ' + when(session.downloaded) + '. ' : '';
     el('sync').title = last + (recovery.problem || (draft && session.savedAt
@@ -769,7 +773,7 @@ function fit() {
 new ResizeObserver(fit).observe(canvas);
 function starter() {
   return live ? state.source === 'Example' && state.revision === 1 :
-    session.sample && !session.changed && state.figure === localStarter;
+    !startingFigure && session.sample && !session.changed && state.figure === localStarter;
 }
 const localStarter = local.figure;
 let explored = false;
@@ -1117,6 +1121,7 @@ function aboutMotif() {
     'About Motif',
     `<div class="motifAbout">${el('about').querySelector('svg').outerHTML}<div>Motif ${__MOTIF_VERSION__}<br>Open-source software by Aulendur LLC</div></div>
  <p>Draw, revise, and share editable biology figures. ${live ? 'This workspace saves to a local database.' : 'Save a copy before closing this tab to keep your edits.'}</p>
+ ${hosted ? '<p>Edits stay in this browser. Recovery stores drafts on this device only. <a href="../#examples" target="_blank" rel="noreferrer">More examples</a> · <a href="../#privacy" target="_blank" rel="noreferrer">Privacy and storage</a></p>' : ''}
  <p>Motif’s code is MIT licensed. The original figure artwork and examples are CC0. See File → Artwork sources for the credits for this figure.</p>
  <p><a href="${projectURL}" target="_blank" rel="noreferrer">GitHub project</a> · <a href="${projectURL}/blob/main/docs/guide.md" target="_blank" rel="noreferrer">Guide</a> · <a href="${projectURL}/issues/new/choose" target="_blank" rel="noreferrer">Send feedback</a></p>
  <small>Keep unpublished data out of public issues. Scientific accuracy and permissions for imported images need your review.</small>`,

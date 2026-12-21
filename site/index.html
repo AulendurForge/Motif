@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Draw molecular pathways, cell diagrams and editable figures for papers. Free, open-source biology figure editor. No sign-in or uploads required.">
+  <meta name="theme-color" content="#fafbf9">
+  <title>Motif · Open-source figure editor for biology</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="page masthead">
+    <a class="wordmark" href="./" aria-label="Motif home"><img src="./mark.svg" alt="" width="39" height="39">Motif</a>
+    <nav aria-label="Main">
+      <a href="#examples">Examples</a>
+      <a class="docs-link" href="{{repo}}/blob/main/docs/guide.md">User guide</a>
+      <a class="source" href="{{repo}}">GitHub {{out}}</a>
+      <a class="button compact" href="./editor/">Open editor {{arrow}}</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="page hero" aria-labelledby="intro">
+      <div class="lead">
+        <div class="kicker"><span class="molecule" aria-hidden="true"></span> Open-source figure editor</div>
+        <h1 id="intro">Biology figures<br>that stay <em>editable.</em></h1>
+        <p>Draw a pathway, compare two conditions or assemble a cell diagram. Revise every detail and export at the size your journal needs.</p>
+        <div class="actions">
+          <a class="button" href="./editor/">Start drawing {{arrow}}</a>
+          <a class="download" href="{{release}}/Motif.html">{{download}} Download offline</a>
+        </div>
+        <p class="aside">Free to use. No account required. <a href="#privacy">How saving works</a></p>
+      </div>
+      <figure id="demo">
+        <div class="paper" data-geometry="{{geometry}}">
+          {{diagram}}
+          <button hidden id="drag" type="button" aria-label="Move MEK with the arrow keys or drag. Press Enter to switch positions." aria-describedby="hint">
+            <span></span><span></span><span></span><span></span>
+          </button>
+        </div>
+        <figcaption>
+          <span id="hint">MAPK signaling</span>
+          <button id="reset" type="button" hidden aria-label="Reset the position of MEK" title="Reset position">{{reset}}</button>
+          <a id="edit-demo" href="./editor/#mapk">Edit this figure {{arrow}}</a>
+        </figcaption>
+      </figure>
+    </section>
+    <section id="examples" aria-labelledby="collection">
+      <div class="page">
+        <div class="section-head">
+          <div>
+            <h2 id="collection">Start from an example</h2>
+            <p>Each example opens as your own editable copy.</p>
+          </div>
+          <a class="more" href="./editor/#blank">{{plus}} Blank canvas</a>
+        </div>
+        <div class="gallery">{{gallery}}</div>
+        <p class="aside">These simplified diagrams illustrate editing techniques. Check the biology against your sources before publication.</p>
+      </div>
+    </section>
+    <section class="page guide" aria-labelledby="how">
+      <div class="instructions">
+        <h2 id="how">From sketch to submission</h2>
+        <ol>
+          <li><h3>Build a pathway from text</h3><p>Choose <b>Insert → Sketch a pathway</b> and enter <code>RAS → RAF → MEK → ERK</code>. Move a protein and its arrows follow.</p></li>
+          <li><h3>Compare two conditions</h3><p>Duplicate a panel. Change a state in one panel and rename a shared molecule in both. Add one legend for the whole figure.</p></li>
+          <li><h3>Check the final size</h3><p>Use <b>Export → Publication export</b> to check text size, image resolution and overlaps. Save SVG, PNG or TIFF, or print to PDF.</p></li>
+        </ol>
+        <a class="more" href="{{repo}}/blob/main/docs/guide.md">Read the guide {{out}}</a>
+      </div>
+      <a class="editor-view" href="./editor/#comparison">
+        <img src="./compare.png" alt="Motif showing a side-by-side comparison and a list of changes between panels." loading="lazy">
+        <span>Try a two-panel figure {{arrow}}</span>
+      </a>
+    </section>
+    <section id="privacy" class="page" aria-labelledby="saving">
+      <div>
+        <div class="kicker">Working with unpublished figures</div>
+        <h2 id="saving">Keep a copy you control.</h2>
+        <p>Motif runs in this tab. Use <b>Save copy</b> to download an editable <code>.motif.json</code> file. Open it later with <b>File → Open project</b>.</p>
+        <p>Optional draft recovery saves work in this browser on this device. Clearing site data can erase it. <a href="./privacy/">How Motif handles your data</a></p>
+      </div>
+      <div class="kit">
+        <h3>Take Motif offline</h3>
+        <p>The offline kit includes the editor, six examples and a coauthor exercise. Unzip it and open <b>Motif.html</b> in your browser.</p>
+        <a class="button light" href="{{release}}/Motif.zip">{{download}} Download the kit <span>ZIP</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="page">
+    <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="28" height="28">Motif</a>
+    <span>by Aulendur</span>
+    <nav aria-label="Resources">
+      <a href="{{repo}}/releases">v{{version}}</a>
+      <a href="{{repo}}">GitHub</a>
+      <a href="{{repo}}/blob/main/artwork/README.md">Artwork credits</a>
+      <a href="{{repo}}/blob/main/CITATION.cff">Cite Motif</a>
+      <a href="{{repo}}/issues/new/choose">Feedback</a>
+      <a href="./privacy/">Privacy</a>
+    </nav>
+  </footer>
+</body>
+</html>

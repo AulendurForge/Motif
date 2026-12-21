@@ -3,6 +3,8 @@ node_modules/
 Motif.html
 dist/
 artifacts/
+.wrangler/
+.dev.vars*
 *.zip
 catalog-preview.png
 playwright-report/
