@@ -20,6 +20,7 @@ In the live workspace, the browser speaks to a loopback HTTP service and the AI 
 | `src/connection.js` | Connector routes and attachment points shared by the editor and interactive example |
 | `src/web-start.js`, `src/web-link.js` | Built-in gallery projects, demonstration coordinates and launch links |
 | `site/` | Static site, gallery thumbnails, privacy page, content security policy and output checks |
+| `hosted/` | Optional [passkey accounts](hosting.md), private project copies, aggregate counts and a local report for operators |
 | `src/feedback-link.js` | Separate feedback URL and the edition and release fragment |
 | `feedback/` | [Optional form and Worker](feedback.md) with shared validation, spam checks and private Trello delivery |
 | `src/publication.js` | Millimeter dimensions, label-size estimates and PNG print density |

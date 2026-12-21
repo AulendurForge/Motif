@@ -16,8 +16,17 @@ const origin = new URL(process.argv[2] || 'http://127.0.0.1:' + server.address()
 const path = 'artifacts/qa/site';
 mkdirSync(path, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-page.setDefaultTimeout(9000);
+// Exercise the same quiet path in hosted deployments and static builds.
+// The separate account checks also exercise opted-in and opted-out counts.
+async function quietPage(options) {
+  const tab = await browser.newPage(options);
+  if (!server) await tab.context().addInitScript(() => {
+    try { localStorage.setItem('motif-disable-counts', '1'); } catch {}
+  });
+  tab.setDefaultTimeout(server ? 9000 : 24000);
+  return tab;
+}
+const page = await quietPage({ viewport: { width: 1440, height: 960 } });
 const errors = [], requests = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (event) => {
@@ -48,7 +57,8 @@ try {
   await partial.close();
   const response = await go('/');
   assert.equal(response.status(), 200);
-  assert.match(response.headers()['content-security-policy'] || '', /connect-src 'none'/);
+  const cloud = await page.locator('header .account-link').count();
+  assert.match(response.headers()['content-security-policy'] || '', cloud ? /connect-src 'self'/ : /connect-src 'none'/);
   await page.locator('#drag').waitFor();
   await page.evaluate(async () => {
     for (const img of document.images) img.loading = 'eager';
@@ -108,8 +118,7 @@ try {
   assert.match(hash, /^#mapk\/\d+\/\d+$/);
   const project = await save('#save-demo');
   assert.deepEqual(project, webStart(hash));
-  const colleague = await browser.newPage({ viewport: { width: 1280, height: 820 } });
-  colleague.setDefaultTimeout(9000);
+  const colleague = await quietPage({ viewport: { width: 1280, height: 820 } });
   await colleague.goto(origin + '/editor/#blank');
   await colleague.locator('#sheet svg').waitFor();
   await colleague.context().setOffline(true);
@@ -226,7 +235,7 @@ try {
   await draft.locator('.restore').click();
   await page.waitForFunction(() => document.getElementById('title').textContent === 'Local revision');
   assert.equal((await save()).title, 'Local revision');
-  const fresh = await browser.newPage();
+  const fresh = await quietPage();
   await fresh.goto(origin + '/editor/#mapk');
   assert.match(await fresh.locator('#sync').innerText(), /Session only/);
   await fresh.close();

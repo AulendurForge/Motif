@@ -1,4 +1,5 @@
 import { creditRecord } from './credits.js';
+import { onlineTools } from '../hosted/editor.js';
 import { exportHandoff, sourceEditor } from './source-tools.js';
 import { sampleStyle, pasteStyle, spacingDialog } from './arrange.js';
 import { editingTip, shortcutDialog, modifiers } from './guidance.js';
@@ -129,6 +130,7 @@ const live =
   location.hostname === '127.0.0.1';
 // Read the link only on startup. A hash change must never replace ongoing work.
 const hosted = document.documentElement.dataset.mode === 'web';
+const cloud = __MOTIF_ONLINE__ && hosted ? onlineTools() : null;
 const startingFigure = hosted && webStart(location.hash);
 let local = initial(startingFigure || signaling()),
   state = current(local),
@@ -190,7 +192,8 @@ function modal(title, body, submit, fn) {
       if (fn) await fn(Object.fromEntries(new FormData(event.target)));
       if (event.target.isConnected) dialog.close();
     } catch (e) {
-      $('#modal .error').textContent = explain(e);
+      if (event.target.isConnected) $('#modal .error').textContent = explain(e);
+      else toast(explain(e));
     }
   };
   dialog.showModal();
@@ -295,6 +298,7 @@ async function commit(request, source = 'new', restored) {
     }
     if (request.action === 'load') clipboard = null;
     refresh(next);
+    if (request.action === 'apply') cloud?.count('edit');
     if (!live && source !== 'restore') captureDraft();
     shareSelection();
     if (next.summary.endsWith('merged')) toast('Merged with a newer edit.');
@@ -322,6 +326,8 @@ function download(suffix, type, content, title = state.figure.title) {
   a.href = URL.createObjectURL(new Blob([content], { type }));
   a.download = fileName(title, suffix);
   a.click();
+  if (type === 'application/json' && suffix === '.motif.json') cloud?.count('save');
+  if (type.startsWith('image/')) cloud?.count('export');
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function saveFile() {
@@ -672,10 +678,13 @@ function refresh(next) {
 }
 function status() {
   const draft = recovery?.enabled;
-  const fileState = session.changed ? 'Unsaved changes' : hosted ? 'In this browser' : 'Offline';
+  const localOnly = cloud && session.online && !session.changed && changed(session.online, state.figure);
+  const fileState = session.changed ? 'Unsaved changes' : localOnly ? 'Local copy' :
+    session.online ? 'Online copy' : hosted ? 'In this browser' : 'Offline';
   if (!live) {
     const last = session.downloaded ? 'Last project download requested ' + when(session.downloaded) + '. ' : '';
-    el('sync').title = last + (recovery.problem || (draft && session.savedAt
+    const hint = localOnly ? cloud.localHint : '';
+    el('sync').title = last + hint + (recovery.problem || (draft && session.savedAt
       ? 'Draft saved in this browser ' + when(session.savedAt) + '. '
       : draft ? 'Recovery enabled. ' : 'Session only. ')) + 'Open recovery & recent projects.';
     el('save').title = last + 'Download an editable project file.';
@@ -689,7 +698,7 @@ function status() {
       : draft && recovery.problem ? 'Draft failed · Save copy'
       : draft && session.pending ? 'Saving draft…'
       : draft && session.savedAt ? 'Draft saved' + (session.changed ? ' · File unsaved' : '')
-      : fileState + (draft ? ' · Recovery on' : ' · Session only'));
+      : fileState + (draft ? ' · Recovery on' : session.online ? ' · Manual save' : ' · Session only'));
   el('revision').textContent = 'Revision ' + state.revision;
   el('revision').title = state.source + ' · ' + state.summary;
 }
@@ -1100,7 +1109,7 @@ function aboutMotif() {
     'About Motif',
     `<div class="motifAbout">${el('about').querySelector('svg').outerHTML}<div>Motif ${__MOTIF_VERSION__}<br>Open-source software by Aulendur LLC</div></div>
  <p>Draw, revise, and share editable biology figures. ${live ? 'This workspace saves to a local database.' : 'Save a copy before closing this tab to keep your edits.'}</p>
- ${hosted ? '<p>Edits stay in this browser. Recovery stores drafts on this device only. <a href="../#examples" target="_blank" rel="noreferrer">More examples</a> · <a href="../#privacy" target="_blank" rel="noreferrer">Privacy and storage</a></p>' : ''}
+ ${hosted ? `<p>${__MOTIF_ONLINE__ && cloud ? 'Only Save online uploads a project.' : 'Edits stay in this browser.'} Recovery stores drafts on this device only. <a href="../#examples" target="_blank" rel="noreferrer">More examples</a> · <a href="../privacy/" target="_blank" rel="noreferrer">Privacy and storage</a></p>` : ''}
  <p>Motif’s code is MIT licensed. The original figure artwork and examples are CC0. See File → Artwork sources for the credits for this figure.</p>
  <p><a href="${projectURL}" target="_blank" rel="noreferrer">GitHub project</a> · <a href="${projectURL}/blob/main/docs/guide.md" target="_blank" rel="noreferrer">Guide</a> · <a href="${feedback}" target="_blank" rel="noreferrer">Send feedback</a></p>
  <small>Feedback opens a separate online form. No figure is attached. Keep unpublished data out of reports.</small>`,
@@ -1819,6 +1828,10 @@ const menus = {
     ['Open project…', () => el('file').click(), '⌘O'],
     ...(!live ? [['Recovery & recent projects…', showRecovery]] : []),
     ['Save copy', () => el('save').click(), '⌘S'],
+    ...(__MOTIF_ONLINE__ && cloud ? [
+      ['Save online…', () => cloud.save({ modal, projectData, session, status, toast, current: () => state })],
+      ['My figures & sign in ↗', () => window.open('../account/#login', '_blank', 'noopener,noreferrer')],
+    ] : []),
     ['Save selection', saveSelection, '', !nodes().length],
     ['Save to my assemblies…', saveToShelf, '', !nodes().length],
     ['Rename', () => el('title').click()],
@@ -2799,6 +2812,10 @@ if (live) {
 } else refresh(state);
 el('boot').remove();
 if (sampleView?.checks) publicationDialog();
+if (cloud) {
+  cloud.count('editor');
+  cloud.open({ modal, checkedDocument, openDocument, current: () => ({ session, state }), status, toast });
+}
 
 async function fitContents() {
   const p = panel(), f = state.figure;

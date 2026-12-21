@@ -1,11 +1,28 @@
 {
   "name": "motif",
+  "main": "hosted/worker.js",
+  "compatibility_flags": ["nodejs_compat"],
   "compatibility_date": "2026-10-26",
   "workers_dev": true,
   "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "APP_ORIGIN": "https://motif.jordeng55.workers.dev" },
   "assets": {
-    "directory": "./artifacts/site",
+    "binding": "ASSETS",
+    "directory": "./artifacts/hosted",
+    "run_worker_first": ["/api/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "motif-web",
+    "database_id": "88c76100-2ce2-4aec-a4e5-62ecabcef930",
+    "migrations_dir": "hosted/migrations"
+  }],
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "83720452", "simple": { "limit": 30, "period": 60 } },
+    { "name": "STORAGE_LIMIT", "namespace_id": "83720453", "simple": { "limit": 90, "period": 60 } },
+    { "name": "COUNT_LIMIT", "namespace_id": "83720454", "simple": { "limit": 180, "period": 60 } }
+  ]
 }

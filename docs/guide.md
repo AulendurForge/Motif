@@ -8,9 +8,11 @@ Draw molecular mechanisms and pathways in your browser. The optional local works
 
 This guide covers Motif 0.5.0. For the [two-person exercise](coauthor-review.md), both participants should use the same version from the offline kit.
 
-Open [Motif Web](https://motif.jordeng55.workers.dev/editor/) in a desktop browser. To try an existing figure first, drag MEK on the [home page](https://motif.jordeng55.workers.dev/) and choose **Edit this figure**. The [gallery](https://motif.jordeng55.workers.dev/#examples) opens six built-in examples. Each link starts a fresh copy. The URL does not save your edits.
+Open [Motif Web](https://motif.jordeng55.workers.dev/editor/) in a desktop browser. To try an existing figure first, switch formats on the [home page](https://motif.jordeng55.workers.dev/) and choose **Edit this figure**. The [gallery](https://motif.jordeng55.workers.dev/#examples) opens six built-in examples. Each link starts a fresh copy. The URL does not save your edits.
 
 For offline use, download [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) or extract the [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip). The editor and its illustration library run locally. Both web and downloaded editions default to [session-only storage](#recover-an-offline-project). Use **Save copy** before closing the tab to keep an editable `.motif.json` project. **File → Open project** brings it back on either edition.
+
+For an optional account on Motif Web, see [Save a project online](#save-a-project-online).
 
 1. Choose **Sketch a pathway** above the example. Try the example below. Change the direction and watch the preview. **New figure** starts with only your sketch and its own title. Choose **New panel** to keep the original drawing. **Insert → Sketch a pathway** reopens the sketcher later.
 2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.
@@ -108,6 +110,17 @@ Duplicate a panel with **+**. The new copies share their molecular identity. Hov
 Use **Sync** to copy the selected object’s position or style to chosen copies and keep them synchronized. Positions use the same X and Y coordinates, so start with matching page sizes. Unlock a copy before moving it. A membrane attachment controls its own position. State marks and arrows stay local. **View → Compare panels** lists changes to objects, state marks, labels and interactions. Click a difference to select the relevant object.
 
 Drag the tabs to reorder panels or choose **Arrange → Panel layout**. Set a row, stack or grid, change gutters and label style, and choose which headings to show. A full row scales proportionally to the grid width. A single-panel export uses its own page size. **Arrange → Figure legend** lets you name each interaction and replace the unedited MAPK starter keys. Review the preview before applying. Undo restores the previous keys.
+
+## Save a project online
+
+The [public app](https://motif.jordeng55.workers.dev/) offers optional private storage. You can also use **Save copy** without an account.
+
+1. Open [Create account](https://motif.jordeng55.workers.dev/account/) and enter your school email. Save the passkey in a manager you can access on your other device. Motif receives the school domain only. Use **Sign in** with the original passkey when you return. Reentering an email creates a different account and cannot recover your files.
+2. In the editor choose **File → Save online**. Check the account and destination. Confirm the upload only if you can store the whole project online, including notes, images and cropped areas. Each account can keep five projects up to 1 MiB each. Use a local download for larger work.
+3. Open [My figures](https://motif.jordeng55.workers.dev/account/#login) on another device. Choose a title to edit it. **Save online** lets you replace that copy or save a separate version. If the online copy has changed since opening it, download your edits and compare them with the latest version.
+4. Use **My figures** to download or delete online copies. **Manage account** lets you delete the account after confirming your passkey. Signing out leaves local drafts, downloads and open tabs on this computer.
+
+Keep your local backups. Accounts have no email reset. A link to a private copy requires its owner’s session. Share a reviewed project file with collaborators. [Online storage and usage controls](https://motif.jordeng55.workers.dev/privacy/#online)
 
 ## Recover an offline project
 

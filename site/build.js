@@ -42,9 +42,9 @@ function headers(editor) {
 `;
 }
 
-export async function siteFiles() {
+export async function siteFiles(standalone = text('dist/index.html')) {
   // Only the new site enables gallery links. Never use the local server's HTML.
-  const editor = text('dist/index.html').replace('data-mode="standalone"', 'data-mode="web"');
+  const editor = standalone.replace('data-mode="standalone"', 'data-mode="web"');
   if (!editor.includes('data-mode="web"')) throw Error('Expected the browser build');
   const demo = await build({
     entryPoints: ['site/demo.js'], write: false, bundle: true, format: 'esm', minify: true,

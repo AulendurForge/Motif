@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Motif Web offers optional passkey accounts and **File → Save online** for five private projects of up to 1 MiB each. School emails label passkeys on your device. Editing without an account and downloading local files remain free.
+- The hosted site counts anonymous usage by day with a browser opt-out. The static-only build and offline download omit account and counting code. See the [hosting guide](docs/hosting.md).
 - **Publication export** adds IJMS, Cancer Letters, Nature, PLOS Biology and PLOS ONE presets, 16∶9 slides, print posters and AACR e-posters. Review labels at output size and enlarge small text in one undoable edit.
 - The home page shows an editable ERK pathway and simulated chart across six formats. Inspect the linked guidance, compare original and adjusted layouts, download the artwork or print either poster size.
 - [Motif Web](https://motif.jordeng55.workers.dev/) opens the browser editor without an account or installation. Drag MEK on the home page and carry the change into the editor or download the editable project to share with a collaborator.

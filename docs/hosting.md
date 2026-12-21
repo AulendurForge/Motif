@@ -1,6 +1,6 @@
 # Hosting Motif
 
-[Motif Web](https://motif.jordeng55.workers.dev/) serves a home page and [browser editor](https://motif.jordeng55.workers.dev/editor/) over HTTPS. The editor uses the same code and project format as the offline download. Each visitor edits in their own tab. There is no account service, shared storage or server-side rendering.
+[Motif Web](https://motif.jordeng55.workers.dev/) serves a home page and [browser editor](https://motif.jordeng55.workers.dev/editor/) over HTTPS. The editor uses the same code and project format as the offline download. Each visitor edits in their own tab. The public deployment enables [optional accounts](#run-the-account-edition) and anonymous counts. You can also deploy the static site with no database, accounts or analytics.
 
 **Never expose the local workspace server to the public internet.** `web.js` serves one active document and has no user accounts or project isolation. Keep it and the optional MCP integration on a trusted local computer. A static host needs neither executable.
 
@@ -51,26 +51,60 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory artifacts/site
 Visit [the home page](http://127.0.0.1:8000/) and [editor](http://127.0.0.1:8000/editor/). For the same routing and headers as Cloudflare, use the static assets configuration with Wrangler. The commands below use the version tested with this site.
 
 ```sh
-npx wrangler@4.151.3 dev --local --ip 127.0.0.1 --port 8000
+npx wrangler dev --config wrangler.static.jsonc --local --ip 127.0.0.1 --port 8000
 ```
 
 In a separate terminal, run `node test/site-browser.js http://127.0.0.1:8000` against the Wrangler preview. This command checks the production headers, so use the simpler Python server only for manual preview.
 
-## Deploy on Cloudflare
+## Run the account edition
 
-The public version uses [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/). The [configuration](../wrangler.jsonc) publishes files from `artifacts/site/`. It has no user Worker script, secrets, database bindings or DNS routes. Cloudflare assigns the Worker a [default subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Static requests follow [Cloudflare's static asset pricing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
+Use Node 24 or newer and `npm ci`. The [hosted build](../hosted/build.js) writes a separate directory, `artifacts/hosted/`. It enables a same-origin API for guest counts, passkeys and manual saves. No account code or counters ship in `Motif.html` or `artifacts/site/`. Both editions support local files and browser recovery. See [online saves](guide.md#save-a-project-online) for project limits and privacy.
 
-1. Check the account and choose an unused Worker name for a new installation. Edit `name` in `wrangler.jsonc` before deploying a fork. Deploying to an existing name updates that service.
-2. Review `site/privacy.html`, the download links and the references to the upstream repository. Keep all credentials outside the source tree and the site directory.
-3. Run the build and tests above. Review the dry run. Publish the same output with the same configuration.
+Run the emulator with a local database. Use `localhost` in the browser so the WebAuthn relying party matches the configured origin.
 
 ```sh
-npx wrangler@4.151.3 whoami
-npx wrangler@4.151.3 deploy --dry-run
-npx wrangler@4.151.3 deploy --strict
+npm run build:hosted
+npx wrangler d1 migrations apply motif-web --local --persist-to artifacts/qa/cloud-state
+npx wrangler dev --local --ip 127.0.0.1 --port 43142 --var APP_ORIGIN:http://localhost:43142 --persist-to artifacts/qa/cloud-state
 ```
 
-Run `node test/site-browser.js https://your-site.example` with the new origin. Confirm that all links, offline downloads, recovery, printable output and privacy information match your deployment. To restore an earlier release, select the previous working version in the Worker’s deployment history and repeat the checks.
+In a second terminal, run `node test/hosted-browser.js`. Chrome uses disposable virtual passkeys and two synthetic accounts. It verifies consent, private saves, sign-out, isolation, reopening and deletion. `npm run usage -- --local` reads this test database and writes an offline report under `artifacts/qa/`.
+
+### Account boundaries
+
+- The full email labels a discoverable credential in the browser. The server stores an opaque account ID, the self-reported domain and the credential’s public information. An email cannot prove ownership or recover access. No invitation, billing, university SSO or verification email runs here.
+- The Worker validates the origin and WebAuthn relying party using [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server). A short-lived cookie binds a one-use challenge to that browser. User verification is required. Random session tokens are hashed for storage and sent in Secure, HttpOnly, SameSite=Strict cookies for up to seven days. Deleting an account requires another passkey ceremony and removes its sessions and online copies.
+- Access requires the owner’s session. Saves check the account, project count, byte limit and revision at write time. Project identifiers in the fragment confer no access. Saved data includes original images and notes. Protect the Cloudflare account and local backups. The operator can read the database. Review [D1 recovery history](https://developers.cloudflare.com/d1/reference/time-travel/) for deletion expectations.
+- Only the same-origin JSON API accepts account actions. Local [rate limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) use the connection IP transiently. People behind the same university gateway can share those limits. The project never writes IP addresses to its tables. The host can process request metadata.
+
+### View activity privately
+
+Run `npm run usage` from a trusted checkout with a Cloudflare login that can read the configured D1 database. On macOS, open **Motif Usage.command** to refresh and open `artifacts/Motif-usage.html`. Keep this report private. [The report query](../hosted/report.js) reads aggregate counts and the public GitHub release API. There is no public analytics dashboard.
+
+Home visits, editor opens, first edits, saves, exports, sample downloads and app download clicks each count once per page load. Repeated visits and automated traffic can count more than once. Offline use, failed requests, opt-outs, Do Not Track and Global Privacy Control can lower totals. GitHub asset totals include direct downloads of the latest release. The school table reflects current accounts, independent of activity.
+
+Share `/?via=bmb`, `/?via=unmc` or `/?via=friends` to compare link traffic. Only those labels have counters. A link view cannot identify an individual, establish affiliation or link a visitor to later actions. Counts are grouped by UTC day and trimmed to 90 days on the next count. The operator can inspect the [privacy controls](https://motif.jordeng55.workers.dev/privacy/#usage).
+
+## Deploy on Cloudflare
+
+The public service uses [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) and [D1](https://developers.cloudflare.com/d1/). The [configuration](../wrangler.jsonc) runs the Worker first on `/api/*`. Static files can load independently. Check [request limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) and [D1 storage and write quotas](https://developers.cloudflare.com/d1/platform/pricing/) before inviting a large group.
+
+1. For a fork choose a fresh Worker name and a stable HTTPS origin. Run `npx wrangler d1 create motif-web` in your own account, then replace the database ID and `APP_ORIGIN` in `wrangler.jsonc`. The ID identifies a binding and grants no access. Use distinct rate-limit namespace IDs. Keep credentials outside the repository.
+2. Update the privacy notice, project and release URLs, institutional references and feedback links. Keep the sign-in hostname stable. A hostname change can strand passkeys and local drafts. Have users download backups before migrating.
+3. Check the account, run local tests, review migrations and dry-run the deployment. Publish only the tested build.
+
+```sh
+npx wrangler whoami
+npm test
+npm run build:hosted
+npx wrangler deploy --dry-run
+npx wrangler d1 migrations apply motif-web --remote
+npx wrangler deploy --strict
+```
+
+Run `node test/site-browser.js https://your-site.example` to check the hosted editor. To exercise accounts, use `node test/hosted-browser.js https://your-site.example` only on your own deployment. It creates and removes its own two synthetic accounts. Use the Worker deployment history for rollback and preserve the database.
+
+For a static-only installation use `npm run build:site` and `npx wrangler deploy --config wrangler.static.jsonc --strict` with your own Worker name. No Worker script, authentication service or database is required.
 
 ## Use another HTTPS server
 

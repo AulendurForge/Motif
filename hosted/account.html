@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My figures · Motif</title>
+  <link rel="icon" type="image/svg+xml" href="../mark.svg">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="./account.css">
+  <script src="./account.js" type="module"></script>
+</head>
+<body>
+  <header class="page masthead">
+    <a class="wordmark" href="../"><img src="../mark.svg" alt="" width="39" height="39">Motif</a>
+    <nav aria-label="Account">
+      <button type="button" id="out" hidden>Sign out</button>
+      <a class="button compact" href="../editor/">Open editor</a>
+    </nav>
+  </header>
+  <main class="page account">
+    <p role="status" id="status">Checking your session…</p>
+    <noscript>Turn on JavaScript to use an account.</noscript>
+    <button id="retry" type="button" hidden>Try again</button>
+    <div id="welcome" hidden>
+      <section>
+        <div class="kicker"><span class="molecule" aria-hidden="true"></span> Motif Web</div>
+        <h1>Take your figures<br><em>from lab to laptop.</em></h1>
+        <p>Keep up to five editable projects online, free. Sign in with a passkey wherever you have access to it.</p>
+        <p>Choose <b>File → Save online</b> for each copy you want to upload. You can always <a href="../editor/">work without an account</a>.</p>
+      </section>
+      <section class="panel" aria-labelledby="action-title">
+        <div class="switch">
+          <button type="button" id="new" aria-pressed="true">Create account</button>
+          <button type="button" id="return" aria-pressed="false">Sign in</button>
+        </div>
+        <form id="account">
+          <h2 id="action-title">Create a free account</h2>
+          <div id="signup">
+            <label for="school">School email</label>
+            <input id="school" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" name="school" maxlength="254" placeholder="you@unmc.edu" required>
+            <p>Your passkey manager uses this address as a label. Motif stores the domain only. This does not verify university affiliation.</p>
+          </div>
+          <p id="login" hidden>Choose the Motif passkey saved under your school email. Your device may ask for its PIN, fingerprint or face unlock.</p>
+          <button class="button" type="submit" id="continue">Create passkey</button>
+        </form>
+        <p><b>Keep access to your passkey.</b> Motif can’t reset it by email. Keep copies of your projects on your device.</p>
+        <p><a href="../privacy/#online">Storage and privacy</a></p>
+      </section>
+    </div>
+    <section id="library" hidden aria-labelledby="library-title">
+      <div class="section-head">
+        <div>
+          <div class="kicker">Motif Web</div>
+          <h1 id="library-title">My figures</h1>
+          <p id="identity"></p>
+        </div>
+        <a href="../editor/#blank" class="button">+ New figure</a>
+      </div>
+      <div class="panel">
+        <div class="row"><h2>Online copies</h2><span id="space"></span></div>
+        <p>Choose <b>File → Save online</b> in the editor to add or update a project. Each copy can be up to 1 MiB.</p>
+        <ul id="list"></ul>
+        <div id="empty">
+          <img src="../figures/mapk.svg" width="154" height="150" alt="">
+          <h3>Save your first figure</h3>
+          <p>Start from an <a href="../editor/#cell/ijms">editable ERK figure</a> or open an existing project in the editor.</p>
+        </div>
+      </div>
+      <p>Only save work you can store online. Keep patient data and restricted material off this service. <a href="../privacy/#online">How storage works</a></p>
+      <details>
+        <summary>Manage account</summary>
+        <p>Deleting this account removes its online projects and signs out all sessions. Download a backup first. Your browser drafts and the passkey in your passkey manager stay on your device.</p>
+        <button type="button" id="close-account" class="danger">Delete account…</button>
+      </details>
+    </section>
+  </main>
+  <dialog aria-labelledby="confirm-title" id="confirm">
+    <h2 id="confirm-title"></h2><p id="confirm-body"></p>
+    <div class="row"><button type="button" id="cancel" autofocus>Cancel</button><button class="button danger" type="button" id="accept">Delete</button></div>
+  </dialog>
+</body>
+</html>

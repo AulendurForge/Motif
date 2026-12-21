@@ -20,6 +20,8 @@
   "scripts": {
     "build": "node build.js",
     "build:site": "npm run build && node site/build.js",
+    "build:hosted": "node hosted/build.js",
+    "usage": "node hosted/report.js",
     "test:site": "npm run build:site && node --test test/site.test.js",
     "smoke:site": "npm run build:site && node test/site-browser.js",
     "preview:pitch": "npm run build && node site/preview.js",
@@ -41,10 +43,13 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@resvg/resvg-js": "2.6.2",
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright": "1.66.0"
+    "playwright": "1.66.0",
+    "wrangler": "4.176.2"
   }
 }

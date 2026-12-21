@@ -1,0 +1,50 @@
+.account { max-width: 1030px; padding: clamp(2rem, 7vw, 6rem) 0; overflow-wrap: anywhere }
+.account h1 { font-size: clamp(2.3rem, 3.9vw, 3.35rem) }
+.account h2, dialog h2 { font-size: 1.4rem; letter-spacing: -.025em }
+.account p { margin: .8rem 0 0; line-height: 1.57 }
+.account p a, summary, #retry, #out { color: var(--blue); font-weight: 550 }
+#status:not(:empty) { background: #edf3fe; padding: .9rem 1.2rem; border-radius: .8rem; margin: 0 0 1.8rem }
+#status.error { color: #8b3900; background: #fff2e0 }
+button:disabled { opacity: .64; cursor: wait }
+#welcome { display: grid; gap: 7%; align-items: center; grid-template-columns: 1fr minmax(375px, .96fr) }
+#welcome > section:first-child p { font-size: 1.08rem; max-width: 40ch; margin: 1.2rem 0 }
+.panel, dialog { border: 1px solid #d2dfe6; background: white; border-radius: 1rem; padding: clamp(1.2rem, 3vw, 2.1rem); box-shadow: 0 15px 42px #203c5810; color: var(--ink) }
+.switch { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin: 0 0 1.6rem; background: #eff3f7; border-radius: .8rem }
+.switch button { min-height: 42px; border-radius: .55rem; font-size: .92rem; font-weight: 600 }
+.switch button[aria-pressed=true] { color: white; background: var(--ink) }
+label { display: block; font-weight: 600; margin: 1.4rem 0 .4rem }
+input { width: 100%; padding: .8rem 1rem; font: inherit; border: 1px solid #acbdce; border-radius: .6rem; color: inherit }
+input:focus-visible { outline: 3px solid #497cf0; outline-offset: 3px }
+#welcome .panel p { font-size: .9rem; line-height: 1.5 }
+#continue { width: 100%; margin: 1.35rem 0 1rem }
+#library { max-width: 930px; margin: auto }
+.row, #list li { display: flex; align-items: center; justify-content: space-between; gap: .9rem; flex-wrap: wrap }
+#library > p, details, #space, #identity { font-size: .9rem; color: var(--muted) }
+#space { color: var(--teal); font-weight: 600 }
+#list { margin: 1.2rem 0 0; padding: 0 }
+#list li { border-top: 1px solid var(--line); padding: .9rem 0 }
+#list li > div { flex: 1 1 15rem }
+#list a { font-weight: 650; color: var(--blue) }
+#list small { display: block; color: var(--muted); margin-top: .12rem }
+#list button, details button, #cancel { min-height: 44px; font-size: .88rem; font-weight: 600 }
+#empty { text-align: center; padding: 1.2rem 0 }
+#empty img { display: block; margin: 0 auto 1rem }
+details { margin-top: 2rem }
+summary { cursor: pointer }
+.danger { color: #a72927 }
+.button.danger { background: #a72927; color: white }
+dialog { width: min(420px, 92%) }
+dialog::backdrop { background: #10224699 }
+dialog p { margin: 1.4rem 0; overflow-wrap: anywhere }
+@media (max-width: 815px) {
+  #welcome { grid-template-columns: 1fr; gap: 1rem; max-width: 510px; margin: auto }
+  #welcome > section:first-child p { font-size: 1rem; margin: .75rem 0 }
+  #welcome h1 br { display: none }
+  #welcome h1 em::before { content: " " }
+  .switch button { font-size: .82rem }
+  .account { padding-top: 1.7rem }
+}
+@media (max-width: 400px) {
+  .masthead nav { gap: .2rem }
+  .masthead .compact { padding-inline: .54rem; font-size: .8rem }
+}

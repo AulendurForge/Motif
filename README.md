@@ -23,6 +23,8 @@
 
 [Use Motif Web](https://motif.jordeng55.workers.dev/) or download one HTML file for offline use. Both work in a desktop browser without installation, sign-in or figure uploads. Editing and exports happen on your device. [Privacy and storage](https://motif.jordeng55.workers.dev/privacy/)
 
+**Working across devices?** [Create a free account](https://motif.jordeng55.workers.dev/account/) with a school email as your passkey label. **File → Save online** keeps up to five private copies of 1 MiB each. Use [My figures](https://motif.jordeng55.workers.dev/account/#login) to reopen or download them. Keep your passkey and local backups. The service cannot verify your inbox or reset access by email.
+
 **Trying Motif with a colleague?** Drag MEK on the [home page](https://motif.jordeng55.workers.dev/) and choose **Save editable file**. Your colleague can open it with **File → Open project** and revise the figure without an account. [Compare Motif and BioRender](https://motif.jordeng55.workers.dev/#compare) for team review, storage, publication and export options.
 
 **New in [Motif 0.5.0](CHANGELOG.md)** · [Compare two conditions](#compare-and-share-two-conditions) · [Check a figure at print size](#preparing-a-manuscript) · [Recover a draft](docs/guide.md#recover-an-offline-project) · [Share selected references](docs/guide.md#record-and-share-research-sources)
@@ -145,7 +147,7 @@ Open the loopback URL printed in the terminal. The workspace keeps one active do
 | `npm run smoke` | Exercise the editor in installed Chrome with a disposable database and an MCP client |
 | `npm run check:examples` | Check the example files, sources, print sizing and handoff package |
 
-[Architecture](docs/architecture.md) · [Static hosting](docs/hosting.md) · [Security](SECURITY.md) · [Release notes](CHANGELOG.md)
+[Architecture](docs/architecture.md) · [Hosting and accounts](docs/hosting.md) · [Security](SECURITY.md) · [Release notes](CHANGELOG.md)
 
 ## Help improve Motif
 

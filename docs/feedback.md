@@ -1,6 +1,6 @@
 # Run the private feedback form
 
-[Send feedback](https://motif-feedback.jordeng55.workers.dev/) opens a separate site. This service is optional. Motif Web and the portable editor work without it. The editor keeps its own [static hosting policy](hosting.md) and loads no scripts from the form or Cloudflare Turnstile.
+[Send feedback](https://motif-feedback.jordeng55.workers.dev/) opens a separate site. This service is optional. Motif Web and the portable editor work without it. The editor keeps its own [hosting policy](hosting.md) and loads no scripts from the form or Cloudflare Turnstile.
 
 ## What gets sent
 

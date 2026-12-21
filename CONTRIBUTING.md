@@ -47,6 +47,7 @@ Open the local URL printed in the terminal. Stop the service with Control-C. To 
 | `npm run smoke` | Real Chrome interactions and MCP requests using a temporary workspace. Requires installed Google Chrome. |
 | `npm run test:site` | Build the allowlisted public site and check links, browser isolation and gallery templates |
 | `npm run smoke:site` | Test drag, recovery, editable examples and offline export using an isolated Chrome profile |
+| `npm run build:hosted` | Build the optional account edition. See [hosting](docs/hosting.md) for the local D1 and Chrome checks. |
 | `npm run test:feedback` | Check the separate form build, validation, privacy and ticket delivery with simulated services |
 | `npm run smoke:feedback` | Exercise opt-ins, errors, retries, receipts and narrow screens locally in Chrome |
 | `npm run examples` | Regenerate the project examples, SVG index and source-linked handoff from source |
