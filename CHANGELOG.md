@@ -5,14 +5,14 @@
 ### Check a figure at publication size
 
 - **Publication export** adds IJMS, Cancer Letters, Nature, PLOS Biology and PLOS ONE presets, 16∶9 slides, print posters and AACR e-posters. Review labels at output size and enlarge small text in one undoable edit. See the [guide to selected checks](docs/publication.md).
-- The [home page](https://motif.jordeng55.workers.dev/?format=nature) shows an editable ERK pathway and simulated chart across six formats. Inspect the linked guidance, compare original and adjusted layouts, download the artwork or print either poster size.
+- The [home page](https://motif.aulendur.com/?format=nature) shows an editable ERK pathway and simulated chart across six formats. Inspect the linked guidance, compare original and adjusted layouts, download the artwork or print either poster size.
 - The [offline kit](https://github.com/AulendurForge/Motif/releases/download/v0.6.0/Motif.zip) includes the six editable layouts and a short exercise in `practice/ERK`. No account or network connection is needed.
 
 ### Use Motif Web
 
 - Motif Web offers optional passkey accounts and **File → Save online** for five private projects of up to 1 MiB each. School emails label passkeys on your device. Editing without an account and downloading local files remain free.
 - The hosted site counts anonymous usage by day with a browser opt-out. The static-only build and offline download omit account and counting code. See the [hosting guide](docs/hosting.md).
-- [Motif Web](https://motif.jordeng55.workers.dev/) opens the browser editor without an account or installation. Drag MEK on the home page and carry the change into the editor or download the editable project to share with a collaborator.
+- [Motif Web](https://motif.aulendur.com/) opens the browser editor without an account or installation. Drag MEK on the home page and carry the change into the editor or download the editable project to share with a collaborator.
 - The public editor supports local draft recovery and the same editable files as the offline download. [Hosting instructions](docs/hosting.md) cover the full static site and an editor-only installation.
 - **Help → Send feedback** opens a separate [private form](https://motif-feedback.jordeng55.workers.dev/) for bugs, requests, scientific corrections and comments. Reports receive a reference. Contact details and setup information are optional. The editor attaches no project data.
 

@@ -44,7 +44,20 @@ async function route(req, env) {
 
 export default {
   async fetch(req, env) {
-    if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    const { origin, pathname, search } = new URL(req.url);
+    if (origin === env.LEGACY_ORIGIN && origin !== env.APP_ORIGIN) {
+      // Do not replay account actions or figure uploads across origins.
+      if (!['GET', 'HEAD'].includes(req.method) || pathname === '/api' || pathname.startsWith('/api/'))
+        return reply({ error: 'Motif moved. Save a local copy before opening ' + env.APP_ORIGIN + '.' }, 403);
+      // IndexedDB drafts are scoped to both the old origin and /editor/.
+      if (pathname === '/editor/' && search === '?recover=local') return env.ASSETS.fetch(req);
+      return new Response(null, { status: 302, headers: {
+        Location: env.APP_ORIGIN + pathname + search,
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      } });
+    }
+    if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try { return await route(req, env); }
     catch (e) {
       // Never return or log credentials, user data or D1 diagnostics.

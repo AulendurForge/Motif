@@ -130,7 +130,8 @@ const live =
   location.hostname === '127.0.0.1';
 // Read the link only on startup. A hash change must never replace ongoing work.
 const hosted = document.documentElement.dataset.mode === 'web';
-const cloud = __MOTIF_ONLINE__ && hosted ? onlineTools() : null;
+const recovering = __MOTIF_ONLINE__ && hosted && location.search === '?recover=local';
+const cloud = __MOTIF_ONLINE__ && hosted && !recovering ? onlineTools() : null;
 const startingFigure = hosted && webStart(location.hash);
 let local = initial(startingFigure || signaling()),
   state = current(local),
@@ -2811,7 +2812,8 @@ if (live) {
   });
 } else refresh(state);
 el('boot').remove();
-if (sampleView?.checks) publicationDialog();
+if (recovering) showRecovery();
+else if (sampleView?.checks) publicationDialog();
 if (cloud) {
   cloud.count('editor');
   cloud.open({ modal, checkedDocument, openDocument, current: () => ({ session, state }), status, toast });

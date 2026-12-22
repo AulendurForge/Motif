@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { events } from './shared.js';
 import pkg from '../package.json' with { type: 'json' };
 
+const { vars } = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+
 export const query = `SELECT 'event' AS kind, day, event AS name, total FROM usage
     WHERE day >= date('now','-89 days')
   UNION ALL SELECT 'school','',school,count(*) FROM users GROUP BY school
@@ -89,7 +91,7 @@ tfoot{font-weight:600;color:#116b61}code{overflow-wrap:anywhere}
 ${display('Edited · 7 days',sum('edit',7))}${display('Accounts',accounts)}${display('Saved online',stored.projects ?? 0)}</dl>
 <section><h2>What people did</h2><table><thead><tr><th>Action</th><th>Today</th><th>7 days</th><th>30 days</th><th>90 days</th><th class="bar">7-day volume</th></tr></thead><tbody>${activity}</tbody></table>
 <p>Each action counts at most once per page load. An editor open can come from a direct link. A single visitor can open several tabs. Periods include the current UTC day. Privacy settings, bots and connectivity affect these totals.</p>
-<p>For group totals, share <code>https://motif.jordeng55.workers.dev/?via=bmb</code>, <code>?via=unmc</code> or <code>?via=friends</code>. Those views are included in home page visits. A forwarded link retains its label.</p></section>
+<p>For group totals, share <code>${html(vars.APP_ORIGIN)}/?via=bmb</code>, <code>?via=unmc</code> or <code>?via=friends</code>. Those views are included in home page visits. A forwarded link retains its label.</p></section>
 <div class="pair"><section><h2>Accounts by school domain</h2>
 ${schools.length ? `<table>${schools.map((s) => `<tr><th scope="row">${html(s.name)}</th><td>${number(s.total)}</td></tr>`).join('')}</table>` : '<p>No current accounts.</p>'}
 <p>${number(recent)} current ${recent === 1 ? 'account' : 'accounts'} created in the past 7 days. Domains are self-reported. Activity totals cannot be traced to a school or individual.</p>

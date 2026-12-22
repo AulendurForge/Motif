@@ -62,6 +62,13 @@ function sandbox(t) {
 test('Only the account build enables same-origin API access, passkeys and counts', async () => {
   const files = await hostedFiles();
   assert.equal(files.size, 21);
+  const { vars } = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
+  assert.ok(files.get('index.html').includes('rel="canonical" href="' + vars.APP_ORIGIN + '/"'));
+  assert.ok(files.get('index.html').includes('property="og:url" content="' + vars.APP_ORIGIN + '/"'));
+  assert.ok(files.get('index.html').includes('content="' + vars.APP_ORIGIN + '/motif-share.png"'));
+  assert.ok(renderReport([]).includes(vars.APP_ORIGIN + '/?via=bmb'));
+  if (vars.LEGACY_ORIGIN)
+    assert.ok(files.get('privacy/index.html').includes(vars.LEGACY_ORIGIN + '/editor/?recover=local'));
   assert.match(files.get('index.html'), /property="og:image" content="https:.*motif-share.png"/);
   const preview = files.get('motif-share.png');
   assert.deepEqual([preview.readUInt32BE(16), preview.readUInt32BE(20)], [1200, 630]);

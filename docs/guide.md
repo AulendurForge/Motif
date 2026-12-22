@@ -8,11 +8,13 @@ Draw molecular mechanisms and pathways in your browser. The optional local works
 
 This guide covers Motif 0.6.0. For the [two-person exercise](coauthor-review.md), both participants should use the same version from the offline kit.
 
-Open [Motif Web](https://motif.jordeng55.workers.dev/editor/) in a desktop browser. To try an existing figure first, switch formats on the [home page](https://motif.jordeng55.workers.dev/) and choose **Edit this figure**. The [gallery](https://motif.jordeng55.workers.dev/#examples) opens six built-in examples. Each link starts a fresh copy. The URL does not save your edits.
+Open [Motif Web](https://motif.aulendur.com/editor/) in a desktop browser. To try an existing figure first, switch formats on the [home page](https://motif.aulendur.com/) and choose **Edit this figure**. The [gallery](https://motif.aulendur.com/#examples) opens six built-in examples. Each link starts a fresh copy. The URL does not save your edits.
 
 For offline use, download [Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) or extract the [ZIP kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip). The editor and its illustration library run locally. Both web and downloaded editions default to [session-only storage](#recover-an-offline-project). Use **Save copy** before closing the tab to keep an editable `.motif.json` project. **File → Open project** brings it back on either edition.
 
 For an optional account on Motif Web, see [Save a project online](#save-a-project-online).
+
+**Already used the earlier web address?** If you turned on browser recovery there, [open your earlier drafts](https://motif.jordeng55.workers.dev/editor/?recover=local) in the same browser profile. Restore a draft, choose **Save copy**, then use **File → Open project** in the [current editor](https://motif.aulendur.com/editor/). Browser storage and [anonymous count preferences](https://motif.aulendur.com/privacy/#usage) are separate for each address.
 
 1. Choose **Sketch a pathway** above the example. Try the example below. Change the direction and watch the preview. **New figure** starts with only your sketch and its own title. Choose **New panel** to keep the original drawing. **Insert → Sketch a pathway** reopens the sketcher later.
 2. Drag MEK. Its three arrows follow. Double-click the label to rename it, or hold Option on Mac or Alt on Windows while dragging the text to move just the label.
@@ -113,14 +115,14 @@ Drag the tabs to reorder panels or choose **Arrange → Panel layout**. Set a ro
 
 ## Save a project online
 
-The [public app](https://motif.jordeng55.workers.dev/) offers optional private storage. You can also use **Save copy** without an account.
+The [public app](https://motif.aulendur.com/) offers optional private storage. You can also use **Save copy** without an account.
 
-1. Open [Create account](https://motif.jordeng55.workers.dev/account/) and enter your school email. Save the passkey in a manager you can access on your other device. Motif receives the school domain only. Use **Sign in** with the original passkey when you return. Reentering an email creates a different account and cannot recover your files.
+1. Open [Create account](https://motif.aulendur.com/account/) and enter your school email. Save the passkey in a manager you can access on your other device. Motif receives the school domain only. Use **Sign in** with the original passkey when you return. Reentering an email creates a different account and cannot recover your files.
 2. In the editor choose **File → Save online**. Check the account and destination. Confirm the upload only if you can store the whole project online, including notes, images and cropped areas. Each account can keep five projects up to 1 MiB each. Use a local download for larger work.
-3. Open [My figures](https://motif.jordeng55.workers.dev/account/#login) on another device. Choose a title to edit it. **Save online** lets you replace that copy or save a separate version. If the online copy has changed since opening it, download your edits and compare them with the latest version.
+3. Open [My figures](https://motif.aulendur.com/account/#login) on another device. Choose a title to edit it. **Save online** lets you replace that copy or save a separate version. If the online copy has changed since opening it, download your edits and compare them with the latest version.
 4. Use **My figures** to download or delete online copies. **Manage account** lets you delete the account after confirming your passkey. Signing out leaves local drafts, downloads and open tabs on this computer.
 
-Keep your local backups. Accounts have no email reset. A link to a private copy requires its owner’s session. Share a reviewed project file with collaborators. [Online storage and usage controls](https://motif.jordeng55.workers.dev/privacy/#online)
+Keep your local backups. Accounts have no email reset. A link to a private copy requires its owner’s session. Share a reviewed project file with collaborators. [Online storage and usage controls](https://motif.aulendur.com/privacy/#online)
 
 ## Recover an offline project
 
@@ -171,7 +173,7 @@ Warnings are advisory. Stroke checks report the thinnest stroke per item. Contra
 
 SVG retains text and vector coordinates. PNG and TIFF set both the pixel count and print density at 144, 150, 300, 600 or 1,200 dpi, subject to canvas size limits. TIFF uses uncompressed 8-bit RGB on white. Print / PDF requests a page at the figure size. Check browser margins, scaling and paper settings before saving the PDF. The [MAPK example](../examples/mapk.pdf) was printed at 180 mm wide in Chrome.
 
-For a presentation, choose **Talk slide** for a 16∶9 canvas. To print a full 48 × 36 inch sheet or make a 36 × 27 inch AACR e-poster, start with a 4∶3 canvas and choose the corresponding poster preset. Check page dimensions in the saved PDF. The [poster example](https://motif.jordeng55.workers.dev/?format=poster) includes an editable title and simulated chart.
+For a presentation, choose **Talk slide** for a 16∶9 canvas. To print a full 48 × 36 inch sheet or make a 36 × 27 inch AACR e-poster, start with a 4∶3 canvas and choose the corresponding poster preset. Check page dimensions in the saved PDF. The [poster example](https://motif.aulendur.com/?format=poster) includes an editable title and simulated chart.
 
 **Export → Copy figure** and **Copy current panel** put a PNG on the system clipboard. If the browser declines access, you can download the PNG. The ordinary **Copy** command still copies editable objects inside Motif.
 
@@ -239,7 +241,7 @@ Choose a topic. For a bug, mention the built-in example, the steps you took, wha
 
 Review the optional setup details and add an email only if you would like a reply. Complete the spam check and choose **Send privately**. Keep the reference for any follow-up. If delivery is uncertain, leave the form open and retry the unchanged message to reuse the reference. Closing or reloading the page can lose your draft.
 
-The team reviews reports on a private Trello board. [Privacy and removal requests](https://motif.jordeng55.workers.dev/privacy/#feedback) · [Public GitHub issues](https://github.com/AulendurForge/Motif/issues) · [Report a security concern](../SECURITY.md)
+The team reviews reports on a private Trello board. [Privacy and removal requests](https://motif.aulendur.com/privacy/#feedback) · [Public GitHub issues](https://github.com/AulendurForge/Motif/issues) · [Report a security concern](../SECURITY.md)
 
 ## Earlier projects
 

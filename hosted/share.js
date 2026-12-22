@@ -20,7 +20,8 @@ export function shareImage(mark) {
 }
 
 export function previewMeta(origin) {
-  return `  <meta property="og:type" content="website">
+  return `  <link rel="canonical" href="${origin}/">
+  <meta property="og:type" content="website">
   <meta property="og:url" content="${origin}/">
   <meta property="og:title" content="Motif · Free to draw. Free to publish.">
   <meta property="og:description" content="Draw biology figures, check them at journal size and export slides or posters. Open the editor for free.">

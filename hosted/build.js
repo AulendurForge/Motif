@@ -36,9 +36,13 @@ export async function hostedFiles() {
       'Save locally, turn on browser recovery or sign in to keep five small projects online.')
     .replace('How saving works</a></p>', 'How saving works</a></p>\n        <p>Need a copy on another device? <a href="./account/">Create a free account</a> with your school email and a passkey. Choose <b>File → Save online</b> for up to five projects of 1 MiB each.</p>'));
   const privacy = files.get('privacy/index.html');
+  const previous = vars.LEGACY_ORIGIN && new URL(vars.LEGACY_ORIGIN).origin;
+  const drafts = previous && previous !== origin ? `
+    <h2 id="old-drafts">Drafts at the previous address</h2>
+    <p>Browser drafts and privacy settings stay with each website. If you enabled recovery at ${new URL(previous).hostname}, <a href="${previous}/editor/?recover=local" rel="noreferrer">open your earlier drafts</a> in the same browser profile. Restore a draft and choose <b>Save copy</b>. Open the file in the <a href="../editor/">current editor</a>. You can set your preference for anonymous counts above.</p>` : '';
   files.set('privacy/index.html', privacy
     .replace('</head>', '  <script type="module" src="../public.js"></script>\n</head>')
-    .replace(/    <p>This public editor [^\n]+/, () => read('hosted/notice.html').trimEnd())
+    .replace(/    <p>This public editor [^\n]+/, () => read('hosted/notice.html').trimEnd() + drafts)
     .replace(' The site includes no analytics or advertising scripts.', ''));
   files.set('site.css', files.get('site.css') + `
 .account-link { color: var(--blue) }

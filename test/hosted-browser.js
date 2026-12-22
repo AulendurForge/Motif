@@ -2,7 +2,7 @@
 // Use a local Worker unless an operator explicitly selects the public site.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { download, chooseMenu, exported } from './browser-actions.js';
 import { renderReport } from '../hosted/report.js';
 
@@ -117,8 +117,56 @@ async function rename(page, title) {
   await page.click('#modal .primary');
   await page.waitForFunction((t) => document.getElementById('title').textContent === t, title);
 }
+async function checkMove() {
+  const { vars } = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
+  const previous = live && origin === vars.APP_ORIGIN && vars.LEGACY_ORIGIN;
+  if (live && !previous) return;
+  const page = await browser.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  if (previous) {
+    await page.addInitScript(() => localStorage.setItem('motif-disable-counts', '1'));
+    const home = '/?via=unmc&format=poster#examples';
+    await page.goto(previous + home);
+    await page.locator('[data-format=poster][aria-pressed=true]').waitFor();
+    assert.equal(page.url(), origin + home);
+    await page.goto(previous + '/editor/#blank');
+    await page.locator('#sheet svg').first().waitFor();
+    assert.equal(page.url(), origin + '/editor/#blank');
+    assert.equal(await page.locator('#sheet [data-node]').count(), 0);
+    const blocked = await page.request.post(previous + '/api/me', {
+      headers: { Origin: previous }, data: {}, maxRedirects: 0,
+    });
+    assert.equal(blocked.status(), 403);
+    assert.equal(blocked.headers().location, undefined);
+    console.log('Verified old invitations, editor fragments and refusal to redirect account requests.');
+  }
+  const requests = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.url());
+  });
+  const url = (previous || origin) + '/editor/?recover=local';
+  await page.goto(url);
+  await page.locator('#enableRecovery').waitFor();
+  assert.equal(page.url(), url);
+  await page.click('#enableRecovery');
+  await page.locator('#checkpoint').waitFor();
+  await page.click('#cancel');
+  await rename(page, 'Recovered locally');
+  await page.waitForFunction(() => document.getElementById('sync').innerText.includes('Draft saved'));
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.reload();
+  await page.locator('.recentCopy[data-kind=draft] .restore').click();
+  await page.waitForFunction(() => document.getElementById('title').textContent === 'Recovered locally');
+  assert.equal(JSON.parse((await download(page, page.locator('#save'))).text).title, 'Recovered locally');
+  await page.click('[data-menu=file]');
+  assert.doesNotMatch(await page.innerText('#popover'), /Save online/);
+  assert.deepEqual(requests, []);
+  await page.close();
+  console.log('Restored and downloaded a local draft without contacting the account or counting APIs.');
+}
 const title = 'Motif synthetic · ERK';
 try {
+  await checkMove();
   if (!live) {
     // Use synthetic totals so screenshots cannot reveal real school counts.
     const report = await browser.newPage();

@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://motif.jordeng55.workers.dev/editor/"><strong>Open editor</strong></a> &nbsp;·&nbsp;
-  <a href="https://motif.jordeng55.workers.dev/#examples">Try an example</a> &nbsp;·&nbsp;
+  <a href="https://motif.aulendur.com/editor/"><strong>Open editor</strong></a> &nbsp;·&nbsp;
+  <a href="https://motif.aulendur.com/#examples">Try an example</a> &nbsp;·&nbsp;
   <a href="https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html">Download Motif</a> &nbsp;·&nbsp;
   <a href="https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip">Offline kit with examples</a> &nbsp;·&nbsp;
   <a href="docs/guide.md">User guide</a> &nbsp;·&nbsp;
@@ -21,13 +21,13 @@
 
 **Motif helps biologists draw molecular mechanisms and pathways that stay editable through peer review.** Move a kinase and its arrows follow. Rename a protein across comparison panels, or change the label on just one copy. Export at the width your journal requests.
 
-[Use Motif Web](https://motif.jordeng55.workers.dev/) or download one HTML file for offline use. Both work in a desktop browser without installation, sign-in or figure uploads. Editing and exports happen on your device. [Privacy and storage](https://motif.jordeng55.workers.dev/privacy/)
+[Use Motif Web](https://motif.aulendur.com/) or download one HTML file for offline use. Both work in a desktop browser without installation, sign-in or figure uploads. Editing and exports happen on your device. [Privacy and storage](https://motif.aulendur.com/privacy/)
 
-**Working across devices?** [Create a free account](https://motif.jordeng55.workers.dev/account/) with a school email as your passkey label. **File → Save online** keeps up to five private copies of 1 MiB each. Use [My figures](https://motif.jordeng55.workers.dev/account/#login) to reopen or download them. Keep your passkey and local backups. The service cannot verify your inbox or reset access by email.
+**Working across devices?** [Create a free account](https://motif.aulendur.com/account/) with a school email as your passkey label. **File → Save online** keeps up to five private copies of 1 MiB each. Use [My figures](https://motif.aulendur.com/account/#login) to reopen or download them. Keep your passkey and local backups. The service cannot verify your inbox or reset access by email.
 
-**Trying Motif with a colleague?** Drag MEK on the [home page](https://motif.jordeng55.workers.dev/) and choose **Save editable file**. Your colleague can open it with **File → Open project** and revise the figure without an account. [Compare Motif and BioRender](https://motif.jordeng55.workers.dev/#compare) for team review, storage, publication and export options.
+**Trying Motif with a colleague?** Drag MEK on the [home page](https://motif.aulendur.com/) and choose **Save editable file**. Your colleague can open it with **File → Open project** and revise the figure without an account. [Compare Motif and BioRender](https://motif.aulendur.com/#compare) for team review, storage, publication and export options.
 
-**New in [Motif 0.6.0](CHANGELOG.md)** · [Try the ERK example](https://motif.jordeng55.workers.dev/?format=nature) · [Check a journal, slide or poster layout](docs/publication.md#set-the-output-size) · [Save a project online](docs/guide.md#save-a-project-online) · [Send feedback](https://motif-feedback.jordeng55.workers.dev/)
+**New in [Motif 0.6.0](CHANGELOG.md)** · [Try the ERK example](https://motif.aulendur.com/?format=nature) · [Check a journal, slide or poster layout](docs/publication.md#set-the-output-size) · [Save a project online](docs/guide.md#save-a-project-online) · [Send feedback](https://motif-feedback.jordeng55.workers.dev/)
 
 <a href="docs/media/editor.png">
   <picture>
@@ -40,7 +40,7 @@
 
 ## Make your first figure
 
-1. **[Open the editor](https://motif.jordeng55.workers.dev/editor/)** or [download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) and open it in your browser. The [offline kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) also includes editable examples and a coauthor exercise. Extract the ZIP first.
+1. **[Open the editor](https://motif.aulendur.com/editor/)** or [download Motif.html](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.html) and open it in your browser. The [offline kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip) also includes editable examples and a coauthor exercise. Extract the ZIP first.
 2. Choose **Sketch a pathway** above the example. Paste the two lines below, keep **New figure** selected and choose **Create figure**. You can also reach the sketcher from **Insert**.
 3. Drag MEK, double-click a label, or pull a blue connection point into empty space to add another molecule.
 
@@ -99,7 +99,7 @@ For a [sketch with named proteins](docs/media/illustrated-sketch.png), paste `EH
 
 **Export → Publication export** previews the figure at your chosen width. Review clipped labels, text sizes, stroke weights, image resolution, contrast and arrow overlaps. Choose a warning to edit the item. Choose SVG for vector editing, PNG or TIFF for a specified resolution, or Print / PDF for a PDF through your browser.
 
-Try the [two-panel ERK figure](https://motif.jordeng55.workers.dev/?format=nature). Choose **Show original** to see which labels shrink below 5 pt at Nature’s column width. **Edit this figure** opens the example with editable artwork and simulated data. In Publication export you can enlarge small labels together and undo the changes in one step.
+Try the [two-panel ERK figure](https://motif.aulendur.com/?format=nature). Choose **Show original** to see which labels shrink below 5 pt at Nature’s column width. **Edit this figure** opens the example with editable artwork and simulated data. In Publication export you can enlarge small labels together and undo the changes in one step.
 
 The [publication guide](docs/publication.md) covers IJMS, Cancer Letters, Nature, PLOS Biology and PLOS ONE, widescreen slides, print posters, AACR e-posters and custom sizes. Confirm your venue’s current instructions. Motif checks selected requirements and leaves the layout decisions to you.
 
@@ -153,7 +153,7 @@ Open the loopback URL printed in the terminal. The workspace keeps one active do
 
 Which molecule did you end up drawing by hand? Which revision took ten clicks? A short report from a real figure is useful even if you never write code.
 
-**[Send private feedback](https://motif-feedback.jordeng55.workers.dev/)** or choose **Help → Send feedback** in Motif Web. Report a bug, request a feature or illustration, suggest a scientific correction or leave a general comment. No account is required. Each report goes to a private Trello inbox. Your email and setup details are optional. The form never attaches your figure. [How feedback is handled](https://motif.jordeng55.workers.dev/privacy/#feedback)
+**[Send private feedback](https://motif-feedback.jordeng55.workers.dev/)** or choose **Help → Send feedback** in Motif Web. Report a bug, request a feature or illustration, suggest a scientific correction or leave a general comment. No account is required. Each report goes to a private Trello inbox. Your email and setup details are optional. The form never attaches your figure. [How feedback is handled](https://motif.aulendur.com/privacy/#feedback)
 
 ### Public contributions on GitHub
 

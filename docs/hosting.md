@@ -1,6 +1,6 @@
 # Hosting Motif
 
-[Motif Web](https://motif.jordeng55.workers.dev/) serves a home page and [browser editor](https://motif.jordeng55.workers.dev/editor/) over HTTPS. The editor uses the same code and project format as the offline download. Each visitor edits in their own tab. The public deployment enables [optional accounts](#run-the-account-edition) and anonymous counts. You can also deploy the static site with no database, accounts or analytics.
+[Motif Web](https://motif.aulendur.com/) serves a home page and [browser editor](https://motif.aulendur.com/editor/) over HTTPS. The editor uses the same code and project format as the offline download. Each visitor edits in their own tab. The public deployment enables [optional accounts](#run-the-account-edition) and anonymous counts. You can also deploy the static site with no database, accounts or analytics.
 
 **Never expose the local workspace server to the public internet.** `web.js` serves one active document and has no user accounts or project isolation. Keep it and the optional MCP integration on a trusted local computer. A static host needs neither executable.
 
@@ -93,13 +93,13 @@ Home visits, editor opens, first edits, local saves, successful online saves, ex
 
 The GitHub table counts downloads by release. It includes direct downloads, tests and automated requests. The first successful report stores public asset IDs and counts in `artifacts/Motif-download-baseline.json` on this device. Future reports show the increase since that snapshot across published versions, including new releases. Removing that file starts a new comparison on the next refresh.
 
-Share `/?via=bmb`, `/?via=unmc` or `/?via=friends` to compare link traffic. Only those labels have counters. A link view cannot identify an individual, establish affiliation or link a visitor to later actions. Counts are grouped by UTC day and trimmed to 90 days on the next count. The operator can inspect the [privacy controls](https://motif.jordeng55.workers.dev/privacy/#usage).
+Share `/?via=bmb`, `/?via=unmc` or `/?via=friends` to compare link traffic. Only those labels have counters. A link view cannot identify an individual, establish affiliation or link a visitor to later actions. Counts are grouped by UTC day and trimmed to 90 days on the next count. The operator can inspect the [privacy controls](https://motif.aulendur.com/privacy/#usage).
 
 ## Deploy on Cloudflare
 
-The public service uses [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) and [D1](https://developers.cloudflare.com/d1/). The [configuration](../wrangler.jsonc) runs the Worker first on `/api/*`. Static files can load independently. Check [request limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) and [D1 storage and write quotas](https://developers.cloudflare.com/d1/platform/pricing/) before inviting a large group.
+The public service uses [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) and [D1](https://developers.cloudflare.com/d1/). The [configuration](../wrangler.jsonc) [runs the Worker first](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) to redirect earlier links before serving files. Include page and asset requests when checking [request limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) and review [D1 storage and write quotas](https://developers.cloudflare.com/d1/platform/pricing/) before inviting a large group.
 
-1. For a fork choose a fresh Worker name and a stable HTTPS origin. Run `npx wrangler d1 create motif-web` in your own account, then replace the database ID and `APP_ORIGIN` in `wrangler.jsonc`. The ID identifies a binding and grants no access. Use distinct rate-limit namespace IDs. Keep credentials outside the repository.
+1. For a fork choose a fresh Worker name and a stable HTTPS origin. Run `npx wrangler d1 create motif-web` in your own account, then replace the database ID and `APP_ORIGIN` in `wrangler.jsonc`. Remove `LEGACY_ORIGIN` and set `assets.run_worker_first` to `["/api/*"]` if you have no previous hostname. The ID identifies a binding and grants no access. Use distinct rate-limit namespace IDs. Keep credentials outside the repository.
 2. Update the privacy notice, project and release URLs, institutional references and feedback links. Keep the sign-in hostname stable. A hostname change can strand passkeys and local drafts. Have users download backups before migrating.
 3. Check the account, run local tests, review migrations and dry-run the deployment. Publish only the tested build.
 
@@ -115,6 +115,20 @@ npx wrangler deploy --strict
 Run `node test/site-browser.js https://your-site.example` to check the hosted editor. To exercise accounts, use `node test/hosted-browser.js https://your-site.example` only on your own deployment. It creates and removes its own two synthetic accounts. Use the Worker deployment history for rollback and preserve the database.
 
 For a static-only installation use `npm run build:site` and `npx wrangler deploy --config wrangler.static.jsonc --strict` with your own Worker name. No Worker script, authentication service or database is required.
+
+### The public Motif domain
+
+The DNS zone and application use different Cloudflare accounts. The [Pages project](../hosted/domain/wrangler.jsonc) in the application account connects `motif.aulendur.com` to the existing `motif` Worker using a [service binding](https://developers.cloudflare.com/pages/functions/bindings/#service-bindings). The [routing function](../hosted/domain/public/_worker.js) forwards the original request so the browser, session cookies and passkeys all use the same origin. Only the application Worker accesses D1. Routine app updates use the Worker deployment above.
+
+If you use this arrangement for a fork, change the Pages project name, service name and `APP_ORIGIN` to match your deployment. Create a Direct Upload Pages project in the Worker's account. Deploy the routing function from the repository root, substituting your own project name.
+
+```sh
+npx wrangler pages deploy --cwd hosted/domain --project-name motif-aulendur --branch main
+```
+
+Associate the hostname under [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/) before adding the DNS record. The public deployment uses a DNS-only CNAME from `motif.aulendur.com` to `motif-aulendur.pages.dev`. Check that the domain is active and test guest editing and account access over HTTPS. A direct Worker deployment on a single account can use a [Workers custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) without this Pages project.
+
+The earlier hostname redirects GET and HEAD requests with the same path and query. Browsers preserve the fragment for examples and editor links. The old site refuses API calls and uploads. Its [local recovery page](guide.md#try-the-editor) keeps access to browser drafts under the original origin and path. Check for existing passkey accounts and arrange a sign-in transition before changing an established domain. Changing DNS alone cannot move a passkey.
 
 ## Use another HTTPS server
 
