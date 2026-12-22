@@ -68,7 +68,7 @@ npx wrangler d1 migrations apply motif-web --local --persist-to artifacts/qa/clo
 npx wrangler dev --local --ip 127.0.0.1 --port 43142 --var APP_ORIGIN:http://localhost:43142 --persist-to artifacts/qa/cloud-state
 ```
 
-In a second terminal, run `node test/hosted-browser.js`. Chrome uses disposable virtual passkeys and two synthetic accounts. It verifies consent, private saves, sign-out, isolation, reopening and deletion. `npm run usage -- --local` reads this test database and writes an offline report under `artifacts/qa/`.
+In a second terminal, run `node test/hosted-browser.js`. Chrome uses disposable virtual passkeys and two synthetic accounts. It verifies private saves, sign-out, isolation, reopening and deletion. It also checks the browser opt-out, every counter and duplicate click suppression. The test prevents navigation to release downloads. `npm run usage -- --local` reads this test database and writes an offline report under `artifacts/qa/`.
 
 ### Account boundaries
 
@@ -76,6 +76,14 @@ In a second terminal, run `node test/hosted-browser.js`. Chrome uses disposable 
 - The Worker validates the origin and WebAuthn relying party using [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server). A short-lived cookie binds a one-use challenge to that browser. User verification is required. Random session tokens are hashed for storage and sent in Secure, HttpOnly, SameSite=Strict cookies for up to seven days. Deleting an account requires another passkey ceremony and removes its sessions and online copies.
 - Access requires the owner’s session. Saves check the account, project count, byte limit and revision at write time. Project identifiers in the fragment confer no access. Saved data includes original images and notes. Protect the Cloudflare account and local backups. The operator can read the database. Review [D1 recovery history](https://developers.cloudflare.com/d1/reference/time-travel/) for deletion expectations.
 - Only the same-origin JSON API accepts account actions. Local [rate limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) use the connection IP transiently. People behind the same university gateway can share those limits. The project never writes IP addresses to its tables. The host can process request metadata.
+
+### Planning a campus pilot
+
+Guest editing and passkeys are suitable for a trial with synthetic examples. A school email is a label in the passkey manager. Two people can enter the same address and still have separate accounts. Never authorize access, merge accounts, issue discounts or report institutional adoption based on that label.
+
+For a university login, arrange an application registration with the institution’s identity provider. For example, [UNMC uses Microsoft 365 and Duo](https://www.unmc.edu/newsroom/2026/03/24/duo-and-microsoft-365-login-experience-to-change/). [Microsoft Entra registration](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) would be a separate integration. Account linking would need proof of access to the current Motif account and the institutional identity.
+
+For inbox verification across schools, a [transactional email sender](https://developers.cloudflare.com/email-service/get-started/send-emails/) would need a verified sending domain and delivery to arbitrary recipients. Cloudflare Workers Free can only send to destinations already verified in the operator account. Neither email delivery nor campus login is configured for this release.
 
 ### View activity privately
 

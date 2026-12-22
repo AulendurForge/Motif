@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import { download, chooseMenu } from './browser-actions.js';
+import { download, chooseMenu, exported } from './browser-actions.js';
 import { renderReport } from '../hosted/report.js';
 
 const origin = process.argv[2] || 'http://localhost:43142';
@@ -12,7 +12,7 @@ if (!/^https:\/\/[a-z0-9.-]+$|^http:\/\/localhost:\d+$/.test(origin)) throw Erro
 const output = 'artifacts/qa/hosted';
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const errors = [], accounts = [], counts = [];
+const errors = [], accounts = [], counts = [], acceptedCounts = [];
 const email = 'motif-test@example.edu';
 const shots = async (page, label) => {
   for (const [width, height] of [[1440, 960], [390, 850], [320, 864], [910, 860]]) {
@@ -41,6 +41,11 @@ async function client() {
       if (Object.keys(req.postDataJSON()).join() !== 'event' || req.headers().referer) errors.push('Excess event data');
     }
   });
+  page.on('response', (res) => {
+    if (new URL(res.url()).pathname !== '/api/count') return;
+    if (res.status() !== 204) errors.push('Counter returned ' + res.status());
+    else acceptedCounts.push(res.request().postDataJSON().event);
+  });
   const cdp = await context.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
@@ -49,7 +54,13 @@ async function client() {
   } });
   return page;
 }
-const go = (page, route) => page.goto(origin + route);
+async function go(page, route) {
+  // A keepalive request can complete after its page has gone away. Collect
+  // the response on the original document before changing pages in the test.
+  while (!live && acceptedCounts.length < counts.length && !errors.length)
+    await page.waitForResponse((res) => new URL(res.url()).pathname === '/api/count');
+  return page.goto(origin + route);
+}
 async function ready(page, selector) {
   await page.locator(':is(' + selector + '):visible, #status.error:visible').first().waitFor();
   if (await page.isVisible('#status.error')) throw new Error(await page.innerText('#status'));
@@ -134,7 +145,28 @@ try {
   await shots(page, 'home');
   assert.ok(await page.isVisible('.account-link'));
   if (!live) {
-    await page.click('#export-format');
+    // Keep the actual release links and trusted clicks. Prevent navigation so
+    // these tests never add to GitHub's real download totals.
+    await page.evaluate(() => {
+      for (const a of document.querySelectorAll('.kit a')) a.addEventListener('click', (e) => e.preventDefault());
+    });
+    for (const selector of ['.kit .button span', '.kit a.kit-link']) {
+      await page.click(selector);
+      await page.click(selector);
+    }
+    await download(page, page.locator('#export-format'));
+    assert.equal(counts.filter((name) => name === 'html').length, 1);
+    assert.equal(counts.filter((name) => name === 'kit').length, 1);
+  }
+  for (const [source, layout] of [['unmc', 'poster'], ['friends', 'nature'], ['unknown', 'ijms']]) {
+    const seen = counts.length;
+    await go(page, '/?via=' + source + '&format=' + layout);
+    await page.locator('[data-format=' + layout + '][aria-pressed=true]').waitFor();
+    assert.equal(await page.locator('#edit-format').evaluate((link) => link.href), origin + '/editor/#cell/' + layout);
+    const expected = source === 'unknown' ? ['visit'] : [source, 'visit'].sort();
+    assert.deepEqual(counts.slice(seen).sort(), live ? [] : expected);
+  }
+  if (!live) {
     await go(page, '/privacy/');
     await page.click('#usage-toggle');
     assert.match(await page.innerText('#usage-choice'), /are off/);
@@ -147,6 +179,17 @@ try {
     await go(page, '/privacy/');
     await page.click('#usage-toggle');
     assert.match(await page.innerText('#usage-choice'), /are on/);
+    for (const [pref, value] of [['globalPrivacyControl', true], ['doNotTrack', '1']]) {
+      const optOut = await client();
+      await optOut.addInitScript(([name, value]) => Object.defineProperty(navigator, name, { value }), [pref, value]);
+      await go(optOut, '/?via=bmb');
+      await optOut.locator('#expand-figure').waitFor();
+      await go(optOut, '/privacy/');
+      assert.ok(await optOut.isHidden('#usage-toggle'));
+      assert.match(await optOut.innerText('#usage-choice'), /Counts are off/);
+      assert.equal(counts.length, seen);
+      await optOut.context().close();
+    }
   }
   console.log('Checked public pages and anonymous editor access.');
   const first = await signup(page);
@@ -158,6 +201,7 @@ try {
   await page.screenshot({ path: output + '/save.png' });
   await save(page);
   const local = JSON.parse((await download(page, page.locator('#save'))).text);
+  await download(page, await exported(page, 'Editable SVG'));
   await go(page, '/account/');
   await ready(page, '#library');
   assert.equal(await page.textContent('#list a'), title);
@@ -203,8 +247,12 @@ try {
   await page.locator('#empty').waitFor();
   await closeAccount(page);
   assert.deepEqual(errors, []);
-  if (!live) for (const event of ['visit', 'editor', 'edit', 'save', 'online', 'sample', 'bmb']) assert.ok(counts.includes(event), event);
-  else assert.deepEqual(counts, []);
+  if (!live) {
+    for (const event of ['visit', 'editor', 'edit', 'save', 'online', 'export', 'sample', 'html', 'kit', 'bmb', 'unmc', 'friends'])
+      assert.ok(acceptedCounts.includes(event), event);
+    assert.deepEqual(acceptedCounts.sort(), counts.sort());
+    console.log('Verified all 12 counters, group attribution and duplicate click suppression without contacting GitHub.');
+  } else assert.deepEqual(counts, []);
   console.log('Deleted test projects, accounts and sessions. Confirmed usage choices, email privacy and same-origin requests.');
 } catch (e) {
   for (const [i, page] of browser.contexts().flatMap((c) => c.pages()).entries()) {
