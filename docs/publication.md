@@ -29,6 +29,8 @@ We reviewed these instructions on 21 December 2026. PLOS permits several widths.
 
 Try the [ERK example](https://motif.jordeng55.workers.dev/?format=nature) on the home page. An 18 pt slide label shrinks to about 4.7 pt when the diagram is scaled to 89 mm. Under **Nature**, **Show original** highlights 16 labels below 5 pt. Use **Show adjusted** to compare the prepared layout, then **Edit this figure** to work with either version. To adjust your own drawing, choose **Enlarge small text**, inspect the proposed changes, apply them and check spacing again. The chart uses simulated data throughout.
 
+In the [offline kit](https://github.com/AulendurForge/Motif/releases/latest/download/Motif.zip), open `practice/ERK/slide.motif.json` and choose the Nature preset to try the same 89 mm check. Compare the result with `practice/ERK/nature.motif.json`. The six practice files contain editable layouts. Choose the corresponding preset in **Publication export** each time you open a file.
+
 Check the current instructions for your article type. The presets cover selected sizes. Review fonts, embedding, panel lettering, compression, color, image integrity and other requirements separately. A clean check cannot guarantee acceptance.
 
 | Format | Check before submitting |

@@ -6,7 +6,7 @@ Draw molecular mechanisms and pathways in your browser. The optional local works
 
 ## Try the editor
 
-This guide covers Motif 0.5.0. For the [two-person exercise](coauthor-review.md), both participants should use the same version from the offline kit.
+This guide covers Motif 0.6.0. For the [two-person exercise](coauthor-review.md), both participants should use the same version from the offline kit.
 
 Open [Motif Web](https://motif.jordeng55.workers.dev/editor/) in a desktop browser. To try an existing figure first, switch formats on the [home page](https://motif.jordeng55.workers.dev/) and choose **Edit this figure**. The [gallery](https://motif.jordeng55.workers.dev/#examples) opens six built-in examples. Each link starts a fresh copy. The URL does not save your edits.
 
@@ -243,7 +243,7 @@ The team reviews reports on a private Trello board. [Privacy and removal request
 
 ## Earlier projects
 
-Motif 0.5.0 accepts earlier version 1 project JSON files, including files saved with the `.pathway.json` extension. Open a saved copy with **File → Open project**. Recheck labels and export settings, then save a new `.motif.json` copy. Older editors may reject files that use formatted text, panel synchronization, sources or new image data. Keep the original project and give collaborators the same editor version. Previously used local databases are not imported automatically.
+Motif 0.6.0 accepts earlier version 1 project JSON files, including files saved with the `.pathway.json` extension. Open a saved copy with **File → Open project**. Recheck labels and export settings, then save a new `.motif.json` copy. Older editors may reject files that use formatted text, panel synchronization, sources or new image data. Keep the original project and give collaborators the same editor version. Previously used local databases are not imported automatically.
 
 ## Development
 

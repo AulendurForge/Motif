@@ -7,6 +7,14 @@ import { blank } from '../src/templates.js';
 import { planSketch } from '../src/sketch.js';
 import { publicationSize } from '../src/publication.js';
 import { artworkSVG } from '../src/sharing.js';
+import { cellExample } from '../src/format-example.js';
+import { printTargets } from '../src/print-targets.js';
+
+// AACR and the print poster share one editable canvas.
+export function publicationExamples() {
+  return Object.fromEntries([...printTargets].filter(([, t]) => !t.layout)
+    .map(([key]) => [key, cellExample(key)]));
+}
 
 export function practiceImage() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120">

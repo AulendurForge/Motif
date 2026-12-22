@@ -27,7 +27,7 @@
 
 **Trying Motif with a colleague?** Drag MEK on the [home page](https://motif.jordeng55.workers.dev/) and choose **Save editable file**. Your colleague can open it with **File → Open project** and revise the figure without an account. [Compare Motif and BioRender](https://motif.jordeng55.workers.dev/#compare) for team review, storage, publication and export options.
 
-**New in [Motif 0.5.0](CHANGELOG.md)** · [Compare two conditions](#compare-and-share-two-conditions) · [Check a figure at print size](#preparing-a-manuscript) · [Recover a draft](docs/guide.md#recover-an-offline-project) · [Share selected references](docs/guide.md#record-and-share-research-sources)
+**New in [Motif 0.6.0](CHANGELOG.md)** · [Try the ERK example](https://motif.jordeng55.workers.dev/?format=nature) · [Check a journal, slide or poster layout](docs/publication.md#set-the-output-size) · [Save a project online](docs/guide.md#save-a-project-online) · [Send feedback](https://motif-feedback.jordeng55.workers.dev/)
 
 <a href="docs/media/editor.png">
   <picture>
@@ -68,7 +68,7 @@ Open `practice/two-conditions.motif.json` from the offline kit. Select **Relay**
 | An editable project for a coauthor | **Export → Share a clean copy**. Check the title and preview. Working notes and images are optional. |
 | A figure with its supporting evidence | **Export → References & package**. Choose the references for an editable project, SVG, artwork credits and optional CSV. |
 
-Open the downloaded copy before sharing it. Including raster images also includes the cropped areas and embedded metadata. **Use Motif 0.5.0 or newer on both devices** for projects with the new features. Keep a backup of older files.
+Open the downloaded copy before sharing it. Including raster images also includes the cropped areas and embedded metadata. **Use the same version on both devices** for matching export presets and checks. Keep a backup of older files.
 
 [Try the two-person exercise](docs/coauthor-review.md) · [See the sharing controls](docs/media/handoff.png) · [Review local data handling](SECURITY.md)
 

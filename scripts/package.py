@@ -58,6 +58,12 @@ for an example export. The trace is synthetic and the labels are fictional.
 Use this version on both devices. Older editors may reject projects
 using new features. Keep separate originals before updating older work.
 
+Try the journal-size checks
+
+Open practice/ERK/slide.motif.json and choose Export > Publication export.
+Switch to Nature and check the label warnings at 89 mm. See the exercise
+in practice/ERK/Read me.txt for the other journal and poster layouts.
+
 Choose "50 new" in Assets to browse the cell biology collection. Open
 examples/cell-biology.motif.json to edit the whole sheet or print
 examples/cell-biology.pdf. Find four related assemblies in Templates.
@@ -70,6 +76,36 @@ Keep personal and unpublished work out of public issues.
 
 Guide, source, feedback and updates
 {PROJECT}
+"""
+
+PUBLICATION = """One ERK figure, six editable layouts
+
+The pathway is a simplified teaching illustration. The chart data are
+simulated. These files contain no experimental results.
+
+1. Choose File > Open project and select slide.motif.json.
+2. Choose Export > Publication export. Choose Nature under Figure size
+   preset. At 89 mm, 16 labels fall below the 5 pt minimum.
+3. Select a warning to find its label in the figure. Choose Enlarge small
+   text, review the proposed changes and apply them. Inspect the spacing.
+   Cancel the export and undo once to return to the starting figure.
+4. Open nature.motif.json and choose Nature again. Compare this prepared
+   layout with the slide. The lettering and spacing have been adjusted.
+
+Each file has its own editable layout. Select the matching preset when
+you open Publication export. It changes the checks and export settings
+and leaves your layout intact.
+
+slide    Talk slide, 16 by 9
+ijms     IJMS, 127 mm RGB TIFF
+cancer   Cancer Letters, 90 mm raster line art
+nature   Nature, 89 mm SVG
+plos     PLOS Biology or PLOS ONE, 132 mm TIFF
+poster   Print poster, 48 by 36 inches, or AACR e-poster, 36 by 27 inches
+
+For posters, save a one-page PDF at 100% with no margins or headers.
+Check its size before printing. Always check the current journal or
+meeting instructions. The presets cover selected requirements only.
 """
 
 
@@ -97,13 +133,19 @@ def source_file(name):
 def add_practice(files):
     practice = json.loads(subprocess.check_output([
         "node", "--input-type=module", "-e",
-        "import { practiceFiles } from './scripts/practice.js';"
-        "process.stdout.write(JSON.stringify(practiceFiles()));",
+        "import { practiceFiles, publicationExamples } from './scripts/practice.js';"
+        "process.stdout.write(JSON.stringify({ ...practiceFiles(), erk: publicationExamples() }));",
     ], cwd=ROOT))
     files["Coauthor review.txt"] = source_file("docs/coauthor-review.md")
     files["practice/trace.png"] = base64.b64decode(practice["png"], validate=True)
     files["practice/two-conditions.motif.json"] = practice["project"].encode()
     files["practice/proof-89mm.svg"] = practice["proof"].encode()
+    files["practice/ERK/Read me.txt"] = PUBLICATION.encode()
+    if set(practice["erk"]) != {"slide", "ijms", "cancer", "nature", "plos", "poster"}:
+        raise ValueError("Check the ERK practice layouts and instructions")
+    for name, figure in practice["erk"].items():
+        data = json.dumps(figure, indent=2, ensure_ascii=False) + "\n"
+        files[f"practice/ERK/{name}.motif.json"] = data.encode()
 
 
 def preview(files):

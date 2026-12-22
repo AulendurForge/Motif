@@ -7,6 +7,44 @@ import { pathToFileURL } from 'node:url';
 import pkg from '../package.json' with { type: 'json' };
 import { blank } from '../src/templates.js';
 import { cellBiology } from '../src/illustrations/catalog.js';
+import { publicationExamples } from '../scripts/practice.js';
+import { printTargets } from '../src/print-targets.js';
+import { proof } from './browser-actions.js';
+
+async function checkPublicationExamples(page, base, revision) {
+  const examples = publicationExamples();
+  for (const [key, target] of printTargets) {
+    const layout = target.layout || key;
+    const name = layout + '.motif.json';
+    const buffer = process.argv[2] ? readFileSync(join(base, 'practice', 'ERK', name)) :
+      Buffer.from(JSON.stringify(examples[layout]));
+    assert.deepEqual(JSON.parse(buffer), examples[layout]);
+    if (!target.layout) {
+      await page.setInputFiles('#file', { name, mimeType: 'application/json', buffer });
+      await page.waitForFunction((r) => document.querySelector('#revision').textContent === 'Revision ' + r, ++revision);
+    }
+    await proof(page);
+    const field = '#proof [name=journal]';
+    await page.selectOption(field, key);
+    assert.equal(await page.inputValue('#proof [name=mm]'), String(target.mm));
+    assert.equal(await page.locator('.proofIssue').count(), 0, key);
+    if (key === 'slide') {
+      await page.selectOption(field, 'nature');
+      assert.equal(await page.locator('[data-issue=size]').count(), 16);
+      await page.click('#proofStyles');
+      await page.click('#modal .primary');
+      await page.locator('#proofGraphic svg').first().waitFor();
+      assert.equal(await page.locator('.proofIssue').count(), 0);
+      await page.click('#cancel');
+      await page.click('#undo');
+      revision += 2;
+      await proof(page);
+      assert.equal(await page.locator('[data-issue=size]').count(), 16);
+    }
+    await page.click('#cancel');
+  }
+  console.log('Opened all six ERK layouts offline and verified seven presets, 16 label warnings and one-step undo.');
+}
 
 async function checkCollection(page) {
   await page.setInputFiles('#file', {
@@ -155,6 +193,7 @@ export async function checkPortable(browser) {
       JSON.parse(readFileSync(await file.path(), 'utf8')),
       JSON.parse(readFileSync(join(base, 'examples', 'sketch.motif.json'), 'utf8')),
     );
+    await checkPublicationExamples(page, base, rev);
     await checkCollection(page);
     assert.deepEqual(errors, []);
     console.log(
