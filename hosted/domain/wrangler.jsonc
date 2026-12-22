@@ -1,0 +1,7 @@
+{
+  "name": "motif-aulendur",
+  "pages_build_output_dir": "./public",
+  "compatibility_date": "2026-10-26",
+  "vars": { "APP_ORIGIN": "https://motif.aulendur.com" },
+  "services": [{ "binding": "MOTIF", "service": "motif" }]
+}
